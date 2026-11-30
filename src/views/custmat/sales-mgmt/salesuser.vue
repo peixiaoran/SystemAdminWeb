@@ -4,7 +4,7 @@
       <el-form :inline="true" :model="filters" class="conventional-filter-form" role="search" :aria-label="$t('custmat.salesuser.ariaFilterLabel')">
         <el-form-item :label="$t('custmat.salesuser.salesType')">
           <el-select v-model="filters.salesType"
-                     style="width: 170px"
+                     style="width: 240px"
                      clearable
                      @change="handleSearch"
                      :placeholder="$t('custmat.salesuser.pleaseSelectSalesType')">
@@ -13,13 +13,13 @@
         </el-form-item>
         <el-form-item :label="$t('custmat.salesuser.userNo')">
           <el-input v-model="filters.userNo"
-                    style="width: 170px"
+                    style="width: 240px"
                     clearable
                     :placeholder="$t('custmat.salesuser.pleaseInputUserNo')" />
         </el-form-item>
         <el-form-item :label="$t('custmat.salesuser.userName')">
           <el-input v-model="filters.userName"
-                    style="width: 170px"
+                    style="width: 240px"
                     clearable
                     :placeholder="$t('custmat.salesuser.pleaseInputUserName')" />
         </el-form-item>
@@ -94,7 +94,7 @@
           <div class="dialog-top-row">
             <el-form-item :label="$t('custmat.salesuser.salesType')" prop="salesType">
               <el-select v-model="editForm.salesType"
-                         style="width: 180px"
+                         style="width: 240px"
                          :placeholder="$t('custmat.salesuser.pleaseSelectSalesType')">
                 <el-option v-for="item in salesTypeOptions" :key="item.salesType" :label="item.salesTypeName" :value="item.salesType" />
               </el-select>
@@ -111,13 +111,13 @@
                  :aria-label="$t('custmat.salesuser.ariaUserSelectLabel')">
           <el-form-item :label="$t('custmat.salesuser.userNo')">
             <el-input v-model="userSelectFilters.userNo"
-                      style="width: 180px"
+                      style="width: 240px"
                       clearable
                       :placeholder="$t('custmat.salesuser.pleaseInputUserNo')" />
           </el-form-item>
           <el-form-item :label="$t('custmat.salesuser.userName')">
             <el-input v-model="userSelectFilters.userName"
-                      style="width: 180px"
+                      style="width: 240px"
                       clearable
                       :placeholder="$t('custmat.salesuser.pleaseInputUserName')" />
           </el-form-item>

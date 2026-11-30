@@ -4,7 +4,7 @@
       <el-form :inline="true" :model="filters" class="conventional-filter-form" role="search" :aria-label="$t('custmat.salesnumber.ariaFilterLabel')">
         <el-form-item :label="$t('custmat.salesnumber.partNumber')">
           <el-input v-model="filters.partNumber"
-                    style="width: 170px"
+                    style="width: 230px"
                     clearable
                     :placeholder="$t('custmat.salesnumber.pleaseInputPartNumber')" />
         </el-form-item>
@@ -34,7 +34,7 @@
                   >
           <el-table-column type="index" :label="$t('custmat.salesnumber.index')" width="70" align="center" fixed />
           <el-table-column prop="customerCode" :label="$t('custmat.salesnumber.customerCode')" align="center" min-width="120" fixed />
-          <el-table-column prop="partNumber" :label="$t('custmat.salesnumber.partNumber')" align="center" min-width="140" fixed>
+          <el-table-column prop="partNumber" :label="$t('custmat.salesnumber.partNumber')" align="center" min-width="170" fixed>
             <template #default="scope">
               <el-popover trigger="click"
                           width="360"
