@@ -171,15 +171,7 @@
                 >
                   {{ $t('formbusiness.applyhistory.withdraw') }}
                 </el-link>
-                <el-link
-                  v-if="canShowInvalidate(row)"
-                  type="danger"
-                  underline="never"
-                  @click="handleVoidForm(row)"
-                >
-                  {{ $t('formbusiness.formpending.invalidate') }}
-                </el-link>
-                <span v-if="!canShowWithdraw(row) && !canShowInvalidate(row) && !canShowPrint(row)">—</span>
+                <span v-if="!canShowWithdraw(row) && !canShowPrint(row)">—</span>
                 <el-button
                   v-if="canShowPrint(row)"
                   type="primary"
@@ -275,7 +267,6 @@ import {
   GET_FORMTYPE_DROPDOWN_API,
   GET_APPLY_HISTORY_PAGE_API,
   WITHDRAW_FORM_API,
-  VOIDED_FORM_API,
   GET_FORM_PENDING_USERS_API,
   PRINT_FORM_PDF_API,
   PRINT_FORM_PDF_BATCH_API,
@@ -493,7 +484,8 @@ const openFormPage = (row) => {
 
 const isSuccessCode = (code) => String(code) === '200'
 
-const canShowWithdraw = (row) => canShowInvalidate(row)
+// 撤回：由后端按「审批中，或已驳回但未退回申请人步骤」返回 canWithdraw，避免前端猜步骤
+const canShowWithdraw = (row) => row?.canWithdraw === true
 
 const onFormPendingReviewersDialogClosed = () => {
   formPendingReviewersList.value = []
@@ -524,15 +516,8 @@ const openFormPendingReviewers = async (row) => {
   }
 }
 
-const isUnderReview = (row) => normalizeStatus(row) === 'underreview'
-
 const canViewPendingReviewers = (row) =>
   !!row?.formId && ['underreview', 'rejected'].includes(normalizeStatus(row))
-
-const canShowInvalidate = (row) => {
-  if (!row?.formId) return false
-  return isUnderReview(row)
-}
 
 const canShowPrint = (row) =>
   !!row?.formId && normalizeStatus(row) === 'approved'
@@ -677,39 +662,6 @@ const handleBatchPrintForm = async () => {
     showMessage(await resolveBlobErrorMessage(error, 'formbusiness.applyhistory.batchPrintFailed'))
   } finally {
     batchPrinting.value = false
-  }
-}
-
-const handleVoidForm = async (row) => {
-  if (!row?.formId) return
-  try {
-    await ElMessageBox.confirm(
-      t('formbusiness.formpending.voidConfirm'),
-      t('common.tip'),
-      { confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning' }
-    )
-  } catch {
-    return
-  }
-  loading.value = true
-  try {
-    const res = await post(
-      VOIDED_FORM_API,
-      buildFormData({ formId: String(row.formId) }),
-      FORM_DATA_OPTIONS
-    )
-    if (isHandled(res)) {
-      // 错误已由 request.js 提示，无需再按成功处理
-    } else if (isSuccessCode(res?.code)) {
-      showMessage(res?.message || t('formbusiness.formpending.voidSuccess'), 'success')
-      await getFormList()
-    } else {
-      showMessage(res?.message || t('formbusiness.formpending.voidFailed'), Number(res?.code) === 400 ? 'warning' : 'error')
-    }
-  } catch {
-    showMessage(t('formbusiness.formpending.voidFailed'))
-  } finally {
-    loading.value = false
   }
 }
 
