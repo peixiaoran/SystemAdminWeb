@@ -142,7 +142,7 @@
           >
             <template #default="{ row }">
               <el-link
-                v-if="row.formId && isUnderReview(row)"
+                v-if="canViewPendingReviewers(row)"
                 type="primary"
                 underline="never"
                 class="form-pending-reviewers-link"
@@ -525,6 +525,9 @@ const openFormPendingReviewers = async (row) => {
 }
 
 const isUnderReview = (row) => normalizeStatus(row) === 'underreview'
+
+const canViewPendingReviewers = (row) =>
+  !!row?.formId && ['underreview', 'rejected'].includes(normalizeStatus(row))
 
 const canShowInvalidate = (row) => {
   if (!row?.formId) return false
