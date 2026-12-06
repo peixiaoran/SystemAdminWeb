@@ -3,18 +3,6 @@
     <el-config-provider :locale="elementPlusLocale">
     <el-card class="conventional-card">
         <el-form :inline="true" :model="filters" class="conventional-filter-form" role="search" :aria-label="$t('systembasicmgmt.userPartTime.ariaFilterLabel')">
-          <el-form-item :label="$t('systembasicmgmt.userPartTime.filter.department')">
-            <el-tree-select v-model="filters.departmentId"
-                            :data="departmentOptions"
-                            :props="DEPARTMENT_TREE_PROPS"
-                            check-strictly
-                            filterable
-                            :filter-node-method="filterNodeMethod"
-                            @change="handleDepartmentChange"
-                            style="width: 220px"
-                            popper-class="main-dept-filter-popper"
-                            :placeholder="$t('systembasicmgmt.userPartTime.pleaseSelectDepartment')" />
-          </el-form-item>
           <el-form-item :label="$t('systembasicmgmt.userPartTime.userNo')">
             <el-input v-model="filters.userNo"
                       style="width: 220px"
@@ -166,19 +154,6 @@
                    class="conventional-filter-form"
                    role="search"
                    :aria-label="$t('systembasicmgmt.userPartTime.ariaUserSelectLabel')">
-            <el-form-item :label="$t('systembasicmgmt.userPartTime.filter.department')">
-              <el-tree-select v-model="userSelectFilters.departmentId"
-                              :data="departmentOptions"
-                              :props="DEPARTMENT_TREE_PROPS"
-                              check-strictly
-                              filterable
-                              :filter-node-method="filterNodeMethod"
-                              @change="handleUserSelectDeptChange"
-                              style="width: 220px"
-                              popper-class="main-dept-filter-popper"
-                              :clearable="false"
-                              :placeholder="$t('systembasicmgmt.userPartTime.pleaseSelectDepartment')" />
-            </el-form-item>
             <el-form-item :label="$t('systembasicmgmt.userPartTime.userNo')">
               <el-input v-model="userSelectFilters.userNo"
                         style="width: 220px"
@@ -303,7 +278,6 @@ const pagination = reactive({
 })
 
 const filters = reactive({
-  departmentId: '',
   userNo: '',
   userName: ''
 })
@@ -349,7 +323,6 @@ const userSelectList = ref([])
 const userSelectLoading = ref(false)
 
 const userSelectFilters = reactive({
-  departmentId: '',
   userNo: '',
   userName: ''
 })
@@ -435,7 +408,7 @@ const clearFormValidate = () => {
   }
 }
 
-const fetchDepartmentDropdown = async (setDefaultFilter = false) => {
+const fetchDepartmentDropdown = async () => {
   try {
     const res = await post(GET_DEPARTMENT_DROPDOWN_API.GET_DEPARTMENT_DROPDOWN, {})
     if (res?.code !== 200) {
@@ -455,13 +428,6 @@ const fetchDepartmentDropdown = async (setDefaultFilter = false) => {
       return true
     }
     departmentOptions.value = (Array.isArray(res.data) ? res.data : []).filter(validateDepartment)
-
-    if (setDefaultFilter && departmentOptions.value.length > 0 && !filters.departmentId) {
-      const firstEnabledDept = findFirstEnabledDepartment(departmentOptions.value)
-      if (firstEnabledDept) {
-        filters.departmentId = firstEnabledDept
-      }
-    }
   } catch {
     departmentOptions.value = []
     showMessage(t('systembasicmgmt.userPartTime.getDepartmentFailed'))
@@ -490,7 +456,6 @@ const fetchUserPartTimePages = async () => {
   loading.value = true
   try {
     const res = await post(GET_USER_PARTTIME_PAGES_API.GET_USER_PARTTIME_PAGES, {
-      departmentId: filters.departmentId,
       userNo: filters.userNo,
       userName: filters.userName,
       pageIndex: pagination.pageIndex,
@@ -516,7 +481,6 @@ const fetchUserSelectList = async () => {
   userSelectLoading.value = true
   try {
     const res = await post(GET_USER_PARTTIMEVIEW_API.GET_USER_PARTTIMEVIEW, {
-      departmentId: userSelectFilters.departmentId,
       userNo: userSelectFilters.userNo,
       userName: userSelectFilters.userName,
       pageIndex: userSelectPagination.pageIndex,
@@ -574,14 +538,9 @@ const resetEditForm = () => {
 
 const handleSearch = () => scheduleSearch()
 
-const handleDepartmentChange = () => scheduleSearch()
-
 const handleReset = () => {
   filters.userNo = ''
   filters.userName = ''
-  filters.departmentId = departmentOptions.value.length > 0
-    ? (findFirstEnabledDepartment(departmentOptions.value) ?? '')
-    : ''
   scheduleSearch()
 }
 
@@ -595,12 +554,6 @@ const handlePageChange = () => {
 }
 
 const handleUserSelectSearch = () => scheduleUserSelectSearch()
-
-const handleUserSelectDeptChange = () => {
-  userSelectFilters.userNo = ''
-  userSelectFilters.userName = ''
-  scheduleUserSelectSearch()
-}
 
 const handleUserSelectReset = () => {
   Object.assign(userSelectFilters, { userNo: '', userName: '' })
@@ -631,7 +584,7 @@ const handleFormDeptChange = () => {
 
 const handleAdd = async () => {
   resetEditForm()
-  Object.assign(userSelectFilters, { departmentId: '', userNo: '', userName: '' })
+  Object.assign(userSelectFilters, { userNo: '', userName: '' })
   Object.assign(userSelectPagination, { pageIndex: 1, pageSize: 10, totalCount: 0 })
   userSelectList.value = []
 
@@ -648,7 +601,6 @@ const handleAdd = async () => {
 
   const firstEnabledDept = findFirstEnabledDepartment(departmentOptions.value)
   if (firstEnabledDept) {
-    userSelectFilters.departmentId = firstEnabledDept
     editForm.partTimeDeptId = firstEnabledDept
   }
   editForm.partTimePositionId = getFirstEnabledPositionId()
@@ -793,7 +745,7 @@ const handleDialogClose = () => {
 }
 
 onMounted(async () => {
-  await fetchDepartmentDropdown(true)
+  await fetchDepartmentDropdown()
   await fetchUserPartTimePages()
 })
 

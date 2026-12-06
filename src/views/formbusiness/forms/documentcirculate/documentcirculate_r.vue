@@ -386,25 +386,6 @@
       @closed="onAddReviewDialogClosed"
     >
       <el-form :inline="true" class="add-review-filter-form">
-        <el-form-item :label="t('formbusiness.documentcirculate.addReviewDepartmentFilter')">
-          <el-tree-select
-            v-model="addReviewFilters.departmentId"
-            :data="addReviewDeptOptions"
-            :props="{
-              value: 'departmentId',
-              label: 'departmentName',
-              children: 'departmentChildList',
-              disabled: 'disabled'
-            }"
-            check-strictly
-            filterable
-            :filter-node-method="filterAddReviewDeptNode"
-            class="add-review-filter-dept-select"
-            popper-class="documentcirculate-dept-tree-popper"
-            :placeholder="t('formbusiness.documentcirculate.addReviewPleaseSelectDepartment')"
-            @change="handleAddReviewDepartmentChange"
-          />
-        </el-form-item>
         <el-form-item :label="t('formbusiness.documentcirculate.applicantUserNo')">
           <el-input
             v-model="addReviewFilters.userNo"
@@ -526,7 +507,6 @@ import {
   APPROVE_DOCUMENTCIRCULATE_API,
   REJECT_DOCUMENTCIRCULATE_API,
   GET_FORM_NOTIFY_TOKEN_API,
-  GET_ADD_REVIEW_DEPARTMENT_DROP_API,
   GET_ADD_REVIEW_USER_PAGE_API,
   INSERT_FORM_ADD_REVIEW_API,
   UPDATE_FORM_ADD_REVIEW_API,
@@ -740,12 +720,11 @@ const createAddReviewRows = () =>
 const addReviewRows = ref(createAddReviewRows())
 const addReviewDialogVisible = ref(false)
 const addReviewTargetSortOrder = ref(0)
-const addReviewDeptOptions = ref([])
 const addReviewUserList = ref([])
 const addReviewListLoading = ref(false)
 const selectedAddReviewUser = ref(null)
 const selectedAddReviewUserId = ref('')
-const addReviewFilters = reactive({ departmentId: '', userNo: '', userName: '' })
+const addReviewFilters = reactive({ userNo: '', userName: '' })
 const addReviewPagination = reactive({ pageIndex: 1, pageSize: 10, totalCount: 0 })
 const ADD_REVIEW_SEARCH_DEBOUNCE_MS = 300
 let addReviewSearchTimer = null
@@ -784,51 +763,12 @@ function applyAddReviewList (list) {
   addReviewRows.value = rows
 }
 
-function filterAddReviewDeptNode (value, data) {
-  if (!value || !data?.departmentName) return true
-  return data.departmentName.includes(value)
-}
-
-function findFirstEnabledAddReviewDept (departments) {
-  for (const dept of departments) {
-    if (!dept?.disabled) return dept.departmentId
-    if (Array.isArray(dept.departmentChildList) && dept.departmentChildList.length > 0) {
-      const childResult = findFirstEnabledAddReviewDept(dept.departmentChildList)
-      if (childResult) return childResult
-    }
-  }
-  return ''
-}
-
-function resolveDefaultAddReviewDepartmentId () {
-  return findFirstEnabledAddReviewDept(addReviewDeptOptions.value) || ''
-}
-
-async function loadAddReviewDeptOptions () {
-  if (addReviewDeptOptions.value.length > 0) return
-  try {
-    const res = await post(GET_ADD_REVIEW_DEPARTMENT_DROP_API, {}, { silentForbiddenError: false })
-    const raw = res && isSuccessCode(res.code) && Array.isArray(res.data) ? res.data : []
-    const validate = (dept) => {
-      if (!dept || dept.departmentId == null || dept.departmentName == null) return false
-      if (Array.isArray(dept.departmentChildList)) {
-        dept.departmentChildList = dept.departmentChildList.filter(validate)
-      }
-      return true
-    }
-    addReviewDeptOptions.value = raw.filter(validate)
-  } catch {
-    addReviewDeptOptions.value = []
-  }
-}
-
 async function fetchAddReviewUserList () {
   const requestId = ++addReviewListRequestId
   addReviewListLoading.value = true
   try {
     const res = await post(GET_ADD_REVIEW_USER_PAGE_API, {
       formId: String(form.formId || ''),
-      departmentId: addReviewFilters.departmentId || '',
       userNo: addReviewFilters.userNo || '',
       userName: addReviewFilters.userName || '',
       pageIndex: String(addReviewPagination.pageIndex),
@@ -885,16 +825,10 @@ function handleAddReviewSearch () {
 }
 
 function handleAddReviewReset () {
-  addReviewFilters.departmentId = resolveDefaultAddReviewDepartmentId()
   addReviewFilters.userNo = ''
   addReviewFilters.userName = ''
   addReviewPagination.pageIndex = 1
   fetchAddReviewUserListImmediate()
-}
-
-function handleAddReviewDepartmentChange () {
-  addReviewPagination.pageIndex = 1
-  scheduleAddReviewListFetch()
 }
 
 function handleAddReviewPageChange () {
@@ -930,8 +864,6 @@ async function openAddReviewDialog (row) {
   addReviewPagination.totalCount = 0
   addReviewUserList.value = []
   addReviewDialogVisible.value = true
-  await loadAddReviewDeptOptions()
-  addReviewFilters.departmentId = resolveDefaultAddReviewDepartmentId()
   await fetchAddReviewUserListImmediate()
 }
 
@@ -2356,19 +2288,14 @@ onMounted(async () => {
 
 /* 选人弹窗：与请假单选择代理人弹窗保持一致 */
 .add-review-filter-form {
-  margin-bottom: 12px;
+  /* 与弹窗标题拉开距离，避免筛选行紧贴标题 */
+  margin-top: 16px;
+  margin-bottom: 16px;
 }
 
-.add-review-filter-form .add-review-filter-dept-select {
-  width: 180px;
-}
-
-.add-review-filter-form .add-review-filter-input-userno {
-  width: 155px;
-}
-
+.add-review-filter-form .add-review-filter-input-userno,
 .add-review-filter-form .add-review-filter-input-compact {
-  width: 168px;
+  width: 240px;
 }
 
 .add-review-table-wrap {
@@ -2494,25 +2421,8 @@ onMounted(async () => {
 
 </style>
 
-<!-- 加审选人的部门树下拉挂载到 body，需非 scoped 样式，参考 workflowstep.vue -->
+<!-- 挂载到 body 的下拉/提示需要非 scoped 样式 -->
 <style>
-.documentcirculate-dept-tree-popper {
-  width: auto !important;
-  min-width: 320px !important;
-}
-.documentcirculate-dept-tree-popper .el-select-dropdown__wrap,
-.documentcirculate-dept-tree-popper .el-scrollbar__view,
-.documentcirculate-dept-tree-popper .el-tree {
-  width: 100% !important;
-  min-width: 100% !important;
-}
-.documentcirculate-dept-tree-popper .el-tree-node__content {
-  height: 36px;
-  line-height: 36px;
-  padding-left: 12px;
-  width: 100% !important;
-  min-width: 100% !important;
-}
 .result-automatic-hint {
   margin: 8px 0 0;
   color: var(--el-color-warning);

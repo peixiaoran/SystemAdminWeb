@@ -2,18 +2,6 @@
   <div class="conventional-table-container">
     <el-card class="conventional-card">
       <el-form :inline="true" :model="filters" class="conventional-filter-form" role="search" :aria-label="$t('systembasicmgmt.userAgent.ariaFilterLabel')">
-        <el-form-item :label="$t('systembasicmgmt.userAgent.filter.department')">
-          <el-tree-select v-model="filters.departmentId"
-                          :data="departmentOptions"
-                          :props="DEPARTMENT_TREE_PROPS"
-                          check-strictly
-                          filterable
-                          :filter-node-method="filterNodeMethod"
-                          @change="handleDepartmentChange"
-                          style="width: 220px"
-                          popper-class="main-dept-filter-popper"
-                          :placeholder="$t('systembasicmgmt.userAgent.pleaseSelectDepartment')" />
-        </el-form-item>
         <el-form-item :label="$t('systembasicmgmt.userAgent.userNo')">
           <el-input v-model="filters.userNo"
                     style="width: 220px"
@@ -182,19 +170,6 @@
                  class="conventional-filter-form"
                  role="search"
                  :aria-label="$t('systembasicmgmt.userAgent.ariaUserSelectLabel')">
-          <el-form-item :label="$t('systembasicmgmt.userAgent.filter.department')">
-            <el-tree-select v-model="userSelectFilters.departmentId"
-                            :data="departmentOptions"
-                            :props="DEPARTMENT_TREE_PROPS"
-                            check-strictly
-                            filterable
-                            :filter-node-method="filterNodeMethod"
-                            @change="handleUserSelectSearch"
-                            style="width: 220px"
-                            popper-class="main-dept-filter-popper"
-                            :clearable="false"
-                            :placeholder="$t('systembasicmgmt.userAgent.pleaseSelectDepartment')" />
-          </el-form-item>
           <el-form-item :label="$t('systembasicmgmt.userAgent.userNo')">
             <el-input v-model="userSelectFilters.userNo"
                       style="width: 220px"
@@ -312,8 +287,7 @@ import {
   GET_USER_AGENT_API,
   GET_USER_AGENT_INSERT_API,
   GET_USER_AGENT_DELETE_API,
-  GET_USER_VIEW_API,
-  GET_DEPARTMENT_DROPDOWN_API
+  GET_USER_VIEW_API
 } from '@/config/api/systembasicmgmt/user-settings/useragent'
 
 const { t } = useI18n()
@@ -322,16 +296,8 @@ const DEBOUNCE_MS = 300
 let searchTimer = null
 let userSelectSearchTimer = null
 
-const DEPARTMENT_TREE_PROPS = {
-  value: 'departmentId',
-  label: 'departmentName',
-  children: 'departmentChildList',
-  disabled: 'disabled'
-}
-
 const userList = ref([])
 const loading = ref(false)
-const departmentOptions = ref([])
 
 const pagination = reactive({
   pageIndex: 1,
@@ -340,7 +306,6 @@ const pagination = reactive({
 })
 
 const filters = reactive({
-  departmentId: '',
   userNo: '',
   userName: ''
 })
@@ -374,7 +339,6 @@ const agentTimeFormRules = {
 }
 
 const userSelectFilters = reactive({
-  departmentId: '',
   userNo: '',
   userName: ''
 })
@@ -421,26 +385,6 @@ const toDateTimePayload = (val) => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
 }
 
-const filterNodeMethod = (value, data) => {
-  if (!value) return true
-  return data.departmentName.includes(value)
-}
-
-const findFirstEnabledDepartment = (departments) => {
-  for (const dept of departments) {
-    if (!dept.disabled) {
-      return dept.departmentId
-    }
-    if (dept.departmentChildList && dept.departmentChildList.length > 0) {
-      const childResult = findFirstEnabledDepartment(dept.departmentChildList)
-      if (childResult) {
-        return childResult
-      }
-    }
-  }
-  return null
-}
-
 const clearAgentTimeValidate = () => {
   try {
     agentTimeFormRef.value?.clearValidate()
@@ -449,31 +393,9 @@ const clearAgentTimeValidate = () => {
   }
 }
 
-const fetchDepartmentDropdown = async (setDefaultFilter = false) => {
-  try {
-    const res = await post(GET_DEPARTMENT_DROPDOWN_API.GET_DEPARTMENT_DROPDOWN, {})
-    if (res?.code === 200) {
-      departmentOptions.value = res.data || []
-      if (setDefaultFilter && departmentOptions.value.length > 0) {
-        const firstDepartmentId = findFirstEnabledDepartment(departmentOptions.value)
-        if (firstDepartmentId) {
-          filters.departmentId = firstDepartmentId
-        }
-      }
-    } else {
-      departmentOptions.value = []
-      showMessage(res?.message)
-    }
-  } catch {
-    departmentOptions.value = []
-    showMessage(t('systembasicmgmt.userAgent.getDepartmentFailed'))
-  }
-}
-
 const fetchUserPages = async () => {
   loading.value = true
   const res = await post(GET_USER_PAGES_API.GET_USER_PAGES, {
-    departmentId: filters.departmentId,
     userNo: filters.userNo,
     userName: filters.userName,
     pageIndex: pagination.pageIndex,
@@ -516,7 +438,6 @@ const fetchUserSelectList = async () => {
   userSelectLoading.value = true
   try {
     const res = await post(GET_USER_VIEW_API.GET_USER_VIEW, {
-      departmentId: userSelectFilters.departmentId,
       userNo: userSelectFilters.userNo,
       userName: userSelectFilters.userName,
       pageIndex: userSelectPagination.pageIndex,
@@ -577,14 +498,9 @@ const scheduleUserSelectSearch = () => {
 
 const handleSearch = () => scheduleSearch()
 
-const handleDepartmentChange = () => scheduleSearch()
-
 const handleReset = () => {
   filters.userNo = ''
   filters.userName = ''
-  filters.departmentId = departmentOptions.value.length > 0
-    ? (findFirstEnabledDepartment(departmentOptions.value) ?? '')
-    : ''
   scheduleSearch()
 }
 
@@ -615,15 +531,8 @@ const handleAddAgentForUser = async (row) => {
   currentUserInfo.value = row
   selectedUserId.value = ''
   Object.assign(agentTimeRange, { startTime: '', endTime: '' })
-  Object.assign(userSelectFilters, { departmentId: '', userNo: '', userName: '' })
+  Object.assign(userSelectFilters, { userNo: '', userName: '' })
   userSelectPagination.pageIndex = 1
-
-  if (departmentOptions.value.length > 0) {
-    const firstDepartmentId = findFirstEnabledDepartment(departmentOptions.value)
-    if (firstDepartmentId) {
-      userSelectFilters.departmentId = firstDepartmentId
-    }
-  }
 
   userSelectDialogVisible.value = true
 
@@ -649,7 +558,7 @@ const handleUserSelectDialogClosed = () => {
   currentUserId.value = ''
   selectedUserId.value = ''
   Object.assign(agentTimeRange, { startTime: '', endTime: '' })
-  Object.assign(userSelectFilters, { departmentId: '', userNo: '', userName: '' })
+  Object.assign(userSelectFilters, { userNo: '', userName: '' })
   clearAgentTimeValidate()
 }
 
@@ -754,7 +663,6 @@ const handleConfirmUserSelect = async () => {
 }
 
 onMounted(async () => {
-  await fetchDepartmentDropdown(true)
   await fetchUserPages()
 })
 
@@ -821,28 +729,5 @@ onUnmounted(() => {
 
 .conventional-table :deep(.el-checkbox) {
   height: auto;
-}
-</style>
-
-<!-- 部门树下拉项加高、加宽（下拉挂载到 body，需单独样式） -->
-<style>
-.main-dept-filter-popper {
-  width: auto !important;
-  min-width: 280px !important;
-}
-
-.main-dept-filter-popper .el-select-dropdown__wrap,
-.main-dept-filter-popper .el-scrollbar__view,
-.main-dept-filter-popper .el-tree {
-  width: 100% !important;
-  min-width: 100% !important;
-}
-
-.main-dept-filter-popper .el-tree-node__content {
-  height: 36px;
-  line-height: 36px;
-  padding-left: 12px;
-  width: 100% !important;
-  min-width: 100% !important;
 }
 </style>

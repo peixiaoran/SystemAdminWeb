@@ -427,24 +427,6 @@
       @closed="handleAgentDialogClosed"
     >
       <el-form :inline="true" class="agent-filter-form">
-        <el-form-item :label="t('formbusiness.leaverequest.agentDepartmentFilter')">
-          <el-tree-select
-            v-model="agentFilters.departmentId"
-            :data="agentDepartmentOptions"
-            :props="{
-              value: 'departmentId',
-              label: 'departmentName',
-              children: 'departmentChildList',
-              disabled: 'disabled'
-            }"
-            check-strictly
-            filterable
-            :filter-node-method="agentDepartmentFilterNode"
-            class="agent-filter-dept-select"
-            :placeholder="t('formbusiness.leaverequest.pleaseSelectDepartment')"
-            @change="handleAgentDepartmentChange"
-          />
-        </el-form-item>
         <el-form-item :label="t('formbusiness.leaverequest.applicantUserNo')">
           <el-input
             v-model="agentFilters.userNo"
@@ -550,7 +532,7 @@ import FormSkeleton from '../components/formskeleton.vue'
 import WorkflowDrawer from '../components/workflowdrawer.vue'
 import RejectDialog from '../components/rejectdialog.vue'
 import { post, isHandled } from '@/utils/request'
-import { INIT_LEAVEREQUEST_API, SAVE_LEAVEREQUEST_API, GET_LEAVEREQUEST_DETAIL_API, GET_LEAVEREQUEST_DROPDOWN_API, GET_LEAVE_BALANCES_API, VALIDATE_LEAVE_BALANCE_API, GET_DEPARTMENT_DROPDOWN_API, GET_AGENT_USER_INFO_API, UPLOAD_FILE_API, DELETE_FILE_API, GET_FULL_REVIEW_FLOW_API, GET_REJECT_STEP_DROP_API, APPROVE_LEAVEREQUEST_API, REJECT_LEAVEREQUEST_API, GET_FORM_NOTIFY_TOKEN_API } from '@/config/api/formbusiness/forms/leaverequest'
+import { INIT_LEAVEREQUEST_API, SAVE_LEAVEREQUEST_API, GET_LEAVEREQUEST_DETAIL_API, GET_LEAVEREQUEST_DROPDOWN_API, GET_LEAVE_BALANCES_API, VALIDATE_LEAVE_BALANCE_API, GET_AGENT_USER_INFO_API, UPLOAD_FILE_API, DELETE_FILE_API, GET_FULL_REVIEW_FLOW_API, GET_REJECT_STEP_DROP_API, APPROVE_LEAVEREQUEST_API, REJECT_LEAVEREQUEST_API, GET_FORM_NOTIFY_TOKEN_API } from '@/config/api/formbusiness/forms/leaverequest'
 import { MODULE_API } from '@/config/api/modulemenu/menu'
 import {
   calculateLeaveTotalHours,
@@ -631,11 +613,9 @@ const form = reactive({
 const agentDialogVisible = ref(false)
 const agentListLoading = ref(false)
 const agentList = ref([])
-const agentDepartmentOptions = ref([])
 const selectedAgent = ref(null)
 const selectedAgentUserId = ref('')
 const agentFilters = reactive({
-  departmentId: '',
   userNo: '',
   userName: ''
 })
@@ -1683,11 +1663,8 @@ async function openAgentPicker () {
       userName: form.agentUserName
     }
   }
-  await fetchAgentDepartmentOptions()
-  const defaultDepartmentId = resolveDefaultAgentDepartmentId()
   const prefilledUserNo = normalizeNullableText(form.agentUserNo)
   Object.assign(agentFilters, {
-    departmentId: prefilledUserNo ? '' : defaultDepartmentId,
     userNo: prefilledUserNo,
     userName: ''
   })
@@ -1716,69 +1693,12 @@ function fetchAgentUserListImmediate () {
   return fetchAgentUserList()
 }
 
-function agentDepartmentFilterNode (value, data) {
-  if (!value) return true
-  return String(data?.departmentName ?? '').includes(value)
-}
-
-function findFirstEnabledDepartment (departments) {
-  for (const dept of departments) {
-    if (!dept?.disabled) return dept.departmentId
-    if (Array.isArray(dept.departmentChildList) && dept.departmentChildList.length > 0) {
-      const childResult = findFirstEnabledDepartment(dept.departmentChildList)
-      if (childResult) return childResult
-    }
-  }
-  return ''
-}
-
-function departmentExistsInTree (departments, departmentId) {
-  if (!departmentId) return false
-  for (const dept of departments) {
-    if (String(dept?.departmentId) === String(departmentId)) return true
-    if (Array.isArray(dept?.departmentChildList) && departmentExistsInTree(dept.departmentChildList, departmentId)) {
-      return true
-    }
-  }
-  return false
-}
-
-function resolveDefaultAgentDepartmentId () {
-  const applicantDeptId = form.applicantDeptId ? String(form.applicantDeptId) : ''
-  if (applicantDeptId && departmentExistsInTree(agentDepartmentOptions.value, applicantDeptId)) {
-    return applicantDeptId
-  }
-  return findFirstEnabledDepartment(agentDepartmentOptions.value) || ''
-}
-
-async function fetchAgentDepartmentOptions () {
-  if (agentDepartmentOptions.value.length > 0) return
-  try {
-    const res = await post(GET_DEPARTMENT_DROPDOWN_API, {})
-    if (res?.code === 200) {
-      agentDepartmentOptions.value = Array.isArray(res.data) ? res.data : []
-      return
-    }
-    agentDepartmentOptions.value = []
-    if (Number(res?.code) === 400) { ElMessage.warning(res?.message || t('formbusiness.leaverequest.getDepartmentFailed')) } else { ElMessage.error(res?.message || t('formbusiness.leaverequest.getDepartmentFailed')) }
-  } catch {
-    agentDepartmentOptions.value = []
-    ElMessage.error(t('formbusiness.leaverequest.getDepartmentFailed'))
-  }
-}
-
-function handleAgentDepartmentChange () {
-  agentPagination.pageIndex = 1
-  scheduleAgentListFetch(false)
-}
-
 async function fetchAgentUserList (showLoading = true) {
   const requestId = ++agentListRequestId
   if (showLoading) agentListLoading.value = true
   try {
     const res = await post(GET_AGENT_USER_INFO_API, {
       formId: String(form.formId || ''),
-      departmentId: agentFilters.departmentId || '',
       userNo: agentFilters.userNo || '',
       userName: agentFilters.userName || '',
       pageIndex: String(agentPagination.pageIndex),
@@ -1827,7 +1747,6 @@ function handleAgentSearch () {
 }
 
 function handleAgentReset () {
-  agentFilters.departmentId = resolveDefaultAgentDepartmentId()
   agentFilters.userNo = ''
   agentFilters.userName = ''
   agentPagination.pageIndex = 1
@@ -2914,7 +2833,9 @@ onMounted(async () => {
 }
 
 .agent-filter-form {
-  margin-bottom: 12px;
+  /* 与弹窗标题拉开距离，避免筛选行紧贴标题 */
+  margin-top: 16px;
+  margin-bottom: 16px;
 }
 
 .agent-select-table :deep(.el-radio) {
@@ -2922,16 +2843,9 @@ onMounted(async () => {
   margin-right: 0;
 }
 
-.agent-filter-form .agent-filter-dept-select {
-  width: 240px;
-}
-
-.agent-filter-form .agent-filter-input-userno {
-  width: 155px;
-}
-
+.agent-filter-form .agent-filter-input-userno,
 .agent-filter-form .agent-filter-input-compact {
-  width: 168px;
+  width: 240px;
 }
 
 .agent-table-wrap {
