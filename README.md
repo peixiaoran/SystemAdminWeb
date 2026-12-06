@@ -4,12 +4,12 @@
 
 ## 技术栈
 
-- Vue 3.3.9
-- Vue Router 4.2.5
-- Element Plus 2.4.3
-- Axios 1.6.2
-- Vite 5.0.4
-- Pinia 2.1.7
+- Vue 3.5.47
+- Vue Router 5.6.1
+- Element Plus 2.14.9
+- Axios 1.22.0
+- Vite 8.4.1
+- Pinia 4.1.0
 
 ## 功能特性
 
