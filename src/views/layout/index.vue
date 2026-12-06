@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="app-container">
     <!-- 侧边菜单 -->
     <el-aside :width="isCollapse ? '64px' : '230px'" class="aside-container">
@@ -177,6 +177,7 @@
             <keep-alive :include="keepAliveIncludes">
               <component 
                 :is="getComponentName(Component, route.path)" 
+                :key="getViewKey(route.path)"
                 class="router-view-component" />
             </keep-alive>
           </transition>
@@ -228,24 +229,35 @@ const activeTabName = ref('')
 const visitedTabs = ref([])
 const cachedTabs = ref([])
 
+// keep-alive 缓存名：由路由路径转换成只含字母数字和下划线的稳定名称
+const toCacheName = (path) => String(path || '').replace(/[^a-zA-Z0-9]/g, '_')
+
+// 正在刷新的标签路径：临时移出缓存名单，让 keep-alive 销毁旧实例
+const refreshingPath = ref('')
+// 每个标签的视图版本号：自增后改变组件 key，强制重新创建实例
+const refreshSeeds = reactive({})
+
 // 计算属性：根据当前打开的标签动态生成缓存列表
 const keepAliveIncludes = computed(() => {
-  return visitedTabs.value.map(tab => {
-    // 使用路径作为组件名称，但需要处理特殊字符
-    return tab.path.replace(/[^a-zA-Z0-9]/g, '_')
-  })
+  return visitedTabs.value
+    // 刷新中的标签暂不参与缓存，保证旧实例被真正销毁
+    .filter(tab => tab.path !== refreshingPath.value)
+    .map(tab => toCacheName(tab.path))
 })
 
-// 直接给路由解析出的组件打上基于路径的稳定 name，供 keep-alive 匹配，
-// 避免额外包一层组件（曾因包装组件缓存与真实组件不同步导致内容区空白）
+// router-view 的 key：刷新时版本号变化即可重建组件实例
+const getViewKey = (path) => `${path}#${refreshSeeds[path] || 0}`
+
+// router-view 插槽给出的是 vnode（不是组件定义），而 keep-alive 是按「组件定义的 name」匹配 include 的，
+// 所以缓存名必须写到 vnode.type 上；写到 vnode 本身不会生效，会导致页面完全不被缓存、每次切回都重新加载
 const getComponentName = (Component, path) => {
   if (!Component) return null
 
-  // 基于路径生成稳定且唯一的组件名（只包含字母数字和下划线）
-  const normalizedPath = path.replace(/[^a-zA-Z0-9]/g, '_')
+  const cacheName = toCacheName(path)
+  const componentDef = Component.type || Component
 
-  if (Component.name !== normalizedPath) {
-    Component.name = normalizedPath
+  if (componentDef && typeof componentDef === 'object' && componentDef.name !== cacheName) {
+    componentDef.name = cacheName
   }
 
   return Component
@@ -873,23 +885,24 @@ const handleContextMenu = (e, tab) => {
   document.addEventListener('click', closeMenu)
 }
 
-// 刷新当前标签页 - 优化版本
-const refreshSelectedTag = () => {
-  if (!tagRightClicked.value) return
-  
-  const { path } = tagRightClicked.value
-  
-  // 使用路由参数变化来强制重新渲染组件
-  const currentPath = path
-  const routeKey = Date.now().toString()
-  
-  // 直接替换路由，通过query参数变化强制组件重新渲染
-  router.replace({
-    path: currentPath,  
-    query: { ...route.query, _refresh: routeKey }
-  }).catch(() => {
-    // 忽略路由错误
-  })
+// 刷新当前标签页：先让 keep-alive 丢弃该页面缓存，再通过 key 变化重建实例
+const refreshSelectedTag = async () => {
+  const targetPath = tagRightClicked.value?.path
+  if (!targetPath) return
+
+  // 刷新非当前标签时先切换过去，保证重建后的实例可见
+  if (route.path !== targetPath) {
+    await router.push(targetPath).catch(() => {})
+  }
+
+  // 暂时移出缓存名单：keep-alive 会卸载旧实例并清掉对应缓存
+  refreshingPath.value = targetPath
+  refreshSeeds[targetPath] = (refreshSeeds[targetPath] || 0) + 1
+
+  await nextTick()
+
+  // 恢复缓存名单：重新挂载的实例重新进入缓存
+  refreshingPath.value = ''
 }
 
 // 关闭当前标签
