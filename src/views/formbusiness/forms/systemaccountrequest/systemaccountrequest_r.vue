@@ -734,6 +734,7 @@ const {
   handleRejectConfirm
 } = useFormReviewActions({
   getFormId: () => form.formId,
+  getStepId: () => form.currentStepId,
   approvalComment,
   resultState,
   i18nPrefix: 'formbusiness.systemaccountrequest',
@@ -747,6 +748,7 @@ const currentFormTypeId = ref('')
 
 const form = reactive({
   formId: '',
+  currentStepId: '',
   formNo: '',
   formStatus: '',
   formStatusName: '',
@@ -1811,6 +1813,7 @@ async function bindFormData (data) {
   const rows = Array.isArray(data.systems) ? data.systems.filter(Boolean).map(createSystemRow) : []
   Object.assign(form, {
     formId: data.formId != null ? String(data.formId) : '',
+    currentStepId: data.currentStepId != null ? String(data.currentStepId) : '',
     formNo: data.formNo || '',
     formStatus: data.formStatus || '',
     formStatusName: data.formStatusName || '',

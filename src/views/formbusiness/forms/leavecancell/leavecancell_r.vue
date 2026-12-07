@@ -466,6 +466,7 @@ const {
   handleRejectConfirm
 } = useFormReviewActions({
   getFormId: () => form.formId,
+  getStepId: () => form.currentStepId,
   approvalComment,
   resultState,
   i18nPrefix: 'formbusiness.leavecancell',
@@ -478,6 +479,7 @@ const formActionLoading = computed(() => saving.value || approving.value || reje
 
 const form = reactive({
   formId: '',
+  currentStepId: '',
   formNo: '',
   formStatus: '',
   formStatusName: '',
@@ -646,6 +648,7 @@ async function fetchLeaveRequestDetail (leaveRequestId) {
 async function bindFormData (data) {
   Object.assign(form, {
     formId: data.formId != null ? String(data.formId) : '',
+    currentStepId: data.currentStepId != null ? String(data.currentStepId) : '',
     formNo: data.formNo || '',
     formStatus: data.formStatus || '',
     applyDate: data.applicantDate || '',

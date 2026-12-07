@@ -592,6 +592,7 @@ const {
   handleRejectConfirm
 } = useFormReviewActions({
   getFormId: () => form.formId,
+  getStepId: () => form.currentStepId,
   approvalComment,
   resultState,
   i18nPrefix: 'formbusiness.leaverequest',
@@ -616,6 +617,7 @@ const currentFormTypeId = ref('')
 
 const form = reactive({
   formId: '',
+  currentStepId: '',
   formNo: '',
   applyDate: '',
   applicantUserNo: '',
@@ -1083,6 +1085,7 @@ function bindFormData (data) {
   Object.assign(form, {
     formTypeId: data.formTypeId || '',
     formId: data.formId || '',
+    currentStepId: data.currentStepId != null ? String(data.currentStepId) : '',
     formNo: data.formNo || '',
     applyDate: resolveApplyDateFromData(data),
     applicantUserNo: data.applicantUserNo || '',

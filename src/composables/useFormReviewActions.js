@@ -25,6 +25,7 @@ const isBadRequest = (res) => Number(getResCode(res)) === 400
  *
  * @param {object} options
  * @param {() => (string|number)} options.getFormId  返回当前表单 formId（如 () => form.formId）
+ * @param {() => (string|number)} [options.getStepId] 返回页面打开时的当前步骤（详情里的 currentStepId）
  * @param {import('vue').Ref<string>} options.approvalComment  审批意见
  * @param {object} options.resultState             结果页状态（reactive），用于写入 automatic
  * @param {string} options.i18nPrefix              表单 i18n 前缀，如 'formbusiness.leavecancell'
@@ -37,6 +38,7 @@ const isBadRequest = (res) => Number(getResCode(res)) === 400
 export function useFormReviewActions (options) {
   const {
     getFormId: readFormId,
+    getStepId: readStepId,
     approvalComment,
     resultState,
     i18nPrefix,
@@ -54,6 +56,16 @@ export function useFormReviewActions (options) {
   const rejectStepDropOptions = ref([])
 
   const getFormId = () => String(readFormId() || '')
+
+  // 页面打开时的当前步骤：首次取值后固定，避免重载详情后把"当前步骤"当成页面步骤
+  let pageStepId
+  function getPageStepId () {
+    if (pageStepId === undefined) {
+      const value = readStepId ? readStepId() : ''
+      pageStepId = value === null || value === undefined || value === '' ? null : String(value)
+    }
+    return pageStepId
+  }
 
   /** 接口返回 automatic 标记时，决定结果页是否展示“重新审批”入口 */
   function applyAutomaticFlag (res) {
@@ -78,7 +90,7 @@ export function useFormReviewActions (options) {
 
       const res = await post(APPROVE_FORM_API, {
         formId,
-        stepId: null,
+        stepId: getPageStepId(),
         comment: approvalComment.value || null
       }, {
         silentForbiddenError: false,
@@ -169,7 +181,8 @@ export function useFormReviewActions (options) {
     try {
       const res = await post(REJECT_FORM_API, {
         formId,
-        stepId: rejectStepId || null,
+        rejectStepId,
+        stepId: getPageStepId(),
         comment: rejectReason || null
       }, { silentForbiddenError: false })
 
