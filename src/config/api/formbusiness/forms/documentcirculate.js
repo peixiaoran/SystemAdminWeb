@@ -24,15 +24,6 @@ export const DELETE_FILE_API = 'FormBusiness/Forms/PublicForm/DeleteAttachment'
 // 获取完整签核流程API
 export const GET_FULL_REVIEW_FLOW_API = 'FormBusiness/Forms/PublicForm/GetFullReviewFlow'
 
-// 获取驳回步骤下拉框API
-export const GET_REJECT_STEP_DROP_API = 'FormBusiness/Forms/PublicForm/GetRejectStepDrop'
-
-// 送审传签单API
-export const APPROVE_DOCUMENTCIRCULATE_API = 'FormBusiness/Forms/PublicForm/FromApprove'
-
-// 驳回传签单API
-export const REJECT_DOCUMENTCIRCULATE_API = 'FormBusiness/Forms/PublicForm/FromReject'
-
 // 获取表单通知令牌API
 export const GET_FORM_NOTIFY_TOKEN_API = 'FormBusiness/Forms/PublicForm/GetFormNotifyToken'
 

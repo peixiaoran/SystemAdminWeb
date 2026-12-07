@@ -46,6 +46,7 @@
         <template #extra>
           <el-button v-if="resultState.automatic" type="primary" class="result-approve-again" @click="onApproveAgain">{{ t('common.approveAgain') }}</el-button>
           <span class="result-back-link" @click="closeCurrentPage">[ {{ t('formbusiness.overseastripapp.backToFormPending') }} ]</span>
+          <span v-if="resultState.variant === 'standard' && form.formId" class="result-back-link result-view-link" @click="viewFormDetail">[ {{ t('formbusiness.overseastripapp.viewFormDetail') }} ]</span>
         </template>
       </el-result>
     </el-card>
@@ -487,6 +488,7 @@
           stripe
           max-height="360"
           class="add-review-select-table"
+          :row-class-name="({ row }) => (getAddReviewDisabledReason(row) ? 'add-review-row-disabled' : '')"
           :header-cell-style="{ background: '#f5f7fa' }"
           :cell-style="{ padding: '3px 0' }"
           :row-key="(row) => row.userId"
@@ -497,13 +499,20 @@
             <template #default="scope">
               <el-radio :model-value="selectedAddReviewUserId"
                         :value="String(scope.row.userId)"
+                        :disabled="!!getAddReviewDisabledReason(scope.row)"
                         @click.stop="handleAddReviewRowClick(scope.row)">
                 <span></span>
               </el-radio>
             </template>
           </el-table-column>
           <el-table-column prop="userNo" :label="t('formbusiness.overseastripapp.applicantUserNo')" min-width="110" align="center" />
-          <el-table-column prop="userName" :label="t('formbusiness.overseastripapp.applicantUserName')" min-width="120" align="left" show-overflow-tooltip />
+          <el-table-column prop="userName" :label="t('formbusiness.overseastripapp.applicantUserName')" min-width="120" align="left" show-overflow-tooltip>
+            <template #default="{ row }">
+              <span>{{ row.userName }}</span>
+              <el-tag v-if="getAddReviewDisabledReason(row) === 'applicant'" size="small" type="warning" class="add-review-user-tag">{{ t('formbusiness.overseastripapp.addReviewTagApplicant') }}</el-tag>
+              <el-tag v-else-if="getAddReviewDisabledReason(row) === 'duplicate'" size="small" type="info" class="add-review-user-tag">{{ t('formbusiness.overseastripapp.addReviewTagAdded') }}</el-tag>
+            </template>
+          </el-table-column>
           <el-table-column :label="t('formbusiness.overseastripapp.addReviewDepartment')" min-width="160" align="left" show-overflow-tooltip>
             <template #default="{ row }">{{ row.deptName || row.departmentName || '' }}</template>
           </el-table-column>
@@ -538,7 +547,6 @@
 </template>
 
 <script setup>
-import { isAutomatic } from '@/utils/automatic'
 import { reactive, ref, computed, onMounted, onBeforeUnmount, nextTick, watch } from 'vue'
 import i18n from '@/i18n'
 import { ElMessage, ElMessageBox, ElNotification } from 'element-plus'
@@ -550,6 +558,7 @@ import ReviewLogCard from '../components/reviewlogcard.vue'
 import FormSkeleton from '../components/formskeleton.vue'
 import WorkflowDrawer from '../components/workflowdrawer.vue'
 import RejectDialog from '../components/rejectdialog.vue'
+import { useFormReviewActions } from '@/composables/useFormReviewActions'
 import { post, isHandled } from '@/utils/request'
 import {
   INIT_OVERSEASTRIPAPP_API,
@@ -558,9 +567,6 @@ import {
   UPLOAD_FILE_API,
   DELETE_FILE_API,
   GET_FULL_REVIEW_FLOW_API,
-  GET_REJECT_STEP_DROP_API,
-  APPROVE_OVERSEASTRIPAPP_API,
-  REJECT_OVERSEASTRIPAPP_API,
   GET_FORM_NOTIFY_TOKEN_API,
   GET_ADD_REVIEW_USER_PAGE_API,
   INSERT_FORM_ADD_REVIEW_API,
@@ -592,9 +598,6 @@ const pmenuStore = usePMenuStore()
 
 const loading = ref(true)
 const saving = ref(false)
-const approving = ref(false)
-const rejecting = ref(false)
-const formActionLoading = computed(() => saving.value || approving.value || rejecting.value)
 
 const workflowDrawerVisible = ref(false)
 const workflowDrawerLoading = ref(false)
@@ -617,7 +620,26 @@ const resultState = reactive({
 const approvalComment = ref('')
 const reviewRecordList = ref([])
 const stepFieldPermissionMap = ref({})
-const rejectStepDropOptions = ref([])
+const {
+  approving,
+  rejecting,
+  rejectDialogVisible,
+  rejectStepDropOptions,
+  submitApproval,
+  fetchRejectStepDrop,
+  onReject,
+  handleRejectConfirm
+} = useFormReviewActions({
+  getFormId: () => form.formId,
+  approvalComment,
+  resultState,
+  i18nPrefix: 'formbusiness.overseastripapp',
+  showResult,
+  showForbiddenResult,
+  showBadRequestResult,
+  showFormActionNotice
+})
+const formActionLoading = computed(() => saving.value || approving.value || rejecting.value)
 const currentFormTypeId = ref('')
 
 const form = reactive({
@@ -796,7 +818,6 @@ onBeforeUnmount(() => {
   destroyAddReviewSortable()
 })
 
-const rejectDialogVisible = ref(false)
 
 const uploading = ref(false)
 const uploadedAttachments = ref([])
@@ -934,8 +955,30 @@ function handleAddReviewSizeChange () {
   fetchAddReviewUserListImmediate()
 }
 
+/** 加审人不可选的原因：applicant=申请人本人；duplicate=已在其他加审行中（当前正在更换的行除外）；空串=可选 */
+function getAddReviewDisabledReason (user) {
+  if (!user) return ''
+  const userNo = String(user.userNo ?? '').trim().toLowerCase()
+  const applicantNo = String(form.applicantUserNo ?? '').trim().toLowerCase()
+  if (userNo && applicantNo && userNo === applicantNo) return 'applicant'
+  const duplicated = addReviewRows.value.some(
+    (r) => r.sortOrder !== addReviewTargetSortOrder.value && r.userId && String(r.userId) === String(user.userId)
+  )
+  return duplicated ? 'duplicate' : ''
+}
+
+function notifyAddReviewDisabled (reason) {
+  const key = reason === 'applicant' ? 'addReviewApplicantUser' : 'addReviewDuplicateUser'
+  showFormActionNotice(t(`formbusiness.overseastripapp.${key}`), 'warning')
+}
+
 function handleAddReviewRowClick (row) {
   if (!row?.userId) return
+  const disabledReason = getAddReviewDisabledReason(row)
+  if (disabledReason) {
+    notifyAddReviewDisabled(disabledReason)
+    return
+  }
   const isSelected = String(selectedAddReviewUserId.value) === String(row.userId)
   if (isSelected) {
     selectedAddReviewUserId.value = ''
@@ -1011,11 +1054,9 @@ async function confirmAddReviewUser () {
     addReviewDialogVisible.value = false
     return
   }
-  const isDuplicate = addReviewRows.value.some(
-    (r) => r !== row && r.userId && String(r.userId) === String(user.userId)
-  )
-  if (isDuplicate) {
-    showFormActionNotice(t('formbusiness.overseastripapp.addReviewDuplicateUser'), 'warning')
+  const disabledReason = getAddReviewDisabledReason(user)
+  if (disabledReason) {
+    notifyAddReviewDisabled(disabledReason)
     return
   }
   const isUpdate = row.persisted
@@ -1394,6 +1435,16 @@ async function ensureFormbusinessModuleSelected () {
   }
 }
 
+/** 审批/驳回完成后，在当前标签页替换为只读的表单详情页（_v） */
+function viewFormDetail () {
+  const formId = String(form.formId || '')
+  if (!formId) return
+  const query = { formId }
+  const lang = route.query.lang ?? route.query.Lang
+  if (lang != null) query.lang = lang
+  router.replace({ path: '/formbusiness/forms/overseastripapp/overseastripapp_v', query })
+}
+
 /** 签核完成后关闭当前页面并通知父页面刷新；非脚本打开的页面关不掉，改为跳转回待签核列表 */
 async function closeCurrentPage () {
   if (isPopupWindow()) {
@@ -1624,130 +1675,12 @@ async function onSubmitForApproval () {
   } catch {
     return
   }
-  approving.value = true
-  try {
+  await submitApproval(async () => {
     const saved = await saveOverseasTripAppBeforeSubmit()
-    if (!saved) return
+    if (!saved) return false
 
-    const formId = String(form.formId || '')
-    if (!formId) {
-      showFormActionNotice(t('formbusiness.overseastripapp.workflowNeedFormId'), 'warning')
-      return
-    }
-
-    const res = await post(APPROVE_OVERSEASTRIPAPP_API, {
-      formId,
-      rejectStepId: '0',
-      comment: approvalComment.value || null
-    }, {
-      silentForbiddenError: false,
-      silentAuthError: false,
-      disableAutoLogout: true
-    })
-    if (isForbiddenCode(res?.code)) {
-      showFormActionNotice(t('formbusiness.overseastripapp.forbiddenResultSubTitle'), 'warning')
-      return
-    }
-    if (isHandled(res)) {
-      return
-    }
-    if (res && isSuccessCode(res.code)) {
-      showResult('success', 'formbusiness.overseastripapp.approvalResultTitle', 'formbusiness.overseastripapp.approvalResultSubTitle')
-      { const a = res?.data?.automatic ?? res?.data?.Automatic; resultState.automatic = a != null && !isAutomatic(a) }
-      return
-    }
-    if (isValidationWarningCode(res?.code)) {
-      showFormActionNotice(res?.message, 'warning')
-      return
-    }
-    if (isBadRequestResponse(res)) {
-      showFormActionNotice(res?.message || t('formbusiness.overseastripapp.badRequestFallbackMessage'), 'warning')
-      return
-    }
-    showFormActionNotice(res?.message || t('formbusiness.overseastripapp.submitFailed'), 'error')
-  } catch {} finally {
-    approving.value = false
-  }
-}
-
-async function fetchRejectStepDrop () {
-  const formId = String(form.formId || '')
-  if (!formId) return false
-  try {
-    const formData = new window.FormData()
-    formData.append('formId', formId)
-    const res = await post(GET_REJECT_STEP_DROP_API, formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-      silentForbiddenError: false
-    })
-    if (isForbiddenCode(res?.code)) {
-      showForbiddenResult()
-      return false
-    }
-    if (!res || res.code !== 200) {
-      if (isBadRequestResponse(res)) {
-        showBadRequestResult(res?.message)
-      } else {
-        const message = res?.message || t('formbusiness.messages.loadError')
-        showFormActionNotice(message, Number(res?.code) === 400 ? 'warning' : 'error')
-      }
-      rejectStepDropOptions.value = []
-      return false
-    }
-    rejectStepDropOptions.value = Array.isArray(res.data) ? res.data : []
     return true
-  } catch {
-    rejectStepDropOptions.value = []
-    showFormActionNotice(t('formbusiness.messages.loadError'), 'error')
-    return false
-  }
-}
-
-function onReject () {
-  const formId = String(form.formId || '')
-  if (!formId) {
-    ElMessage.warning(t('formbusiness.overseastripapp.workflowNeedFormId'))
-    return
-  }
-  rejectDialogVisible.value = true
-}
-
-async function handleRejectConfirm ({ rejectStepId, rejectReason }) {
-  const formId = String(form.formId || '')
-  if (!formId) {
-    ElMessage.warning(t('formbusiness.overseastripapp.workflowNeedFormId'))
-    return
-  }
-
-  await nextTick()
-
-  rejecting.value = true
-  try {
-    const res = await post(REJECT_OVERSEASTRIPAPP_API, {
-      formId,
-      rejectStepId,
-      comment: rejectReason
-    }, { silentForbiddenError: false })
-
-    if (isForbiddenCode(res?.code)) {
-      showForbiddenResult()
-      return
-    }
-    if (res && isSuccessCode(res.code)) {
-      showResult('success', 'formbusiness.overseastripapp.rejectResultTitle', 'formbusiness.overseastripapp.rejectResultSubTitle')
-      { const a = res?.data?.automatic ?? res?.data?.Automatic; resultState.automatic = a != null && !isAutomatic(a) }
-      return
-    }
-    if (isBadRequestResponse(res)) {
-      showBadRequestResult(res?.message)
-      return
-    }
-    ElNotification({ title: '', message: res?.message || t('formbusiness.overseastripapp.rejectFailed'), type: 'error' })
-  } catch {
-    ElNotification({ title: '', message: t('formbusiness.overseastripapp.rejectFailed'), type: 'error' })
-  } finally {
-    rejecting.value = false
-  }
+  })
 }
 
 function openFilePicker () {
@@ -2092,6 +2025,10 @@ onMounted(async () => {
   opacity: 0.75;
 }
 
+.result-view-link {
+  margin-left: 16px;
+}
+
 .result-content--bad-request :deep(.el-result__title) {
   max-width: 560px;
   margin-left: auto;
@@ -2288,6 +2225,15 @@ onMounted(async () => {
 .add-review-table-wrap {
   position: relative;
   min-height: 360px;
+}
+
+.add-review-select-table :deep(.add-review-row-disabled) {
+  color: #a8abb2;
+  cursor: not-allowed;
+}
+
+.add-review-user-tag {
+  margin-left: 6px;
 }
 
 .add-review-select-table {

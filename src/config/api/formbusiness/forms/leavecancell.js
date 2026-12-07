@@ -27,11 +27,3 @@ export const GET_LEAVEREQUEST_DETAIL_API = 'FormBusiness/Forms/LeaveCancell/GetL
 // 获取完整签核流程API
 export const GET_FULL_REVIEW_FLOW_API = 'FormBusiness/Forms/PublicForm/GetFullReviewFlow'
 
-// 获取驳回步骤下拉框API
-export const GET_REJECT_STEP_DROP_API = 'FormBusiness/Forms/PublicForm/GetRejectStepDrop'
-
-// 送审销假单API
-export const APPROVE_LEAVECANCELL_API = 'FormBusiness/Forms/PublicForm/FromApprove'
-
-// 驳回销假单API
-export const REJECT_LEAVECANCELL_API = 'FormBusiness/Forms/PublicForm/FromReject'

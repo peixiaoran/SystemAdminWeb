@@ -46,6 +46,7 @@
         <template #extra>
           <el-button v-if="resultState.automatic" type="primary" class="result-approve-again" @click="onApproveAgain">{{ t('common.approveAgain') }}</el-button>
           <span class="result-back-link" @click="closeCurrentPage">[ {{ t('formbusiness.leavecancell.backToFormPending') }} ]</span>
+          <span v-if="resultState.variant === 'standard' && form.formId" class="result-back-link result-view-link" @click="viewFormDetail">[ {{ t('formbusiness.leavecancell.viewFormDetail') }} ]</span>
         </template>
       </el-result>
     </el-card>
@@ -393,7 +394,6 @@
 </template>
 
 <script setup>
-import { isAutomatic } from '@/utils/automatic'
 import { reactive, ref, computed, onMounted, nextTick } from 'vue'
 import i18n from '@/i18n'
 import { ElMessage, ElMessageBox, ElNotification } from 'element-plus'
@@ -404,6 +404,7 @@ import ReviewLogCard from '../components/reviewlogcard.vue'
 import FormSkeleton from '../components/formskeleton.vue'
 import WorkflowDrawer from '../components/workflowdrawer.vue'
 import RejectDialog from '../components/rejectdialog.vue'
+import { useFormReviewActions } from '@/composables/useFormReviewActions'
 import { post, isHandled } from '@/utils/request'
 import {
   INIT_LEAVECANCELL_API,
@@ -413,9 +414,6 @@ import {
   SAVE_LEAVECANCELL_API,
   VALIDATE_LEAVECANCELL_API,
   GET_FULL_REVIEW_FLOW_API,
-  GET_REJECT_STEP_DROP_API,
-  APPROVE_LEAVECANCELL_API,
-  REJECT_LEAVECANCELL_API
 } from '@/config/api/formbusiness/forms/leavecancell'
 import { MODULE_API } from '@/config/api/modulemenu/menu'
 import { calculateLeaveTotalHours, isLeaveTimeRangeAllowed, LEAVE_WORK_TIME_OPTIONS } from '@/utils/leaveHours'
@@ -435,9 +433,6 @@ const pmenuStore = usePMenuStore()
 
 const loading = ref(true)
 const saving = ref(false)
-const approving = ref(false)
-const rejecting = ref(false)
-const formActionLoading = computed(() => saving.value || approving.value || rejecting.value)
 
 const workflowDrawerVisible = ref(false)
 const workflowDrawerLoading = ref(false)
@@ -460,7 +455,26 @@ const resultState = reactive({
 const approvalComment = ref('')
 const reviewRecordList = ref([])
 const stepFieldPermissionMap = ref({})
-const rejectStepDropOptions = ref([])
+const {
+  approving,
+  rejecting,
+  rejectDialogVisible,
+  rejectStepDropOptions,
+  submitApproval,
+  fetchRejectStepDrop,
+  onReject,
+  handleRejectConfirm
+} = useFormReviewActions({
+  getFormId: () => form.formId,
+  approvalComment,
+  resultState,
+  i18nPrefix: 'formbusiness.leavecancell',
+  showResult,
+  showForbiddenResult,
+  showBadRequestResult,
+  showFormActionNotice
+})
+const formActionLoading = computed(() => saving.value || approving.value || rejecting.value)
 
 const form = reactive({
   formId: '',
@@ -505,7 +519,6 @@ const leaveRequestPagination = reactive({
 })
 let leaveRequestListRequestId = 0
 
-const rejectDialogVisible = ref(false)
 
 async function fetchFullReviewFlow () {
   const formId = String(form.formId || '')
@@ -1216,6 +1229,16 @@ async function ensureFormbusinessModuleSelected () {
   }
 }
 
+/** 审批/驳回完成后，在当前标签页替换为只读的表单详情页（_v） */
+function viewFormDetail () {
+  const formId = String(form.formId || '')
+  if (!formId) return
+  const query = { formId }
+  const lang = route.query.lang ?? route.query.Lang
+  if (lang != null) query.lang = lang
+  router.replace({ path: '/formbusiness/forms/leavecancell/leavecancell_v', query })
+}
+
 /** 签核完成后关闭当前页面，并通知父页面（待审列表）刷新；非弹出窗口时改为路由跳转 */
 async function closeCurrentPage () {
   if (isPopupWindow()) {
@@ -1368,134 +1391,15 @@ async function onSubmitForApproval () {
   } catch {
     return
   }
-  approving.value = true
-  try {
+  await submitApproval(async () => {
     const validated = await validateLeaveCancellBeforeAction()
-    if (!validated) return
+    if (!validated) return false
 
     const saved = await saveLeaveCancellBeforeSubmit()
-    if (!saved) return
+    if (!saved) return false
 
-    const formId = String(form.formId || '')
-    if (!formId) {
-      showFormActionNotice(t('formbusiness.leavecancell.workflowNeedFormId'), 'warning')
-      return
-    }
-
-    const res = await post(APPROVE_LEAVECANCELL_API, {
-      formId,
-      rejectStepId: '0',
-      comment: approvalComment.value || null
-    }, {
-      silentForbiddenError: false,
-      silentAuthError: false,
-      disableAutoLogout: true
-    })
-    if (isForbiddenCode(res?.code)) {
-      showFormActionNotice(t('formbusiness.leavecancell.forbiddenResultSubTitle'), 'warning')
-      return
-    }
-    if (isHandled(res)) {
-      return
-    }
-    if (res && isSuccessCode(res.code)) {
-      showResult('success', 'formbusiness.leavecancell.approvalResultTitle', 'formbusiness.leavecancell.approvalResultSubTitle')
-      { const a = res?.data?.automatic ?? res?.data?.Automatic; resultState.automatic = a != null && !isAutomatic(a) }
-      return
-    }
-    if (isValidationWarningCode(res?.code)) {
-      showFormActionNotice(res?.message, 'warning')
-      return
-    }
-    if (isBadRequestResponse(res)) {
-      showFormActionNotice(res?.message || t('formbusiness.leavecancell.badRequestFallbackMessage'), 'warning')
-      return
-    }
-    showFormActionNotice(res?.message || t('formbusiness.leavecancell.submitFailed'), 'error')
-  } catch {
-    // ignore
-  } finally {
-    approving.value = false
-  }
-}
-
-async function fetchRejectStepDrop () {
-  const formId = String(form.formId || '')
-  if (!formId) return false
-  try {
-    const formData = new window.FormData()
-    formData.append('formId', formId)
-    const res = await post(GET_REJECT_STEP_DROP_API, formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-      silentForbiddenError: false
-    })
-    if (isForbiddenCode(res?.code)) {
-      showForbiddenResult()
-      return false
-    }
-    if (!res || res.code !== 200) {
-      if (isBadRequestResponse(res)) {
-        showBadRequestResult(res?.message)
-      } else {
-        if (Number(res?.code) === 400) { ElMessage.warning(res?.message || t('formbusiness.messages.loadError')) } else { ElMessage.error(res?.message || t('formbusiness.messages.loadError')) }
-      }
-      rejectStepDropOptions.value = []
-      return false
-    }
-    rejectStepDropOptions.value = Array.isArray(res.data) ? res.data : []
     return true
-  } catch {
-    rejectStepDropOptions.value = []
-    ElMessage.error(t('formbusiness.messages.loadError'))
-    return false
-  }
-}
-
-function onReject () {
-  const formId = String(form.formId || '')
-  if (!formId) {
-    ElMessage.warning(t('formbusiness.leavecancell.workflowNeedFormId'))
-    return
-  }
-  rejectDialogVisible.value = true
-}
-
-async function handleRejectConfirm ({ rejectStepId, rejectReason }) {
-  const formId = String(form.formId || '')
-  if (!formId) {
-    ElMessage.warning(t('formbusiness.leavecancell.workflowNeedFormId'))
-    return
-  }
-
-  await nextTick()
-
-  rejecting.value = true
-  try {
-    const res = await post(REJECT_LEAVECANCELL_API, {
-      formId,
-      rejectStepId,
-      comment: rejectReason
-    }, { silentForbiddenError: false })
-
-    if (isForbiddenCode(res?.code)) {
-      showForbiddenResult()
-      return
-    }
-    if (res && isSuccessCode(res.code)) {
-      showResult('success', 'formbusiness.leavecancell.rejectResultTitle', 'formbusiness.leavecancell.rejectResultSubTitle')
-      { const a = res?.data?.automatic ?? res?.data?.Automatic; resultState.automatic = a != null && !isAutomatic(a) }
-      return
-    }
-    if (isBadRequestResponse(res)) {
-      showBadRequestResult(res?.message)
-      return
-    }
-    ElNotification({ title: '', message: res?.message || t('formbusiness.leavecancell.rejectFailed'), type: 'error' })
-  } catch {
-    ElNotification({ title: '', message: t('formbusiness.leavecancell.rejectFailed'), type: 'error' })
-  } finally {
-    rejecting.value = false
-  }
+  })
 }
 
 /** 自动审批提示：用户点击后重新载入单据，再手动审批一次 */
@@ -1661,6 +1565,10 @@ onMounted(async () => {
 
 .result-back-link:hover {
   opacity: 0.75;
+}
+
+.result-view-link {
+  margin-left: 16px;
 }
 
 .result-content {
