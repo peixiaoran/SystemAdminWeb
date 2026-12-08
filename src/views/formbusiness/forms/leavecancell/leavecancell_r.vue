@@ -39,14 +39,16 @@
             {{ t('formbusiness.leavecancell.badRequestHint') }}
           </p>
           <template v-else>
-            <span>{{ t(resultState.subTitleKey) }}</span>
+            <span class="result-subtitle-text">{{ t(resultState.subTitleKey) }}</span>
             <p v-if="resultState.automatic" class="result-automatic-hint">{{ t('common.automaticApprovalHint') }}</p>
           </template>
         </template>
         <template #extra>
-          <el-button v-if="resultState.automatic" type="primary" class="result-approve-again" @click="onApproveAgain">{{ t('common.approveAgain') }}</el-button>
-          <span class="result-back-link" @click="closeCurrentPage">[ {{ t('formbusiness.leavecancell.backToFormPending') }} ]</span>
-          <span v-if="resultState.variant === 'standard' && form.formId" class="result-back-link result-view-link" @click="viewFormDetail">[ {{ t('formbusiness.leavecancell.viewFormDetail') }} ]</span>
+          <div class="result-actions">
+            <el-button v-if="resultState.automatic" type="primary" class="result-approve-again" @click="onApproveAgain">{{ t('common.approveAgain') }}</el-button>
+            <span class="result-back-link" @click="closeCurrentPage">[ {{ t('formbusiness.leavecancell.backToFormPending') }} ]</span>
+            <span v-if="resultState.variant === 'standard' && form.formId" class="result-back-link" @click="viewFormDetail">[ {{ t('formbusiness.leavecancell.viewFormDetail') }} ]</span>
+          </div>
         </template>
       </el-result>
     </el-card>
@@ -1467,12 +1469,16 @@ onMounted(async () => {
 }
 
 .result-card {
+  min-height: calc(100vh - 32px);
   border: none;
   box-shadow: none;
-  min-height: calc(100vh - 32px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+}
+
+/* 结果内容只做水平居中：body 撑满卡片宽度，垂直方向仍从卡片顶部开始 */
+.result-card :deep(.el-card__body) {
+  flex: 1;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .result-card--forbidden {
@@ -1558,26 +1564,48 @@ onMounted(async () => {
 }
 
 .result-back-link {
-  display: inline-block;
-  margin-top: 16px;
   color: var(--el-color-primary);
   cursor: pointer;
   font-size: 14px;
   letter-spacing: 0.5px;
+  transition: opacity 0.2s ease;
 }
 
 .result-back-link:hover {
   opacity: 0.75;
 }
 
-.result-view-link {
-  margin-left: 16px;
-}
-
 .result-content {
   width: 100%;
 }
 
+/* 说明文字统一限宽，长句换行后仍保持居中 */
+.result-content :deep(.el-result__subtitle) {
+  max-width: 640px;
+}
+
+.result-subtitle-text {
+  display: block;
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--el-text-color-regular);
+}
+
+/* 操作区：按钮与文字链使用固定间距，避免两个链接挤在一起 */
+.result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 16px 40px;
+}
+
+.result-automatic-hint {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--el-color-warning);
+}
 .result-content--bad-request :deep(.el-result__title) {
   max-width: 560px;
   margin-left: auto;
@@ -1872,12 +1900,4 @@ onMounted(async () => {
 }
 
 
-.result-automatic-hint {
-  margin: 8px 0 0;
-  color: var(--el-color-warning);
-}
-
-.result-approve-again {
-  margin-right: 16px;
-}
 </style>
