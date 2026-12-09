@@ -244,22 +244,17 @@ function formatReviewDateTime (val) {
 }
 
 .review-log-table :deep(.review-log-row--withdraw > td.el-table__cell) {
-  background-color: var(--el-fill-color-lighter);
-  color: var(--el-text-color-secondary);
+  background-color: #fff3e6;
 }
 
-.review-log-table :deep(.review-log-row--withdraw .review-log-step-cell),
-.review-log-table :deep(.review-log-row--withdraw .review-log-user-cell),
-.review-log-table :deep(.review-log-row--withdraw .review-log-comment-cell),
-.review-log-table :deep(.review-log-row--withdraw .review-log-original-cell),
-.review-log-table :deep(.review-log-row--withdraw .review-log-appointment-cell) {
-  color: var(--el-text-color-secondary);
+.review-log-table :deep(.el-table__body tr.review-log-row--withdraw:hover > td.el-table__cell) {
+  background-color: #ffe9d1;
 }
 
 .review-log-tag--withdraw {
-  --el-tag-bg-color: var(--el-fill-color);
-  --el-tag-border-color: var(--el-border-color-lighter);
-  --el-tag-text-color: var(--el-text-color-secondary);
+  --el-tag-bg-color: #ffe3c2;
+  --el-tag-border-color: #ffd0a0;
+  --el-tag-text-color: #b36200;
 }
 
 .review-log-step-cell {
