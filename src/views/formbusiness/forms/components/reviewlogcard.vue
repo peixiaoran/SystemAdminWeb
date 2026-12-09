@@ -222,6 +222,12 @@ function formatReviewDateTime (val) {
 <style scoped>
 .review-log-card.leave-form-card {
   margin-top: 10px;
+  /* 撤回记录行：底色区分状态，文字对比度保持在 4.5:1 以上 */
+  --review-log-withdraw-bg: #fff3e6;
+  --review-log-withdraw-bg-hover: #ffe9d1;
+  --review-log-withdraw-tag-bg: #ffe3c2;
+  --review-log-withdraw-tag-border: #ffd0a0;
+  --review-log-withdraw-tag-text: #8a4b00;
 }
 
 .review-log-section {
@@ -244,17 +250,17 @@ function formatReviewDateTime (val) {
 }
 
 .review-log-table :deep(.review-log-row--withdraw > td.el-table__cell) {
-  background-color: #fff3e6;
+  background-color: var(--review-log-withdraw-bg);
 }
 
 .review-log-table :deep(.el-table__body tr.review-log-row--withdraw:hover > td.el-table__cell) {
-  background-color: #ffe9d1;
+  background-color: var(--review-log-withdraw-bg-hover);
 }
 
 .review-log-tag--withdraw {
-  --el-tag-bg-color: #ffe3c2;
-  --el-tag-border-color: #ffd0a0;
-  --el-tag-text-color: #b36200;
+  --el-tag-bg-color: var(--review-log-withdraw-tag-bg);
+  --el-tag-border-color: var(--review-log-withdraw-tag-border);
+  --el-tag-text-color: var(--review-log-withdraw-tag-text);
 }
 
 .review-log-step-cell {
