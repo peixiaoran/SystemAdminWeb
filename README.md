@@ -5,10 +5,10 @@
 ## 技术栈
 
 - Vue 3.5.47
-- Vue Router 5.6.1
+- Vue Router 5.7.0
 - Element Plus 2.14.9
 - Axios 1.22.0
-- Vite 8.4.1
+- Vite 8.4.2
 - Pinia 4.1.0
 
 ## 功能特性
