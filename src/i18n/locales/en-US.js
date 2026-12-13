@@ -1661,8 +1661,6 @@ export default {
     hint: 'When signing in on another computer, choose "Use a phone or tablet" and scan the QR code',
     deviceNameTooLong: 'Device name cannot exceed 100 characters',
     loginButton: 'Sign in with Passkey',
-    helpTitle: 'What is a Passkey?',
-    helpContent: 'A Passkey is a sign-in method that needs no username or password. You verify with your device fingerprint, face or screen lock, which is both safer and more convenient. Add one first while signed in (you will be prompted after signing in, or add it in your personal settings). On another computer, choose "Use a phone or tablet" and scan the QR code.',
     loginFailed: 'Passkey sign-in failed, please try again or sign in with your password',
     sectionTitle: 'Passkey',
     sectionTip: 'Once a Passkey is added, you can sign in from the login page without typing your account and password. Password sign-in is not affected.',

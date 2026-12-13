@@ -1593,8 +1593,6 @@ export default {
     hint: '在其他电脑上登录时，可选择“使用手机或平板”并扫码',
     deviceNameTooLong: '设备名称不能超过 100 个字符',
     loginButton: '使用 Passkey 登录',
-    helpTitle: '什么是 Passkey？',
-    helpContent: 'Passkey（通行密钥）是一种免输入账号密码的登录方式，使用设备的指纹、面容或锁屏密码即可验证身份，更安全也更方便。需先在已登录的状态下添加（登录后会提示，或在个人设置中添加）；在其他电脑上登录时，可选择“使用手机或平板”并扫码。',
     loginFailed: 'Passkey 登录失败，请重试或使用密码登录',
     sectionTitle: 'Passkey',
     sectionTip: '绑定 Passkey 后，可在登录页免输入账号密码直接登录；不影响密码登录。',
