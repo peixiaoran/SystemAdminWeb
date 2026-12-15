@@ -11,8 +11,7 @@ export const AUTH_STORAGE_KEYS = [
   'currentModuleNameCn',
   'currentModuleNameEn',
   'currentSystemPath',
-  'username',
-  'passkey_prompt_dismissed' // “稍后绑定 Passkey”标记，仅在本次登录会话内有效，退出后清除
+  'username'
 ]
 
 const safeStorageGet = (key) => {

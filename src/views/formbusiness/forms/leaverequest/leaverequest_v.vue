@@ -1375,12 +1375,11 @@ import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
   async function resolveTokenFormId (tokenValue) {
     try {
       const formData = new window.FormData()
-      formData.append('tokenValue', String(tokenValue))
+      formData.append('token', String(tokenValue))
       const res = await post(GET_FORM_NOTIFY_TOKEN_API, formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
-        disableAutoLogout: true,
-        silentAuthError: false,
-        silentForbiddenError: false
+        silentForbiddenError: false,
+        useServerAuthMessage: true
       })
       if (isForbiddenCode(res?.code)) {
         showForbiddenResult()

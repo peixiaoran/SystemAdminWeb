@@ -773,7 +773,7 @@ export default {
         badRequestTitle: '请求无法完成',
         badRequestFallbackMessage: '服务器未返回详细说明。',
         badRequestHint: '这通常表示请求参数无效、当前状态不允许打开本页，或无访问权限。请核对访问链接与表单类型是否正确；若问题持续，请联系系统管理员。',
-        backToFormPending: '返回待签核列表',
+        backToFormPending: '待签核列表',
         viewFormDetail: '查看表单详情',
         attachments: '附件',
         uploadFile: '上传附件',
@@ -971,7 +971,7 @@ export default {
         forbiddenViewSubTitle: '您没有该销假单的查看权限，请确认访问链接是否正确，或联系系统管理员。',
         badRequestFallbackMessage: '服务器未返回详细说明。',
         badRequestHint: '这通常表示请求参数无效、当前状态不允许打开本页，或无访问权限。请核对访问链接与表单类型是否正确；若问题持续，请联系系统管理员。',
-        backToFormPending: '返回待签核列表',
+        backToFormPending: '待签核列表',
         viewFormDetail: '查看表单详情',
         approvalComment: '送审意见',
         approvalCommentPlaceholder: '说点什么...',
@@ -1072,7 +1072,7 @@ export default {
         forbiddenViewSubTitle: '您没有该传签单的查看权限，请确认访问链接是否正确，或联系系统管理员。',
         badRequestFallbackMessage: '服务器未返回详细说明。',
         badRequestHint: '这通常表示请求参数无效、当前状态不允许打开本页，或无访问权限。请核对访问链接与表单类型是否正确；若问题持续，请联系系统管理员。',
-        backToFormPending: '返回待签核列表',
+        backToFormPending: '待签核列表',
         viewFormDetail: '查看表单详情',
         approvalComment: '送审意见',
         approvalCommentPlaceholder: '说点什么...',
@@ -1175,7 +1175,7 @@ export default {
         forbiddenViewSubTitle: '您没有该资讯需求单的查看权限，请确认访问链接是否正确，或联系系统管理员。',
         badRequestFallbackMessage: '服务器未返回详细说明。',
         badRequestHint: '这通常表示请求参数无效、当前状态不允许打开本页，或无访问权限。请核对访问链接与表单类型是否正确；若问题持续，请联系系统管理员。',
-        backToFormPending: '返回待签核列表',
+        backToFormPending: '待签核列表',
         viewFormDetail: '查看表单详情',
         approvalComment: '送审意见',
         approvalCommentPlaceholder: '说点什么...',
@@ -1309,7 +1309,7 @@ export default {
         forbiddenViewSubTitle: '您没有该申请单的查看权限，请确认访问链接是否正确，或联系系统管理员。',
         badRequestFallbackMessage: '服务器未返回详细说明。',
         badRequestHint: '这通常表示请求参数无效、当前状态不允许打开本页，或无访问权限。请核对访问链接与表单类型是否正确；若问题持续，请联系系统管理员。',
-        backToFormPending: '返回待签核列表',
+        backToFormPending: '待签核列表',
         viewFormDetail: '查看表单详情',
         approvalComment: '送审意见',
         approvalCommentPlaceholder: '说点什么...',
@@ -1428,7 +1428,7 @@ export default {
         forbiddenViewSubTitle: '您没有该出差申请单的查看权限，请确认访问链接是否正确，或联系系统管理员。',
         badRequestFallbackMessage: '服务器未返回详细说明。',
         badRequestHint: '这通常表示请求参数无效、当前状态不允许打开本页，或无访问权限。请核对访问链接与表单类型是否正确；若问题持续，请联系系统管理员。',
-        backToFormPending: '返回待签核列表',
+        backToFormPending: '待签核列表',
         viewFormDetail: '查看表单详情',
         approvalComment: '送审意见',
         approvalCommentPlaceholder: '说点什么...',
@@ -1616,11 +1616,7 @@ export default {
     lastUsedDate: '最后使用时间',
     neverUsed: '从未使用',
     operation: '操作',
-    loadFailed: '获取 Passkey 列表失败',
-    promptMessage: '添加 Passkey，下次可免密登录',
-    promptTitle: 'Passkey',
-    promptAddNow: '立即添加',
-    promptLater: '稍后'
+    loadFailed: '获取 Passkey 列表失败'
   },
 
   // 登录页
@@ -1790,8 +1786,7 @@ export default {
     custmatForecastDetailFoWeeklyDetail: '每周滚动预测',
     custmatForecastDetailFoWeeklyDetailView: '预测周明细查看',
     custmatForecastDetailNumberTrend: '料号版本趋势',
-    custmatForecastDetailNumberTrendChart: '料号版本趋势图',
-    custmatSalesCustomerDistribution: '负责客户分布图'
+    custmatForecastDetailNumberTrendChart: '料号版本趋势图'
   },
   
   // 系统基础管理
@@ -2935,15 +2930,7 @@ export default {
       lotControlNo: '否',
       detailStatus: '状态',
       detailRemark: '备注',
-      getPartNumberDetailFailed: '获取料号详情失败',
-      customerDistribution: '负责客户分布'
-    },
-    salescustomerdistribution: {
-      pageTitle: '负责客户分布图',
-      close: '关闭',
-      partNumberCount: '料号数量',
-      percentage: '占比',
-      getFailed: '获取数据失败'
+      getPartNumberDetailFailed: '获取料号详情失败'
     },
     forecastversion: {
       pageTitle: '预测版本维护',

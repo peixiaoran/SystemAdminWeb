@@ -92,7 +92,6 @@
               v-model="form.userNo"
               :placeholder="$t('passwordExpiration.accountPlaceholder')"
               :disabled="userNoDisabled || redirectCountdown > 0"
-              clearable
               autocomplete="off"
               autocapitalize="off"
               autocorrect="off"
@@ -114,7 +113,6 @@
               :placeholder="$t('passwordExpiration.newPasswordPlaceholder')"
               :disabled="formDisabled || redirectCountdown > 0"
               show-password
-              clearable
               autocomplete="off"
               autocapitalize="off"
               autocorrect="off"
@@ -136,7 +134,6 @@
               :placeholder="$t('passwordExpiration.confirmPasswordPlaceholder')"
               :disabled="formDisabled || redirectCountdown > 0"
               show-password
-              clearable
               autocomplete="off"
               autocapitalize="off"
               autocorrect="off"
@@ -163,7 +160,6 @@
                 v-model="form.verificationCode"
                 :placeholder="$t('passwordExpiration.verificationCodePlaceholder')"
                 :disabled="formDisabled || redirectCountdown > 0"
-                clearable
                 autocomplete="off"
                 autocapitalize="off"
                 autocorrect="off"
@@ -432,7 +428,7 @@ const startCountdown = () => {
 
 // 开始跳转倒计时
 const startRedirectCountdown = () => {
-  redirectCountdown.value = 3
+  redirectCountdown.value = 1
   redirectTimer = setInterval(() => {
     redirectCountdown.value--
     if (redirectCountdown.value <= 0) {

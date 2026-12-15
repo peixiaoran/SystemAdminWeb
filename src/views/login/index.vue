@@ -187,7 +187,7 @@ import { ElMessage } from 'element-plus'
 import { post, resetAuthErrorState, isHandled } from '@/utils/request'
 import { LOGIN_API, PASSKEY_LOGIN_API } from '@/config/api/login/api'
 import { startAuthentication } from '@simplewebauthn/browser'
-import { isPasskeySupported, isPasskeyCancelled, promptBindPasskey } from '@/utils/passkey'
+import { isPasskeySupported, isPasskeyCancelled } from '@/utils/passkey'
 // 人机验证已暂时注释
 // import { TURNSTILE_SITE_KEY } from '@/config/api/base'
 import { useUserStore } from '@/stores/user'
@@ -470,8 +470,6 @@ const handleLogin = () => {
         loginForm.password = ''
         applyLoginSuccess(res?.data, submittedLoginNo)
         loading.value = false
-        // 账密登录成功后引导绑定 Passkey（Passkey 登录不弹）
-        promptBindPasskey()
       } else if (res.code === 406) {
         // 账号不存在（UserNotFound）：留在登录页重试，token 已被消费，换新的
         // resetTurnstile()
@@ -583,16 +581,16 @@ const handleLogin = () => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 40px 0 30px;
+  padding: 40px 0 23px;
   background: #ffffff;
   color: #1a1a1a;
 }
 
 .logo {
   display: block;
-  width: 60px;
-  height: 60px;
-  margin-bottom: 16px;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 14px;
   flex-shrink: 0;
 }
 
@@ -623,7 +621,7 @@ const handleLogin = () => {
 }
 
 .login-form-container {
-  padding: 16px 40px 40px;
+  padding: 13px 40px 24px;
   background-color: #ffffff;
   flex: 1;
   display: flex;
@@ -756,7 +754,6 @@ const handleLogin = () => {
   background: #1a1a1a;
   color: #ffffff;
   border: none;
-  margin-top: 10px;
   box-shadow: 0 8px 16px rgba(26, 26, 26, 0.15);
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -808,14 +805,10 @@ const handleLogin = () => {
   width: 100%;
 }
 
-.passkey-main-button {
-  margin-top: 0;
-}
-
 .switch-mode-container {
   width: 100%;
   text-align: center;
-  margin-top: 16px;
+  margin-top: 28px;
 }
 
 .passkey-hint {
@@ -829,7 +822,9 @@ const handleLogin = () => {
 .unlock-link-container {
   width: 100%;
   text-align: center;
-  margin-top: 10px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid #ebeef5;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -883,7 +878,7 @@ const handleLogin = () => {
 }
 
 .login-form :deep(.el-form-item) {
-  margin-bottom: 25px;
+  margin-bottom: 20px;
 }
 
 .login-form :deep(.el-form-item:first-child) {

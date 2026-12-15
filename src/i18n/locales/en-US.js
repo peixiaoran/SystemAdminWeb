@@ -841,7 +841,7 @@ export default {
       badRequestTitle: 'Request Cannot Be Completed',
       badRequestFallbackMessage: 'No detailed message was returned by the server.',
       badRequestHint: 'Invalid parameters, wrong form state, or access denied. Verify URL and form type.',
-      backToFormPending: 'Back to Form Pending List',
+      backToFormPending: 'Pending List',
       viewFormDetail: 'View Form Details',
       attachments: 'Attachments',
       uploadFile: 'Upload',
@@ -1039,7 +1039,7 @@ export default {
       forbiddenViewSubTitle: 'You do not have permission to view this leave cancellation. Please check the link or contact the system administrator.',
       badRequestFallbackMessage: 'No detailed message was returned by the server.',
       badRequestHint: 'Invalid parameters, wrong form state, or access denied. Verify URL and form type.',
-      backToFormPending: 'Back to Form Pending List',
+      backToFormPending: 'Pending List',
       viewFormDetail: 'View Form Details',
       approvalComment: 'Comment',
       approvalCommentPlaceholder: 'Say something...',
@@ -1140,7 +1140,7 @@ export default {
       forbiddenViewSubTitle: 'You do not have permission to view this document circulate. Please check the link or contact the system administrator.',
       badRequestFallbackMessage: 'No detailed message was returned by the server.',
       badRequestHint: 'Invalid parameters, wrong form state, or access denied. Verify URL and form type.',
-      backToFormPending: 'Back to Form Pending List',
+      backToFormPending: 'Pending List',
       viewFormDetail: 'View Form Details',
       approvalComment: 'Comment',
       approvalCommentPlaceholder: 'Say something...',
@@ -1243,7 +1243,7 @@ export default {
       forbiddenViewSubTitle: 'You do not have permission to view this request. Please check the link or contact the system administrator.',
       badRequestFallbackMessage: 'No detailed message was returned by the server.',
       badRequestHint: 'Invalid parameters, wrong form state, or access denied. Verify URL and form type.',
-      backToFormPending: 'Back to Form Pending List',
+      backToFormPending: 'Pending List',
       viewFormDetail: 'View Form Details',
       approvalComment: 'Comment',
       approvalCommentPlaceholder: 'Say something...',
@@ -1377,7 +1377,7 @@ export default {
       forbiddenViewSubTitle: 'You do not have permission to view this request. Please check the link or contact the system administrator.',
       badRequestFallbackMessage: 'No detailed message was returned by the server.',
       badRequestHint: 'Invalid parameters, wrong form state, or access denied. Verify URL and form type.',
-      backToFormPending: 'Back to Form Pending List',
+      backToFormPending: 'Pending List',
       viewFormDetail: 'View Form Details',
       approvalComment: 'Comment',
       approvalCommentPlaceholder: 'Say something...',
@@ -1496,7 +1496,7 @@ export default {
       forbiddenViewSubTitle: 'You do not have permission to view this application. Please check the link or contact the system administrator.',
       badRequestFallbackMessage: 'No detailed message was returned by the server.',
       badRequestHint: 'Invalid parameters, wrong form state, or access denied. Verify URL and form type.',
-      backToFormPending: 'Back to Form Pending List',
+      backToFormPending: 'Pending List',
       viewFormDetail: 'View Form Details',
       approvalComment: 'Comment',
       approvalCommentPlaceholder: 'Say something...',
@@ -1684,11 +1684,7 @@ export default {
     lastUsedDate: 'Last Used',
     neverUsed: 'Never used',
     operation: 'Operation',
-    loadFailed: 'Failed to load Passkeys',
-    promptMessage: 'Add a Passkey to sign in without a password next time',
-    promptTitle: 'Passkey',
-    promptAddNow: 'Add now',
-    promptLater: 'Later'
+    loadFailed: 'Failed to load Passkeys'
   },
 
   // Login Page
@@ -1859,8 +1855,7 @@ export default {
     custmatForecastDetailFoWeeklyDetail: 'FoWeeklyDetail',
     custmatForecastDetailFoWeeklyDetailView: 'FoWeeklyDetail View',
     custmatForecastDetailNumberTrend: 'Number Trend',
-    custmatForecastDetailNumberTrendChart: 'Number Trend Chart',
-    custmatSalesCustomerDistribution: 'Customer Distribution'
+    custmatForecastDetailNumberTrendChart: 'Number Trend Chart'
   },
   
   // System Basic Management
@@ -2957,15 +2952,7 @@ export default {
       lotControlNo: 'No',
       detailStatus: 'Status',
       detailRemark: 'Remark',
-      getPartNumberDetailFailed: 'Failed to get part number detail',
-      customerDistribution: 'Customer Distribution'
-    },
-    salescustomerdistribution: {
-      pageTitle: 'Customer Distribution',
-      close: 'Close',
-      partNumberCount: 'Part Number Count',
-      percentage: 'Percentage',
-      getFailed: 'Failed to get data'
+      getPartNumberDetailFailed: 'Failed to get part number detail'
     },
     forecastversion: {
       pageTitle: 'Forecast Version',
