@@ -158,7 +158,7 @@
           <el-table-column
             :label="$t('formbusiness.applyhistory.operation')"
             align="center"
-            min-width="240"
+            min-width="340"
             fixed="right"
           >
             <template #default="{ row }">
@@ -170,6 +170,14 @@
                   @click="handleWithdrawForm(row)"
                 >
                   {{ $t('formbusiness.applyhistory.withdraw') }}
+                </el-link>
+                <el-link
+                  v-if="canShowWithdraw(row)"
+                  class="apply-history-withdraw-link"
+                  underline="never"
+                  @click="handleWithdrawAndVoidForm(row)"
+                >
+                  {{ $t('formbusiness.applyhistory.withdrawAndVoid') }}
                 </el-link>
                 <span v-if="!canShowWithdraw(row) && !canShowPrint(row)">—</span>
                 <el-button
@@ -267,6 +275,7 @@ import {
   GET_FORMTYPE_DROPDOWN_API,
   GET_APPLY_HISTORY_PAGE_API,
   WITHDRAW_FORM_API,
+  WITHDRAW_AND_VOID_FORM_API,
   GET_FORM_PENDING_USERS_API,
   PRINT_FORM_PDF_API,
   PRINT_FORM_PDF_BATCH_API,
@@ -694,6 +703,40 @@ const handleWithdrawForm = async (row) => {
     }
   } catch {
     showMessage(t('formbusiness.applyhistory.withdrawFailed'))
+  } finally {
+    loading.value = false
+  }
+}
+
+const handleWithdrawAndVoidForm = async (row) => {
+  if (!row?.formId) return
+  try {
+    await ElMessageBox.confirm(
+      t('formbusiness.applyhistory.withdrawAndVoidConfirm'),
+      t('common.tip'),
+      { confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning' }
+    )
+  } catch {
+    return
+  }
+  loading.value = true
+  try {
+    const res = await post(
+      WITHDRAW_AND_VOID_FORM_API,
+      buildFormData({ formId: String(row.formId) }),
+      FORM_DATA_OPTIONS
+    )
+    if (isHandled(res)) {
+      // 错误已由 request.js 提示，无需再按成功处理
+    } else if (isSuccessCode(res?.code)) {
+      const successMsg = res?.message || res?.data || t('formbusiness.applyhistory.withdrawAndVoidSuccess')
+      showMessage(typeof successMsg === 'string' ? successMsg : t('formbusiness.applyhistory.withdrawAndVoidSuccess'), 'success')
+      await getFormList()
+    } else {
+      showMessage(res?.message || t('formbusiness.applyhistory.withdrawAndVoidFailed'), Number(res?.code) === 400 ? 'warning' : 'error')
+    }
+  } catch {
+    showMessage(t('formbusiness.applyhistory.withdrawAndVoidFailed'))
   } finally {
     loading.value = false
   }

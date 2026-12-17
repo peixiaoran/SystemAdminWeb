@@ -551,7 +551,10 @@ export default {
       delete: '彻底删除',
       deleteConfirm: '确定要彻底删除该表单吗？删除后不可恢复。',
       deleteSuccess: '彻底删除成功',
-      deleteFailed: '彻底删除失败'
+      deleteFailed: '彻底删除失败',
+      printPdf: '生成PDF',
+      printing: '生成中...',
+      printFailed: '生成PDF失败'
     },
 
     applyhistory: {
@@ -577,6 +580,10 @@ export default {
       withdrawConfirm: '确定要撤回该表单吗？',
       withdrawSuccess: '撤回成功',
       withdrawFailed: '撤回失败',
+      withdrawAndVoid: '撤回并作废',
+      withdrawAndVoidConfirm: '确定要撤回并作废该表单吗？作废后不可恢复',
+      withdrawAndVoidSuccess: '撤回并作废成功',
+      withdrawAndVoidFailed: '撤回并作废失败',
       printPdf: '生成PDF',
       printing: '生成中...',
       printFailed: '生成PDF失败',

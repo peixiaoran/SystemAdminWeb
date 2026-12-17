@@ -90,17 +90,27 @@
               {{ formatVoidedDate(row.voidedDate) }}
             </template>
           </el-table-column>
-          <el-table-column :label="$t('common.operation')" min-width="110" fixed="right" align="center">
+          <el-table-column :label="$t('common.operation')" min-width="200" fixed="right" align="center">
             <template #default="{ row }">
-              <el-button
-                type="danger"
-                size="small"
-                :loading="deletingFormId === row.formId"
-                :disabled="deleteLoading"
-                @click="handleDeleteForm(row)"
-              >
-                {{ $t('formbusiness.voidedform.delete') }}
-              </el-button>
+              <div class="voided-form-operation-cell">
+                <el-button
+                  type="primary"
+                  link
+                  :loading="printingFormIds.has(row.formId)"
+                  @click="handlePrintForm(row)"
+                >
+                  {{ printingFormIds.has(row.formId) ? $t('formbusiness.voidedform.printing') : $t('formbusiness.voidedform.printPdf') }}
+                </el-button>
+                <el-button
+                  type="danger"
+                  size="small"
+                  :loading="deletingFormId === row.formId"
+                  :disabled="deleteLoading"
+                  @click="handleDeleteForm(row)"
+                >
+                  {{ $t('formbusiness.voidedform.delete') }}
+                </el-button>
+              </div>
             </template>
           </el-table-column>
         </el-table>
@@ -125,14 +135,15 @@
 import { ref, reactive, onMounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { post } from '@/utils/request'
+import service, { post } from '@/utils/request'
 import { useI18n } from 'vue-i18n'
 import { formatApplicantDate, resolveApplicantDate } from '@/utils/formApplicantDate'
 import {
   GET_FORMGROUP_DROPDOWN_API,
   GET_FORMTYPE_DROPDOWN_API,
   GET_FORM_VOIDED_PAGE_API,
-  DELETE_FORM_API
+  DELETE_FORM_API,
+  PRINT_FORM_PDF_API
 } from '@/config/api/formbusiness/form-operate/voidedform.js'
 
 const { t } = useI18n()
@@ -165,6 +176,19 @@ const buildFormParams = (params) => {
 
 const showMessage = (message, type = 'error') => {
   ElMessage({ message, type, plain: true, showClose: true })
+}
+
+const resolveBlobErrorMessage = async (error, fallbackKey) => {
+  const data = error?.response?.data
+  if (data instanceof Blob) {
+    try {
+      const json = JSON.parse(await data.text())
+      if (json?.message) return json.message
+    } catch {
+      // 非 JSON 响应，回退到通用错误文案
+    }
+  }
+  return error?.message || t(fallbackKey)
 }
 
 const formatVoidedDate = (dateStr) => {
@@ -319,6 +343,50 @@ const handleSizeChange = () => {
 
 const deleteLoading = ref(false)
 const deletingFormId = ref(null)
+const printingFormIds = ref(new Set())
+
+const handlePrintForm = async (row) => {
+  if (!row?.formId || printingFormIds.value.has(row.formId)) return
+  printingFormIds.value.add(row.formId)
+  try {
+    const blob = await service({
+      url: PRINT_FORM_PDF_API,
+      method: 'post',
+      data: buildFormData({ formId: String(row.formId) }),
+      headers: { 'Content-Type': 'multipart/form-data' },
+      responseType: 'blob'
+    })
+
+    if (!(blob instanceof Blob) || blob.size === 0) {
+      throw new Error(t('formbusiness.voidedform.printFailed'))
+    }
+
+    if (blob.type && blob.type.includes('application/json')) {
+      const text = await blob.text()
+      let message = t('formbusiness.voidedform.printFailed')
+      try {
+        const json = JSON.parse(text)
+        message = json?.message || message
+      } catch {
+        // 非 JSON 响应，使用默认失败文案
+      }
+      throw new Error(message)
+    }
+
+    const url = window.URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `${row.formNo || 'form'}.pdf`
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    window.URL.revokeObjectURL(url)
+  } catch (error) {
+    showMessage(await resolveBlobErrorMessage(error, 'formbusiness.voidedform.printFailed'))
+  } finally {
+    printingFormIds.value.delete(row.formId)
+  }
+}
 
 const handleDeleteForm = async (row) => {
   const formId = row?.formId
@@ -418,6 +486,13 @@ onMounted(async () => {
 
 .conventional-table :deep(.el-table) {
   min-width: 1280px;
+}
+
+.voided-form-operation-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
 }
 
 

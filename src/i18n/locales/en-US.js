@@ -619,7 +619,10 @@ export default {
       delete: 'Permanently Delete',
       deleteConfirm: 'Are you sure you want to permanently delete this form? This action cannot be undone.',
       deleteSuccess: 'Permanently deleted successfully',
-      deleteFailed: 'Failed to permanently delete'
+      deleteFailed: 'Failed to permanently delete',
+      printPdf: 'Generate PDF',
+      printing: 'Generating...',
+      printFailed: 'Failed to generate PDF'
     },
 
     applyhistory: {
@@ -645,6 +648,10 @@ export default {
       withdrawConfirm: 'Are you sure you want to withdraw this form?',
       withdrawSuccess: 'Withdrawn successfully',
       withdrawFailed: 'Failed to withdraw form',
+      withdrawAndVoid: 'Withdraw and Void',
+      withdrawAndVoidConfirm: 'Are you sure you want to withdraw and void this form? This cannot be undone',
+      withdrawAndVoidSuccess: 'Withdrawn and voided successfully',
+      withdrawAndVoidFailed: 'Failed to withdraw and void form',
       printPdf: 'Generate PDF',
       printing: 'Generating...',
       printFailed: 'Failed to generate PDF',
