@@ -808,7 +808,7 @@ const handleLogin = () => {
 .switch-mode-container {
   width: 100%;
   text-align: center;
-  margin-top: 28px;
+  margin-top: 34px;
 }
 
 .passkey-hint {

@@ -1749,6 +1749,7 @@ export default {
     currencyinfo: '币别信息维护',
     exchangerate: '汇率信息维护',
     userloginlog: '用户操作日志',
+    emailOutbox: '邮件发件箱',
     UserSettings: '系统用户配置',
     useragent: '用户代理维护',
     userparttime: '用户兼任维护',
@@ -2529,6 +2530,52 @@ export default {
       filter: {
         currencyCode: '本位币别',
         yearMonth: '年月'
+      }
+    },
+
+    emailOutbox: {
+      ariaFilterLabel: '邮件发件箱搜索表单',
+      title: '邮件发件箱',
+      index: '序号',
+      emailId: '邮件ID',
+      toAddress: '收件人',
+      ccAddress: '抄送',
+      bccAddress: '密送',
+      subject: '主题',
+      statusName: '发送状态',
+      status: {
+        pending: '待发送',
+        sending: '发送中',
+        success: '发送成功',
+        failed: '发送失败'
+      },
+      retryCount: '重试次数',
+      errorMessage: '错误信息',
+      createdDate: '创建时间',
+      sentDate: '发送时间',
+      nextRetryDate: '下次重试时间',
+      operation: '操作',
+      detail: '详情',
+      detailTitle: '邮件详情',
+      attachments: '附件',
+      noAttachments: '无附件',
+      download: '下载',
+      downloadFailed: '附件下载失败',
+      pleaseInputToAddress: '请输入收件人邮箱',
+      pleaseInputSubject: '请输入主题',
+      pleaseSelectStatus: '请选择发送状态',
+      pleaseSelectStartTime: '请选择开始时间',
+      pleaseSelectEndTime: '请选择结束时间',
+      getFailed: '获取数据失败',
+      getDetailFailed: '获取邮件详情失败',
+      filterQuery: '筛选查询',
+      clearAll: '清除全部条件',
+      filter: {
+        toAddress: '收件人',
+        subject: '主题',
+        status: '发送状态',
+        startTime: '开始时间',
+        endTime: '结束时间'
       }
     },
 

@@ -340,9 +340,20 @@ const pmenuRoutes = [
             path: 'userloginlog',
             name: 'UserLoginLog',
             component: () => import('../views/systembasicmgmt/system-config/userloginlog.vue'),
-            meta: { 
-              title: 'route.userloginlog', 
+            meta: {
+              title: 'route.userloginlog',
               icon: 'Tickets',
+              [ROUTE_CONFIG.META.AUTH]: true,
+              noTag: false
+            }
+          },
+          {
+            path: 'emailOutbox',
+            name: 'EmailOutbox',
+            component: () => import('../views/systembasicmgmt/system-config/emailoutbox.vue'),
+            meta: {
+              title: 'route.emailOutbox',
+              icon: 'Message',
               [ROUTE_CONFIG.META.AUTH]: true,
               noTag: false
             }

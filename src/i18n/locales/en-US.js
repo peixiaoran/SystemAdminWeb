@@ -1818,6 +1818,7 @@ export default {
     currencyinfo: 'Currency Info',
     exchangerate: 'Exchange Rate',
     userloginlog: 'LogOut Info',
+    emailOutbox: 'Email Outbox',
     UserSettings: 'System User Configuration',
     useragent: 'User Agent',
     userparttime: 'User PartTime',
@@ -2530,6 +2531,52 @@ export default {
       businessFailed: 'Business processing failed',
       systemTip: 'System Notice',
       formValidationFailed: 'Form validation failed'
+    },
+
+    emailOutbox: {
+      ariaFilterLabel: 'Email outbox search form',
+      title: 'Email Outbox',
+      index: 'Index',
+      emailId: 'Email ID',
+      toAddress: 'To',
+      ccAddress: 'CC',
+      bccAddress: 'BCC',
+      subject: 'Subject',
+      statusName: 'Status',
+      status: {
+        pending: 'Pending',
+        sending: 'Sending',
+        success: 'Success',
+        failed: 'Failed'
+      },
+      retryCount: 'Retry Count',
+      errorMessage: 'Error Message',
+      createdDate: 'Created Time',
+      sentDate: 'Sent Time',
+      nextRetryDate: 'Next Retry Time',
+      operation: 'Operation',
+      detail: 'Detail',
+      detailTitle: 'Email Detail',
+      attachments: 'Attachments',
+      noAttachments: 'No attachments',
+      download: 'Download',
+      downloadFailed: 'Failed to download attachment',
+      pleaseInputToAddress: 'Please enter recipient email',
+      pleaseInputSubject: 'Please enter subject',
+      pleaseSelectStatus: 'Please select status',
+      pleaseSelectStartTime: 'Please select start time',
+      pleaseSelectEndTime: 'Please select end time',
+      getFailed: 'Failed to get data',
+      getDetailFailed: 'Failed to get email detail',
+      filterQuery: 'Filter Query',
+      clearAll: 'Clear All',
+      filter: {
+        toAddress: 'Recipient',
+        subject: 'Subject',
+        status: 'Status',
+        startTime: 'Start Time',
+        endTime: 'End Time'
+      }
     },
 
     userloginlog: {

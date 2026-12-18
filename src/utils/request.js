@@ -7,12 +7,14 @@ import { clearClientSession } from '@/utils/sessionCleanup'
 /**
  * post() 错误处理约定：
  * - HTTP 200 + code 200：返回后端原始响应
- * - HTTP 200 + code 401/403，或 HTTP 401/403：清理会话并跳转 /login、/403；
+ * - HTTP 401/403（或仍返回 HTTP 200 但 body.code 为 401/403）：清理会话并跳转 /login、/403；
  *   传 silentAuthError/silentForbiddenError = false 时改为返回 __isHttpError 响应
  *   传 useServerAuthMessage: true 时，401 提示优先使用后端返回的 message
- * - 其余 HTTP 错误、超时、断网：toast 提示并返回 handled 失败响应
+ *   登录/匿名接口传 allowLoginBusinessCodes: true：不触发登出/跳转与 Token 续期，直接返回业务响应
+ * - 其余非 2xx 响应：若响应体为 Result 结构（含 code），原样返回业务响应，由页面按 code/message 处理；
+ *   否则（非 Result 错误、超时、断网）toast 提示并返回 handled 失败响应
  *   { code: 200, success: false, __handled: true }，页面用 isHandled(res) 判断后直接 return
- * - 真实 401 会先用 RefreshToken 静默续期并重放原请求，续期失败才进入 401 分支
+ * - 真实 401 会先用 RefreshToken 静默续期并重放原请求（skipTokenRefresh: true 可跳过），续期失败才进入 401 分支
  * - 请求被去重取消时 reject，调用方需忽略
  * postBlob() 不走上述约定，任何错误都直接 reject。
  */
@@ -159,6 +161,12 @@ export const isHandled = (res) => res?.__handled === true
 
 export const isHttpError = (res) => res?.__isHttpError === true
 
+const isResultBody = (data) => {
+  if (!data || typeof data !== 'object') return false
+  const code = data.code ?? data.Code
+  return code !== undefined && code !== null && Number.isFinite(Number(code))
+}
+
 const extractHttpErrorMessage = (responseData, fallback) => {
   if (responseData && typeof responseData === 'object') {
     if (responseData.message) return responseData.message
@@ -293,7 +301,7 @@ const settleTokenRefreshWaiters = (success) => {
   waiters.forEach(({ resolve, reject }) => (success ? resolve() : reject()))
 }
 
-// RefreshToken 接口失败时 HTTP 仍是 200，需靠响应体 code 判断
+// RefreshToken 接口失败时返回非 2xx 的 Result（或旧版 HTTP 200 + code 非 200），统一按成功/失败处理
 const requestTokenRefresh = () => service({
   url: REFRESH_TOKEN_API.REFRESH_TOKEN,
   method: 'post',
@@ -313,7 +321,8 @@ const handleTokenRefresh = async (error) => {
     error.response?.status === 401 &&
     originalConfig &&
     !originalConfig.__isRefreshTokenRequest &&
-    !originalConfig.__isRetryAfterRefresh
+    !originalConfig.__isRetryAfterRefresh &&
+    originalConfig.__skipTokenRefresh !== true
 
   if (!shouldAttemptRefresh) return Promise.reject(error)
 
@@ -400,6 +409,7 @@ export const post = async (url, data, options = {}) => {
   const {
     skipDedupe = false,
     allowLoginBusinessCodes = false,
+    skipTokenRefresh = false,
     ...axiosOptions
   } = options
 
@@ -409,10 +419,11 @@ export const post = async (url, data, options = {}) => {
       method: 'post',
       data,
       skipDedupe,
-      ...axiosOptions
+      ...axiosOptions,
+      __skipTokenRefresh: allowLoginBusinessCodes || skipTokenRefresh
     })
 
-    // HTTP 200 但业务 code 表示会话/权限失效
+    // 兼容仍以 HTTP 200 + body.code 表示会话/权限失效的接口
     if (!allowLoginBusinessCodes) {
       if (response?.code === 401) return handleUnauthorized(options, response?.message)
       if (response?.code === 403) return handleForbidden(null, options)
@@ -427,7 +438,15 @@ export const post = async (url, data, options = {}) => {
       return createHandledResponse({ success: false, handled: true })
     }
 
-    if (error?.response) return handleHttpErrorStatus(error, options)
+    if (error?.response) {
+      const { status, data: responseData } = error.response
+      // 统一结果过滤器开启后业务失败以 HTTP 状态码返回：401/403 走鉴权流程，
+      // 登录/匿名接口（allowLoginBusinessCodes）及其余状态码原样返回 Result，页面仍按 code 判断
+      if (isResultBody(responseData) && (allowLoginBusinessCodes || (status !== 401 && status !== 403))) {
+        return responseData
+      }
+      return handleHttpErrorStatus(error, options)
+    }
 
     showThrottledToast(t('systembasicmgmt.errorHandler.networkError'), 'error')
     return createHandledResponse({ success: false, handled: true })
