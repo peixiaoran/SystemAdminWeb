@@ -237,8 +237,11 @@ const fetchModuleDropdown = async () => {
     const res = await post(GET_MODULE_DROP_DOWN_API.GET_MODULE_DROP_DOWN)
     if (res?.code === 200) {
       moduleOptions.value = res.data || []
-      if (moduleOptions.value.length > 0 && !filters.moduleId) {
-        filters.moduleId = moduleOptions.value[0].moduleId
+      const hasCurrentModule = moduleOptions.value.some(
+        item => String(item.moduleId) === String(filters.moduleId)
+      )
+      if (!hasCurrentModule) {
+        filters.moduleId = moduleOptions.value.length > 0 ? moduleOptions.value[0].moduleId : ''
       }
     } else {
       showMessage(res?.message || t('systembasicmgmt.dictionaryInfo.getModuleDropdownFailed'), Number(res?.code) === 400 ? 'warning' : 'error')
@@ -258,8 +261,11 @@ const fetchDicTypeDropdown = async () => {
     })
     if (res?.code === 200) {
       dicTypeOptions.value = res.data || []
-      if (dicTypeOptions.value.length > 0 && !filters.dicType) {
-        filters.dicType = dicTypeOptions.value[0].dicTypeCode
+      const hasCurrentDicType = dicTypeOptions.value.some(
+        item => String(item.dicTypeCode) === String(filters.dicType)
+      )
+      if (!hasCurrentDicType) {
+        filters.dicType = dicTypeOptions.value.length > 0 ? dicTypeOptions.value[0].dicTypeCode : ''
       }
     } else {
       showMessage(res?.message || t('systembasicmgmt.dictionaryInfo.getDicTypeDropdownFailed'), Number(res?.code) === 400 ? 'warning' : 'error')
@@ -290,6 +296,11 @@ const fetchDictionaryPages = async () => {
   } finally {
     loading.value = false
   }
+}
+
+const refreshDropdowns = async () => {
+  await fetchModuleDropdown()
+  await fetchDicTypeDropdown()
 }
 
 const fetchDictionaryEntity = async (dicId) => {
@@ -323,6 +334,7 @@ const insertDictionary = async () => {
   } else if (res?.code === 200) {
     showMessage(res.message, 'success')
     dialogVisible.value = false
+    await refreshDropdowns()
     fetchDictionaryPages()
   } else {
     showMessage(res?.message, Number(res?.code) === 400 ? 'warning' : 'error')
@@ -338,6 +350,7 @@ const updateDictionary = async () => {
   } else if (res?.code === 200) {
     showMessage(res.message, 'success')
     dialogVisible.value = false
+    await refreshDropdowns()
     fetchDictionaryPages()
   } else {
     showMessage(res?.message || t('systembasicmgmt.dictionaryInfo.updateDictionaryFailed'), Number(res?.code) === 400 ? 'warning' : 'error')
@@ -355,6 +368,7 @@ const deleteDictionary = async (dicId) => {
     if (dictionaryList.value.length === 1 && pagination.pageIndex > 1) {
       pagination.pageIndex--
     }
+    await refreshDropdowns()
     fetchDictionaryPages()
   } else {
     showMessage(res?.message || t('systembasicmgmt.dictionaryInfo.deleteDictionaryFailed'), Number(res?.code) === 400 ? 'warning' : 'error')
