@@ -1254,6 +1254,16 @@ export default {
         permissions: '系统权限',
         pleaseSelectPermissions: '请选择系统权限',
         rating: '评分',
+        passkeyMailTitle: 'Passkey 绑定邮件',
+        passkeyMailButton: '发送 Passkey 绑定邮件',
+        passkeyMailTip: '向用户发送绑定 Passkey 的邮件。新邮件发送后，该用户之前未使用的绑定链接将自动作废。',
+        passkeyMailUserNo: '工号',
+        passkeyMailEmail: '邮箱',
+        passkeyMailUserNoRequired: '请输入工号',
+        passkeyMailEmailRequired: '请输入邮箱',
+        passkeyMailEmailFormat: '邮箱格式不正确',
+        passkeyMailSend: '发送',
+        passkeyMailSendFailed: '发送失败，请稍后重试',
         addSystem: '新增系统',
         deleteRow: '删除',
         rowSystemRequired: '第 {row} 行：请选择系统',
@@ -1502,7 +1512,6 @@ export default {
   // 密码过期修改页面
   passwordExpiration: {
     title: '密码过期修改',
-    subtitle: '您的密码已过期，请验证身份并设置新密码',
     account: '账号',
     newPassword: '新密码',
     confirmPassword: '确认密码',
@@ -1562,17 +1571,71 @@ export default {
     backToOrigin: '原路返回',
     returnToHomeBase: '返回基地'
   },
+  
+  // Passkey 绑定页（邮件链接进入）
+  passkeyBind: {
+    title: '绑定 Passkey',
+    subtitle: '绑定后可在登录页使用 Passkey 免输入密码登录',
+    userNo: '工号',
+    userName: '姓名',
+    email: '邮箱',
+    expiresAt: '链接有效期至',
+    existingCount: '你已绑定 {count} 个 Passkey，此次将新增一个',
+    deviceNameLabel: '设备名称',
+    deviceNamePlaceholder: '请输入设备名称',
+    deviceNameDefault: '我的设备',
+    bindButton: '绑定 Passkey',
+    linkInvalid: '链接无效',
+    loadFailed: '加载失败，请刷新页面重试',
+    unsupported: '当前浏览器不支持 Passkey，请换用较新的浏览器',
+    alreadyBound: '该设备已绑定过 Passkey',
+    bindFailed: 'Passkey 绑定失败，请重试',
+    successTitle: '绑定成功',
+    successDefault: 'Passkey 绑定成功',
+    goLogin: '前往登录'
+  },
+
+  // Passkey（登录页 / 个人设置）
+  passkey: {
+    hint: '在其他电脑上登录时，可选择“使用手机或平板”并扫码',
+    deviceNameTooLong: '设备名称不能超过 100 个字符',
+    loginButton: '使用 Passkey 登录',
+    loginFailed: 'Passkey 登录失败，请重试或使用密码登录',
+    sectionTitle: 'Passkey',
+    sectionTip: '绑定 Passkey 后，可在登录页免输入账号密码直接登录；不影响密码登录。',
+    add: '添加 Passkey',
+    addTitle: '添加 Passkey',
+    deviceNameLabel: '请输入设备名称',
+    deviceNameDefault: '我的设备',
+    deviceNameRequired: '请输入设备名称',
+    addSuccess: 'Passkey 添加成功',
+    addFailed: 'Passkey 添加失败，请重试',
+    alreadyRegistered: '该设备已添加过 Passkey',
+    rename: '重命名',
+    renameTitle: '重命名 Passkey',
+    renameSuccess: '重命名成功',
+    delete: '删除',
+    deleteConfirm: '删除后将无法再用该 Passkey 登录，不影响密码登录',
+    deleteTitle: '删除 Passkey',
+    deleteSuccess: '删除成功',
+    deviceName: '设备名称',
+    createdDate: '创建时间',
+    lastUsedDate: '最后使用时间',
+    neverUsed: '从未使用',
+    operation: '操作',
+    loadFailed: '获取 Passkey 列表失败'
+  },
 
   // 登录页
   login: {
     title: '工作流管理系统',
-    subtitle: '企业工作流与审批管理平台',
     username: '用户名',
     password: '密码',
     site: '厂区',
     language: '语言',
     loginButton: '登录',
       turnstileRequired: '请先完成人机验证',
+      unlockAccount: '账号解锁',
       backToLogin: '返回登录',
       usernamePlaceholder: '请输入账号',
       passwordPlaceholder: '请输入密码',
@@ -1583,6 +1646,8 @@ export default {
       siteRequired: '请选择厂区',
       loginFailed: '登录失败',
       or: '或',
+      usePasswordLogin: '使用账号密码登录',
+      usePasskeyLogin: '返回 Passkey 登录',
       loginFailedTip: '登录请求失败，请稍后重试',
       passwordExpired: '密码已过期，即将跳转到密码修改页面',
       accountLocked: '账户已被锁定，即将跳转到解锁页面',
@@ -1595,7 +1660,6 @@ export default {
   // 登录页解锁页面
   unlock: {
     title: '账号解锁',
-    subtitle: '验证身份并设置新密码以解锁账号',
     userNo: '用户工号',
     newPassword: '新密码',
     confirmPassword: '确认密码',
@@ -1631,42 +1695,6 @@ export default {
     }
   },
   
-  // 隐私政策（登录 / 解锁 / 密码过期页底部提示与弹窗）
-  privacy: {
-    noticePrefix: '继续即表示您确认已知悉我们的',
-    linkText: '隐私政策',
-    noticeSuffix: '。',
-    title: '隐私政策',
-    updatedAt: '最后更新日期：2026 年 12 月 18 日',
-    intro: '我们重视您的个人信息与账号安全。本隐私政策说明本系统在您登录和使用过程中如何收集、使用、存储和保护您的信息。',
-    sections: {
-      collection: {
-        title: '一、我们收集的信息',
-        body: '为提供身份认证与业务功能，系统会收集您的账号与身份信息（如工号、姓名、部门、职位、工作邮箱）、登录与安全信息（如登录时间、IP 地址、浏览器与设备信息、密码与账号状态），以及您在使用过程中主动填写或上传的业务数据。'
-      },
-      usage: {
-        title: '二、信息的使用',
-        body: '上述信息仅用于身份验证、权限校验、审批流转、消息通知、系统运维与安全审计，不会用于与上述目的无关的用途。'
-      },
-      storage: {
-        title: '三、信息的存储与保护',
-        body: '您的信息存储于公司内部服务器与数据库中，我们采取传输加密、访问控制、操作日志等措施保护信息安全，并仅在实现上述目的所需的期限内保留。'
-      },
-      sharing: {
-        title: '四、信息的共享',
-        body: '除法律法规要求或公司内部管理需要外，我们不会向第三方提供您的个人信息；系统发送的业务通知邮件仅送达与业务相关的收件人。'
-      },
-      rights: {
-        title: '五、您的权利',
-        body: '您可以登录系统在个人信息页面查询、更正部分个人资料，或联系系统管理员申请更正、删除个人信息或停用账号。'
-      },
-      contact: {
-        title: '六、政策更新与联系我们',
-        body: '本政策可能随系统功能或法规变化而更新，更新后将在本页面公布。如对本政策有任何疑问，请联系系统管理员或公司信息部门。'
-      }
-    }
-  },
-
   // 一级菜单选择页面
   moduleSelect: {
     pmenuLoading: '正在加载数据...',
@@ -1698,6 +1726,7 @@ export default {
     systemaccountrequest_r: '系统账号申请单申请',
     systemaccountrequest_v: '系统账号申请单查看',
     unlock: '账号解锁',
+    passkeyBind: '绑定 Passkey',
     passwordExpiration: '密码过期修改',
     forbidden: '访问被拒绝',
     notFound: '页面未找到',
@@ -1997,6 +2026,9 @@ export default {
       laborName: '职业',
       remark: '备注',
       operation: '操作',
+      passkeyMailButton: 'Passkey 绑定邮件',
+      passkeyMailConfirm: '确定向“{name}”发送 Passkey 绑定邮件吗？新邮件发送后，该用户之前未使用的绑定链接将自动作废。',
+      passkeyMailSendFailed: '发送失败，请稍后重试',
       index: '序号',
       addUser: '新增用户',
       editUser: '编辑用户信息',
