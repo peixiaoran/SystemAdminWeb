@@ -1322,16 +1322,6 @@ export default {
       permissions: 'Permissions',
       pleaseSelectPermissions: 'Select permissions',
       rating: 'Rating',
-      passkeyMailTitle: 'Passkey Binding Email',
-      passkeyMailButton: 'Send Passkey Binding Email',
-      passkeyMailTip: 'Send the user an email to bind a Passkey. Once a new email is sent, any unused binding link previously sent to this user is voided automatically.',
-      passkeyMailUserNo: 'User No.',
-      passkeyMailEmail: 'Email',
-      passkeyMailUserNoRequired: 'Please enter the user no.',
-      passkeyMailEmailRequired: 'Please enter the email',
-      passkeyMailEmailFormat: 'Invalid email format',
-      passkeyMailSend: 'Send',
-      passkeyMailSendFailed: 'Failed to send, please try again later',
       addSystem: 'Add System',
       deleteRow: 'Delete',
       rowSystemRequired: 'Row {row}: please select a system',
@@ -1580,6 +1570,7 @@ export default {
   // Password Expiration Page
   passwordExpiration: {
     title: 'Password Expiration Modification',
+    subtitle: 'Your password has expired. Please verify your identity and set a new password.',
     account: 'Account',
     newPassword: 'New Password',
     confirmPassword: 'Confirm Password',
@@ -1639,71 +1630,17 @@ export default {
     backToOrigin: 'Return Back',
     returnToHomeBase: 'Return to Base'
   },
-  
-  // Passkey binding page (opened from an email link)
-  passkeyBind: {
-    title: 'Bind Passkey',
-    subtitle: 'Once bound, you can sign in from the login page with your Passkey instead of a password',
-    userNo: 'No.',
-    userName: 'Name',
-    email: 'Email',
-    expiresAt: 'Link valid until',
-    existingCount: 'You already have {count} Passkey(s). This will add a new one.',
-    deviceNameLabel: 'Device name',
-    deviceNamePlaceholder: 'Enter a device name',
-    deviceNameDefault: 'My device',
-    bindButton: 'Bind Passkey',
-    linkInvalid: 'Invalid link',
-    loadFailed: 'Failed to load, please refresh the page and try again',
-    unsupported: 'This browser does not support Passkeys. Please use a newer browser.',
-    alreadyBound: 'A Passkey has already been bound on this device',
-    bindFailed: 'Failed to bind Passkey, please try again',
-    successTitle: 'Bound successfully',
-    successDefault: 'Passkey bound successfully',
-    goLogin: 'Go to login'
-  },
-
-  // Passkey (login page / personal profile)
-  passkey: {
-    hint: 'When signing in on another computer, choose "Use a phone or tablet" and scan the QR code',
-    deviceNameTooLong: 'Device name cannot exceed 100 characters',
-    loginButton: 'Sign in with Passkey',
-    loginFailed: 'Passkey sign-in failed, please try again or sign in with your password',
-    sectionTitle: 'Passkey',
-    sectionTip: 'Once a Passkey is added, you can sign in from the login page without typing your account and password. Password sign-in is not affected.',
-    add: 'Add Passkey',
-    addTitle: 'Add Passkey',
-    deviceNameLabel: 'Enter a device name',
-    deviceNameDefault: 'My device',
-    deviceNameRequired: 'Please enter a device name',
-    addSuccess: 'Passkey added successfully',
-    addFailed: 'Failed to add Passkey, please try again',
-    alreadyRegistered: 'A Passkey has already been added on this device',
-    rename: 'Rename',
-    renameTitle: 'Rename Passkey',
-    renameSuccess: 'Renamed successfully',
-    delete: 'Delete',
-    deleteConfirm: 'After deletion you can no longer sign in with this Passkey. Password sign-in is not affected.',
-    deleteTitle: 'Delete Passkey',
-    deleteSuccess: 'Deleted successfully',
-    deviceName: 'Device Name',
-    createdDate: 'Created',
-    lastUsedDate: 'Last Used',
-    neverUsed: 'Never used',
-    operation: 'Operation',
-    loadFailed: 'Failed to load Passkeys'
-  },
 
   // Login Page
   login: {
     title: 'Workflow System',
+    subtitle: 'Enterprise workflow and approval platform',
     username: 'User Name',
     password: 'Password',
     site: 'Site',
     language: 'Language',
     loginButton: 'Login',
     turnstileRequired: 'Please complete the human verification first',
-    unlockAccount: 'Unlock Account',
     backToLogin: 'Back to Login',
     usernamePlaceholder: 'Please enter account',
     passwordPlaceholder: 'Please enter password',
@@ -1714,8 +1651,6 @@ export default {
     siteRequired: 'Please select site',
     loginFailed: 'Login Failed',
       or: 'or',
-      usePasswordLogin: 'Sign in with account and password',
-      usePasskeyLogin: 'Back to Passkey sign-in',
       loginFailedTip: 'Login request failed, please try again later',
       passwordExpired: 'Password has expired, redirecting to password change page',
       accountLocked: 'Account has been locked, redirecting to unlock page',
@@ -1729,6 +1664,7 @@ export default {
   // Unlock Page
   unlock: {
     title: 'Account Unlock',
+    subtitle: 'Verify your identity and set a new password to unlock your account',
     userNo: 'No.',
     newPassword: 'New Password',
     confirmPassword: 'Confirm Password',
@@ -1764,6 +1700,42 @@ export default {
     }
   },
   
+  // Privacy policy (footer notice and dialog on login / unlock / password expiration pages)
+  privacy: {
+    noticePrefix: 'By continuing, you agree to our ',
+    linkText: 'Privacy Policy',
+    noticeSuffix: '.',
+    title: 'Privacy Policy',
+    updatedAt: 'Last updated: December 18, 2026',
+    intro: 'We value your personal information and account security. This Privacy Policy explains how this system collects, uses, stores and protects your information when you sign in and use the system.',
+    sections: {
+      collection: {
+        title: '1. Information We Collect',
+        body: 'To provide authentication and business functions, the system collects your account and identity information (such as employee number, name, department, position and work email), sign-in and security information (such as sign-in time, IP address, browser and device information, password and account status), and business data you voluntarily enter or upload while using the system.'
+      },
+      usage: {
+        title: '2. How We Use Information',
+        body: 'The above information is used only for identity verification, permission checks, approval workflows, notifications, system operation and security auditing, and is not used for any unrelated purpose.'
+      },
+      storage: {
+        title: '3. Storage and Protection',
+        body: 'Your information is stored on the company\'s internal servers and databases. We protect it with encryption in transit, access control, operation logs and other measures, and retain it only for as long as necessary for the purposes described above.'
+      },
+      sharing: {
+        title: '4. Sharing of Information',
+        body: 'Except as required by laws and regulations or for internal management needs, we do not provide your personal information to third parties. Business notification emails are sent only to recipients related to the business.'
+      },
+      rights: {
+        title: '5. Your Rights',
+        body: 'You can view and correct part of your profile on the personal information page after signing in, or contact the system administrator to request correction or deletion of personal information or deactivation of your account.'
+      },
+      contact: {
+        title: '6. Policy Updates and Contact Us',
+        body: 'This policy may be updated as system features or regulations change, and updates will be published on this page. If you have any questions about this policy, please contact the system administrator or the company IT department.'
+      }
+    }
+  },
+
   // Primary Menu Selection Page
   moduleSelect: {
     pmenuLoading: 'Loading data...',
@@ -1795,7 +1767,6 @@ export default {
     systemaccountrequest_v: 'View System Account Request',
     moduleSelect: 'Module Selection',
     unlock: 'Account Unlock',
-    passkeyBind: 'Bind Passkey',
     passwordExpiration: 'Password Expiration',
     forbidden: 'Access Denied',
     notFound: 'Page Not Found',
@@ -1977,9 +1948,6 @@ export default {
       laborName: 'Career',
       remark: 'Remark',
       operation: 'Operation',
-      passkeyMailButton: 'Passkey Email',
-      passkeyMailConfirm: 'Send a Passkey binding email to "{name}"? Once sent, any unused binding link previously sent to this user is voided automatically.',
-      passkeyMailSendFailed: 'Failed to send, please try again later',
       index: 'Index',
       addUser: 'Add User',
       editUser: 'Edit User Information',

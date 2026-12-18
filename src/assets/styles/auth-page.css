@@ -1,0 +1,270 @@
+/* 登录 / 解锁 / 密码过期 三个认证页面共用样式：居中单框、黑白为主 */
+
+.auth-page {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 100vh;
+  padding: 32px 16px;
+  box-sizing: border-box;
+  background: #ffffff;
+  overflow-y: auto;
+}
+
+.auth-shell {
+  width: 100%;
+  max-width: 440px;
+}
+
+.auth-header {
+  margin-bottom: 28px;
+  text-align: center;
+}
+
+.auth-title {
+  margin: 0;
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: 3px;
+  color: #111111;
+}
+
+.auth-subtitle {
+  margin: 12px 0 0;
+  font-size: 14px;
+  line-height: 1.6;
+  letter-spacing: 0.5px;
+  color: #6b6b6b;
+}
+
+.auth-card {
+  padding: 32px 32px 24px;
+  background: #ffffff;
+  border: 1px solid #e6e6e6;
+  border-radius: 24px;
+  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.04);
+}
+
+.auth-form {
+  width: 100%;
+}
+
+.auth-form .el-form-item {
+  margin-bottom: 14px;
+}
+
+.auth-form .el-form-item__content {
+  line-height: normal;
+}
+
+.auth-form .el-input__wrapper,
+.auth-form .el-select__wrapper {
+  min-height: 42px;
+  padding: 0 16px;
+  background-color: #f4f4f4;
+  border-radius: 12px;
+  box-shadow: none !important;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.auth-form .el-input__wrapper:hover,
+.auth-form .el-select__wrapper:hover:not(.is-focused) {
+  background-color: #ededed;
+}
+
+.auth-form .el-input__wrapper.is-focus,
+.auth-form .el-select__wrapper.is-focused,
+.auth-form .el-select .el-input__wrapper.is-focus {
+  background-color: #ffffff;
+  box-shadow: 0 0 0 1.5px #111111 inset !important;
+}
+
+.auth-form .el-form-item.is-error .el-input__wrapper,
+.auth-form .el-form-item.is-error .el-select__wrapper {
+  background-color: #ffffff;
+  box-shadow: 0 0 0 1.5px #f56c6c inset !important;
+}
+
+.auth-form .el-input__inner {
+  height: 40px;
+  line-height: 40px;
+  padding: 0;
+  font-size: 15px;
+  color: #111111;
+  background: transparent;
+}
+
+.auth-form .el-input__inner::placeholder {
+  color: #8c8c8c;
+}
+
+.auth-form .el-input__prefix,
+.auth-form .el-input__suffix {
+  color: #8c8c8c;
+}
+
+.auth-form .el-select {
+  width: 100%;
+}
+
+.auth-form .el-select__selected-item,
+.auth-form .el-select__placeholder {
+  color: #111111;
+}
+
+.auth-form .el-select__placeholder.is-transparent {
+  color: #8c8c8c;
+}
+
+/* 语言下拉弹层（挂载到 body，需用 popper-class 限定）：选项文字统一黑色 */
+.auth-select-dropdown .el-select-dropdown__item {
+  color: #111111;
+}
+
+.auth-select-dropdown .el-select-dropdown__item.is-hovering,
+.auth-select-dropdown .el-select-dropdown__item:hover {
+  background-color: #f4f4f4;
+  color: #111111;
+}
+
+.auth-select-dropdown .el-select-dropdown__item.is-selected {
+  color: #111111;
+  font-weight: 600;
+}
+
+.auth-verification-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.auth-verification-group .el-input {
+  flex: 1;
+}
+
+.auth-send-code-button.el-button {
+  width: 116px;
+  height: 42px;
+  margin: 0;
+  border: none !important;
+  border-radius: 12px;
+  background: #f4f4f4 !important;
+  color: #111111 !important;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color 0.2s ease;
+}
+
+.auth-send-code-button.el-button:hover:not(:disabled),
+.auth-send-code-button.el-button:focus-visible {
+  background: #ededed !important;
+  color: #111111 !important;
+}
+
+.auth-send-code-button.el-button.is-disabled,
+.auth-send-code-button.el-button.is-disabled:hover {
+  background: #f4f4f4 !important;
+  color: #a8a8a8 !important;
+}
+
+.auth-button.el-button {
+  width: 100%;
+  height: 42px;
+  margin: 0;
+  border: none !important;
+  border-radius: 12px;
+  background: #111111 !important;
+  color: #ffffff !important;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 1px;
+  box-shadow: none !important;
+  transition: background-color 0.2s ease;
+}
+
+.auth-button.el-button:hover:not(:disabled),
+.auth-button.el-button:focus-visible {
+  background: #2b2b2b !important;
+  color: #ffffff !important;
+}
+
+.auth-button.el-button:active:not(:disabled) {
+  background: #000000 !important;
+}
+
+.auth-button.el-button.is-disabled,
+.auth-button.el-button.is-disabled:hover {
+  background: #111111 !important;
+  color: #ffffff !important;
+  opacity: 1;
+}
+
+.auth-button-item {
+  margin-top: 24px;
+  margin-bottom: 0 !important;
+}
+
+.auth-switch {
+  margin-top: 18px;
+  text-align: center;
+  font-size: 13px;
+}
+
+.auth-link-button {
+  padding: 0;
+  border: none;
+  background: none;
+  color: #111111;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.auth-link-button:hover:not(:disabled) {
+  color: #555555;
+}
+
+.auth-link-button:disabled {
+  color: #b0b0b0;
+  cursor: not-allowed;
+}
+
+/* 禁用浏览器自动填充带来的彩色背景 */
+.auth-form input:-webkit-autofill,
+.auth-form input:-webkit-autofill:hover,
+.auth-form input:-webkit-autofill:focus,
+.auth-form input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px #f4f4f4 inset !important;
+  -webkit-text-fill-color: #111111 !important;
+  transition: background-color 5000s ease-in-out 0s !important;
+}
+
+@media screen and (max-width: 576px) {
+  .auth-shell {
+    max-width: 96vw;
+  }
+
+  .auth-title {
+    font-size: 30px;
+  }
+
+  .auth-card {
+    padding: 24px 20px 20px;
+  }
+
+  .auth-verification-group {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .auth-send-code-button.el-button {
+    width: 100%;
+  }
+}
