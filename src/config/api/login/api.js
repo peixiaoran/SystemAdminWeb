@@ -25,19 +25,9 @@ export const UNLOCK_SEND_API = {
   UNLOCK_SEND: 'SystemBasicMgmt/SystemAuth/SysUserOperate/UnLockSendCode'
 }
 
-// 重置密码发送验证码
-export const PWD_EXPIRATION_SEND_API = {
-  PWD_EXPIRATION_SEND: 'SystemBasicMgmt/SystemAuth/SysUserOperate/UnExpirationSendCode'
-}
-
 // 解锁
 export const UNLOCK_API = {
   UNLOCK: 'SystemBasicMgmt/SystemAuth/SysUserOperate/UserUnlock'
-}
-
-// 密码过期更新
-export const PWD_EXPIRATION_UPDATE_API = {
-  PWD_EXPIRATION_UPDATE: 'SystemBasicMgmt/SystemAuth/SysUserOperate/UserPwdExpiration'
 }
 
 // 用户退出

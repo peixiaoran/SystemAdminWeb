@@ -231,16 +231,6 @@
           <el-form-item :label="$t('systembasicmgmt.userInfo.phoneNumber')">
             <el-input v-model="editForm.phoneNumber" style="width:100%" />
           </el-form-item>
-          <el-form-item :label="$t('systembasicmgmt.userInfo.expirationDays')" prop="expirationDays">
-            <el-select v-model="editForm.expirationDays"
-                       style="width:100%"
-                       :placeholder="$t('systembasicmgmt.userInfo.pleaseInputExpirationDays')">
-              <el-option :label="$t('systembasicmgmt.userInfo.expirationDaysOptions.30')" :value="30" />
-              <el-option :label="$t('systembasicmgmt.userInfo.expirationDaysOptions.60')" :value="60" />
-              <el-option :label="$t('systembasicmgmt.userInfo.expirationDaysOptions.90')" :value="90" />
-              <el-option :label="$t('systembasicmgmt.userInfo.expirationDaysOptions.180')" :value="180" />
-            </el-select>
-          </el-form-item>
           <el-form-item :label="$t('systembasicmgmt.userInfo.noticeLanguage')" prop="noticeLanguage">
             <el-select v-model="editForm.noticeLanguage"
                        style="width:100%"
@@ -402,7 +392,6 @@ const editForm = reactive({
   isEmployed: 1,
   isFreeze: 0,
   laborId: '',
-  expirationDays: '',
   modifiedBy: '',
   modifiedDate: '',
   avatarAddress: '',
@@ -453,9 +442,6 @@ const formRules = reactive({
   ],
   loginNo: [
     { required: true, message: () => t('systembasicmgmt.userInfo.pleaseInputLoginNo'), trigger: 'blur' }
-  ],
-  expirationDays: [
-    { required: true, message: () => t('systembasicmgmt.userInfo.pleaseSelectExpirationDays'), trigger: 'change' }
   ],
   noticeLanguage: [
     { required: true, message: () => t('systembasicmgmt.userInfo.pleaseSelectNoticeLanguage'), trigger: 'change' }
@@ -823,8 +809,6 @@ const resetEditForm = () => {
     const firstEnabledLaborType = laborTypeOptions.value.find(item => !item.disabled)
     if (firstEnabledLaborType) editForm.laborId = firstEnabledLaborType.laborId
 
-    // expirationDays 无固定默认值，重置为空字符串
-    editForm.expirationDays = ''
     editForm.noticeLanguage = 'zh-CN'
 
     // 用嵌套 nextTick 等 Vue 冲刷完所有响应式变更后再清除验证状态

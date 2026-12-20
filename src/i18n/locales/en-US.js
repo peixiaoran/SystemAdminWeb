@@ -1,21 +1,4 @@
 export default {
-  // Shared copy for auth-state pages
-  auth: {
-    tagline: 'Applications, approvals and archives move along one clear path.',
-    loginSubtitle: 'Sign in with your account and password to open the workspace.',
-    unlockSubtitle: 'Verify your identity and set a new password, then sign in again.',
-    expirationSubtitle: 'Your current password has expired. Set a new one to continue.',
-    passwordRuleHint: '8–16 characters, including upper and lower case letters, numbers and symbols.',
-    steps: {
-      apply: 'Submit',
-      applyDesc: 'Fill in and submit a request',
-      review: 'Review',
-      reviewDesc: 'Routed automatically to the right approvers',
-      archive: 'Archive',
-      archiveDesc: 'Every decision is recorded and traceable'
-    }
-  },
-
   // Common
   common: {
     systemTitle: 'Workflow System',
@@ -1584,47 +1567,6 @@ export default {
     }
   },
   
-  // Password Expiration Page
-  passwordExpiration: {
-    title: 'Password Expiration Modification',
-    account: 'Account',
-    newPassword: 'New Password',
-    confirmPassword: 'Confirm Password',
-    verificationCode: 'Verification Code',
-    language: 'Language',
-    accountPlaceholder: 'Please enter account',
-    newPasswordPlaceholder: 'Please enter new password',
-    confirmPasswordPlaceholder: 'Please enter new password again',
-    verificationCodePlaceholder: 'Please enter verification code',
-    languagePlaceholder: 'Please select language',
-    sendCode: 'Send Code',
-    submitButton: 'Change Password',
-    accountRequired: 'Please enter account',
-    newPasswordRequired: 'Please enter new password',
-    confirmPasswordRequired: 'Please confirm password',
-    verificationCodeRequired: 'Please enter verification code',
-    passwordMismatch: 'The two passwords entered are inconsistent',
-    passwordLengthError: 'Password must be 8-16 characters long',
-    passwordLowercaseError: 'Password must contain lowercase letters',
-    passwordUppercaseError: 'Password must contain uppercase letters',
-    passwordNumberError: 'Password must contain numbers',
-    passwordSpecialCharError: 'Password must contain special characters',
-    seconds: 's',
-    sendCodeSuccess: 'Verification code sent successfully',
-    sendCodeFailed: 'Failed to send verification code',
-    turnstileRequired: 'Please complete the human verification first',
-    submitSuccess: 'Password changed successfully',
-    submitFailed: 'Failed to change password',
-    updateSuccess: 'Password changed successfully',
-    updateFailed: 'Failed to change password',
-    redirectCountdownText: 's to redirect to login page',
-    backToLogin: 'Back to Login',
-    languages: {
-        'zh-CN': '中文简体',
-        'en-US': 'English'
-      }
-  },
-  
   // Error Pages
   error: {
     pageNotFound: 'Sorry, the page you visited does not exist or has been removed',
@@ -1646,19 +1588,17 @@ export default {
     backToOrigin: 'Return Back',
     returnToHomeBase: 'Return to Base'
   },
-  
-
 
   // Login Page
   login: {
     title: 'Workflow System',
+    subtitle: 'Enterprise workflow and approval platform',
     username: 'User Name',
     password: 'Password',
     site: 'Site',
     language: 'Language',
     loginButton: 'Login',
     turnstileRequired: 'Please complete the human verification first',
-    unlockAccount: 'Unlock Account',
     backToLogin: 'Back to Login',
     usernamePlaceholder: 'Please enter account',
     passwordPlaceholder: 'Please enter password',
@@ -1670,7 +1610,6 @@ export default {
     loginFailed: 'Login Failed',
       or: 'or',
       loginFailedTip: 'Login request failed, please try again later',
-      passwordExpired: 'Password has expired, redirecting to password change page',
       accountLocked: 'Account has been locked, redirecting to unlock page',
       sessionExpired: 'Session expired, please log in again',
     languages: {
@@ -1682,13 +1621,14 @@ export default {
   // Unlock Page
   unlock: {
     title: 'Account Unlock',
+    subtitle: 'Verify your identity and set a new password to unlock your account',
     userNo: 'No.',
     newPassword: 'New Password',
     confirmPassword: 'Confirm Password',
     verificationCode: 'Verification Code',
     language: 'Language',
     userNoPlaceholder: 'Please enter account',
-    newPasswordPlaceholder: 'Please enter new password',
+    newPasswordPlaceholder: 'Please enter new password (8-16 characters, including uppercase, lowercase, numbers and special characters)',
     confirmPasswordPlaceholder: 'Please enter new password again',
     verificationCodePlaceholder: 'Please enter verification code',
     languagePlaceholder: 'Please select language',
@@ -1717,6 +1657,42 @@ export default {
     }
   },
   
+  // Privacy policy (footer notice and dialog on login / unlock pages)
+  privacy: {
+    noticePrefix: 'By continuing, you agree to our ',
+    linkText: 'Privacy Policy',
+    noticeSuffix: '.',
+    title: 'Privacy Policy',
+    updatedAt: 'Last updated: December 18, 2026',
+    intro: 'We value your personal information and account security. This Privacy Policy explains how this system collects, uses, stores and protects your information when you sign in and use the system.',
+    sections: {
+      collection: {
+        title: '1. Information We Collect',
+        body: 'To provide authentication and business functions, the system collects your account and identity information (such as employee number, name, department, position and work email), sign-in and security information (such as sign-in time, IP address, browser and device information, password and account status), and business data you voluntarily enter or upload while using the system.'
+      },
+      usage: {
+        title: '2. How We Use Information',
+        body: 'The above information is used only for identity verification, permission checks, approval workflows, notifications, system operation and security auditing, and is not used for any unrelated purpose.'
+      },
+      storage: {
+        title: '3. Storage and Protection',
+        body: 'Your information is stored on the company\'s internal servers and databases. We protect it with encryption in transit, access control, operation logs and other measures, and retain it only for as long as necessary for the purposes described above.'
+      },
+      sharing: {
+        title: '4. Sharing of Information',
+        body: 'Except as required by laws and regulations or for internal management needs, we do not provide your personal information to third parties. Business notification emails are sent only to recipients related to the business.'
+      },
+      rights: {
+        title: '5. Your Rights',
+        body: 'You can view and correct part of your profile on the personal information page after signing in, or contact the system administrator to request correction or deletion of personal information or deactivation of your account.'
+      },
+      contact: {
+        title: '6. Policy Updates and Contact Us',
+        body: 'This policy may be updated as system features or regulations change, and updates will be published on this page. If you have any questions about this policy, please contact the system administrator or the company IT department.'
+      }
+    }
+  },
+
   // Primary Menu Selection Page
   moduleSelect: {
     pmenuLoading: 'Loading data...',
@@ -1748,7 +1724,6 @@ export default {
     systemaccountrequest_v: 'View System Account Request',
     moduleSelect: 'Module Selection',
     unlock: 'Account Unlock',
-    passwordExpiration: 'Password Expiration',
     forbidden: 'Access Denied',
     notFound: 'Page Not Found',
     systembasicmgmt: 'SystemBasic Mgmt',
@@ -1897,15 +1872,6 @@ export default {
       nationality: 'Nationality',
       email: 'Email',
       phoneNumber: 'Phone Number',
-      expirationDays: 'Pwd Expiration',
-       pleaseInputExpirationDays: 'Please input expiration',
-       pleaseSelectExpirationDays: 'Please select password expiration',
-       expirationDaysOptions: {
-         30: '30 Days',
-         60: '60 Days',
-         90: '90 Days',
-         180: '180 Days'
-       },
       loginNo: 'Login Account',
       password: 'Password',
       isPartTime: 'Is Part Time',

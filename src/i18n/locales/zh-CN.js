@@ -1,21 +1,4 @@
 export default {
-  // 登录态页面公共文案
-  auth: {
-    tagline: '让申请、审批与归档，在一条清晰的路径上完成。',
-    loginSubtitle: '使用账号和密码进入工作台',
-    unlockSubtitle: '验证身份并设置新密码，完成后即可重新登录',
-    expirationSubtitle: '当前密码已过期，请设置新密码后继续使用',
-    passwordRuleHint: '8–16 位，需包含大小写字母、数字与特殊字符',
-    steps: {
-      apply: '发起',
-      applyDesc: '填写并提交申请单据',
-      review: '审批',
-      reviewDesc: '流程自动流转至对应签核人',
-      archive: '归档',
-      archiveDesc: '结果留痕，随时可以追溯'
-    }
-  },
-
   // 通用
   common: {
     systemTitle: '工作流管理系统',
@@ -1516,47 +1499,6 @@ export default {
     }
   },
   
-  // 密码过期修改页面
-  passwordExpiration: {
-    title: '密码过期修改',
-    account: '账号',
-    newPassword: '新密码',
-    confirmPassword: '确认密码',
-    verificationCode: '验证码',
-    language: '语言',
-    accountPlaceholder: '请输入账号',
-    newPasswordPlaceholder: '请输入新密码',
-    confirmPasswordPlaceholder: '请再次输入新密码',
-    verificationCodePlaceholder: '请输入验证码',
-    languagePlaceholder: '请选择语言',
-    sendCode: '发送验证码',
-    submitButton: '修改密码',
-    accountRequired: '请输入账号',
-    newPasswordRequired: '请输入新密码',
-    confirmPasswordRequired: '请确认密码',
-    verificationCodeRequired: '请输入验证码',
-    passwordMismatch: '两次输入的密码不一致',
-    passwordLengthError: '密码必须为8-16位',
-    passwordLowercaseError: '密码必须包含小写字母',
-    passwordUppercaseError: '密码必须包含大写字母',
-    passwordNumberError: '密码必须包含数字',
-    passwordSpecialCharError: '密码必须包含特殊字符',
-    seconds: '秒',
-    sendCodeSuccess: '验证码发送成功',
-    sendCodeFailed: '验证码发送失败',
-    turnstileRequired: '请先完成人机验证',
-    submitSuccess: '密码修改成功',
-    submitFailed: '密码修改失败',
-    updateSuccess: '密码修改成功',
-    updateFailed: '密码修改失败',
-    redirectCountdownText: '秒后跳转到登录页面',
-    backToLogin: '返回登录页面',
-    languages: {
-      'zh-CN': '中文简体',
-      'en-US': 'English'
-    }
-  },
-  
   // 错误页面
   error: {
     pageNotFound: '抱歉，您访问的页面不存在或已被移除',
@@ -1578,19 +1520,17 @@ export default {
     backToOrigin: '原路返回',
     returnToHomeBase: '返回基地'
   },
-  
-
 
   // 登录页
   login: {
     title: '工作流管理系统',
+    subtitle: '企业工作流与审批管理平台',
     username: '用户名',
     password: '密码',
     site: '厂区',
     language: '语言',
     loginButton: '登录',
       turnstileRequired: '请先完成人机验证',
-      unlockAccount: '账号解锁',
       backToLogin: '返回登录',
       usernamePlaceholder: '请输入账号',
       passwordPlaceholder: '请输入密码',
@@ -1602,7 +1542,6 @@ export default {
       loginFailed: '登录失败',
       or: '或',
       loginFailedTip: '登录请求失败，请稍后重试',
-      passwordExpired: '密码已过期，即将跳转到密码修改页面',
       accountLocked: '账户已被锁定，即将跳转到解锁页面',
       languages: {
         'zh-CN': '中文简体',
@@ -1613,13 +1552,14 @@ export default {
   // 登录页解锁页面
   unlock: {
     title: '账号解锁',
+    subtitle: '验证身份并设置新密码以解锁账号',
     userNo: '用户工号',
     newPassword: '新密码',
     confirmPassword: '确认密码',
     verificationCode: '验证码',
     language: '语言',
     userNoPlaceholder: '请输入账号',
-    newPasswordPlaceholder: '请输入新密码',
+    newPasswordPlaceholder: '请输入新密码（8-16位，包含大小写字母、数字和特殊字符）',
     confirmPasswordPlaceholder: '请再次输入新密码',
     verificationCodePlaceholder: '请输入验证码',
     languagePlaceholder: '请选择语言',
@@ -1648,6 +1588,42 @@ export default {
     }
   },
   
+  // 隐私政策（登录 / 解锁页底部提示与弹窗）
+  privacy: {
+    noticePrefix: '继续即表示您确认已知悉我们的',
+    linkText: '隐私政策',
+    noticeSuffix: '。',
+    title: '隐私政策',
+    updatedAt: '最后更新日期：2026 年 12 月 18 日',
+    intro: '我们重视您的个人信息与账号安全。本隐私政策说明本系统在您登录和使用过程中如何收集、使用、存储和保护您的信息。',
+    sections: {
+      collection: {
+        title: '一、我们收集的信息',
+        body: '为提供身份认证与业务功能，系统会收集您的账号与身份信息（如工号、姓名、部门、职位、工作邮箱）、登录与安全信息（如登录时间、IP 地址、浏览器与设备信息、密码与账号状态），以及您在使用过程中主动填写或上传的业务数据。'
+      },
+      usage: {
+        title: '二、信息的使用',
+        body: '上述信息仅用于身份验证、权限校验、审批流转、消息通知、系统运维与安全审计，不会用于与上述目的无关的用途。'
+      },
+      storage: {
+        title: '三、信息的存储与保护',
+        body: '您的信息存储于公司内部服务器与数据库中，我们采取传输加密、访问控制、操作日志等措施保护信息安全，并仅在实现上述目的所需的期限内保留。'
+      },
+      sharing: {
+        title: '四、信息的共享',
+        body: '除法律法规要求或公司内部管理需要外，我们不会向第三方提供您的个人信息；系统发送的业务通知邮件仅送达与业务相关的收件人。'
+      },
+      rights: {
+        title: '五、您的权利',
+        body: '您可以登录系统在个人信息页面查询、更正部分个人资料，或联系系统管理员申请更正、删除个人信息或停用账号。'
+      },
+      contact: {
+        title: '六、政策更新与联系我们',
+        body: '本政策可能随系统功能或法规变化而更新，更新后将在本页面公布。如对本政策有任何疑问，请联系系统管理员或公司信息部门。'
+      }
+    }
+  },
+
   // 一级菜单选择页面
   moduleSelect: {
     pmenuLoading: '正在加载数据...',
@@ -1679,7 +1655,6 @@ export default {
     systemaccountrequest_r: '系统账号申请单申请',
     systemaccountrequest_v: '系统账号申请单查看',
     unlock: '账号解锁',
-    passwordExpiration: '密码过期修改',
     forbidden: '访问被拒绝',
     notFound: '页面未找到',
     systembasicmgmt: '系统基础管理',
@@ -1946,15 +1921,6 @@ export default {
       nationality: '国籍',
       email: '邮箱',
       phoneNumber: '手机号码',
-      expirationDays: '密码到期天数',
-       pleaseInputExpirationDays: '请输入到期天数',
-       pleaseSelectExpirationDays: '请选择密码到期天数',
-       expirationDaysOptions: {
-         30: '30天',
-         60: '60天',
-         90: '90天',
-         180: '180天'
-       },
       loginNo: '登录账号',
       password: '密码',
       isPartTime: '是否兼任',
