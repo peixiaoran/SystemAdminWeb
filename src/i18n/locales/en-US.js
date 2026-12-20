@@ -1,4 +1,21 @@
 export default {
+  // Shared copy for auth-state pages
+  auth: {
+    tagline: 'Applications, approvals and archives move along one clear path.',
+    loginSubtitle: 'Sign in with your account and password to open the workspace.',
+    unlockSubtitle: 'Verify your identity and set a new password, then sign in again.',
+    expirationSubtitle: 'Your current password has expired. Set a new one to continue.',
+    passwordRuleHint: '8–16 characters, including upper and lower case letters, numbers and symbols.',
+    steps: {
+      apply: 'Submit',
+      applyDesc: 'Fill in and submit a request',
+      review: 'Review',
+      reviewDesc: 'Routed automatically to the right approvers',
+      archive: 'Archive',
+      archiveDesc: 'Every decision is recorded and traceable'
+    }
+  },
+
   // Common
   common: {
     systemTitle: 'Workflow System',
@@ -1322,16 +1339,6 @@ export default {
       permissions: 'Permissions',
       pleaseSelectPermissions: 'Select permissions',
       rating: 'Rating',
-      passkeyMailTitle: 'Passkey Binding Email',
-      passkeyMailButton: 'Send Passkey Binding Email',
-      passkeyMailTip: 'Send the user an email to bind a Passkey. Once a new email is sent, any unused binding link previously sent to this user is voided automatically.',
-      passkeyMailUserNo: 'User No.',
-      passkeyMailEmail: 'Email',
-      passkeyMailUserNoRequired: 'Please enter the user no.',
-      passkeyMailEmailRequired: 'Please enter the email',
-      passkeyMailEmailFormat: 'Invalid email format',
-      passkeyMailSend: 'Send',
-      passkeyMailSendFailed: 'Failed to send, please try again later',
       addSystem: 'Add System',
       deleteRow: 'Delete',
       rowSystemRequired: 'Row {row}: please select a system',
@@ -1586,7 +1593,7 @@ export default {
     verificationCode: 'Verification Code',
     language: 'Language',
     accountPlaceholder: 'Please enter account',
-    newPasswordPlaceholder: 'Please enter new password (8-16 characters, including uppercase, lowercase, numbers and special characters)',
+    newPasswordPlaceholder: 'Please enter new password',
     confirmPasswordPlaceholder: 'Please enter new password again',
     verificationCodePlaceholder: 'Please enter verification code',
     languagePlaceholder: 'Please select language',
@@ -1640,59 +1647,7 @@ export default {
     returnToHomeBase: 'Return to Base'
   },
   
-  // Passkey binding page (opened from an email link)
-  passkeyBind: {
-    title: 'Bind Passkey',
-    subtitle: 'Once bound, you can sign in from the login page with your Passkey instead of a password',
-    userNo: 'No.',
-    userName: 'Name',
-    email: 'Email',
-    expiresAt: 'Link valid until',
-    existingCount: 'You already have {count} Passkey(s). This will add a new one.',
-    deviceNameLabel: 'Device name',
-    deviceNamePlaceholder: 'Enter a device name',
-    deviceNameDefault: 'My device',
-    bindButton: 'Bind Passkey',
-    linkInvalid: 'Invalid link',
-    loadFailed: 'Failed to load, please refresh the page and try again',
-    unsupported: 'This browser does not support Passkeys. Please use a newer browser.',
-    alreadyBound: 'A Passkey has already been bound on this device',
-    bindFailed: 'Failed to bind Passkey, please try again',
-    successTitle: 'Bound successfully',
-    successDefault: 'Passkey bound successfully',
-    goLogin: 'Go to login'
-  },
 
-  // Passkey (login page / personal profile)
-  passkey: {
-    hint: 'When signing in on another computer, choose "Use a phone or tablet" and scan the QR code',
-    deviceNameTooLong: 'Device name cannot exceed 100 characters',
-    loginButton: 'Sign in with Passkey',
-    loginFailed: 'Passkey sign-in failed, please try again or sign in with your password',
-    sectionTitle: 'Passkey',
-    sectionTip: 'Once a Passkey is added, you can sign in from the login page without typing your account and password. Password sign-in is not affected.',
-    add: 'Add Passkey',
-    addTitle: 'Add Passkey',
-    deviceNameLabel: 'Enter a device name',
-    deviceNameDefault: 'My device',
-    deviceNameRequired: 'Please enter a device name',
-    addSuccess: 'Passkey added successfully',
-    addFailed: 'Failed to add Passkey, please try again',
-    alreadyRegistered: 'A Passkey has already been added on this device',
-    rename: 'Rename',
-    renameTitle: 'Rename Passkey',
-    renameSuccess: 'Renamed successfully',
-    delete: 'Delete',
-    deleteConfirm: 'After deletion you can no longer sign in with this Passkey. Password sign-in is not affected.',
-    deleteTitle: 'Delete Passkey',
-    deleteSuccess: 'Deleted successfully',
-    deviceName: 'Device Name',
-    createdDate: 'Created',
-    lastUsedDate: 'Last Used',
-    neverUsed: 'Never used',
-    operation: 'Operation',
-    loadFailed: 'Failed to load Passkeys'
-  },
 
   // Login Page
   login: {
@@ -1714,8 +1669,6 @@ export default {
     siteRequired: 'Please select site',
     loginFailed: 'Login Failed',
       or: 'or',
-      usePasswordLogin: 'Sign in with account and password',
-      usePasskeyLogin: 'Back to Passkey sign-in',
       loginFailedTip: 'Login request failed, please try again later',
       passwordExpired: 'Password has expired, redirecting to password change page',
       accountLocked: 'Account has been locked, redirecting to unlock page',
@@ -1735,7 +1688,7 @@ export default {
     verificationCode: 'Verification Code',
     language: 'Language',
     userNoPlaceholder: 'Please enter account',
-    newPasswordPlaceholder: 'Please enter new password (8-16 characters, including uppercase, lowercase, numbers and special characters)',
+    newPasswordPlaceholder: 'Please enter new password',
     confirmPasswordPlaceholder: 'Please enter new password again',
     verificationCodePlaceholder: 'Please enter verification code',
     languagePlaceholder: 'Please select language',
@@ -1795,7 +1748,6 @@ export default {
     systemaccountrequest_v: 'View System Account Request',
     moduleSelect: 'Module Selection',
     unlock: 'Account Unlock',
-    passkeyBind: 'Bind Passkey',
     passwordExpiration: 'Password Expiration',
     forbidden: 'Access Denied',
     notFound: 'Page Not Found',
@@ -1977,9 +1929,6 @@ export default {
       laborName: 'Career',
       remark: 'Remark',
       operation: 'Operation',
-      passkeyMailButton: 'Passkey Email',
-      passkeyMailConfirm: 'Send a Passkey binding email to "{name}"? Once sent, any unused binding link previously sent to this user is voided automatically.',
-      passkeyMailSendFailed: 'Failed to send, please try again later',
       index: 'Index',
       addUser: 'Add User',
       editUser: 'Edit User Information',
@@ -2590,7 +2539,6 @@ export default {
       status: 'Login Status',
       loginType: {
         LoginSuccessful: 'Login Successful',
-        PasskeyLoginSuccessful: 'Passkey Login Successful',
         IncorrectPassword: 'Incorrect Password',
         AccountNotExist: 'Account Not Exist',
         LoggedOut: 'Logged Out'

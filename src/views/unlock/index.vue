@@ -1,214 +1,142 @@
 <template>
-  <div class="unlock-container">
-    <!-- 工作流主题背景装饰（解锁：钢蓝灰色调） -->
-    <svg class="unlock-bg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <defs>
-        <pattern id="ul-bg-dots" x="0" y="0" width="34" height="34" patternUnits="userSpaceOnUse">
-          <circle cx="1.6" cy="1.6" r="1.6" fill="#2b3340" opacity="0.05" />
-        </pattern>
-        <radialGradient id="ul-bg-glow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#2b3340" stop-opacity="0.06" />
-          <stop offset="100%" stop-color="#2b3340" stop-opacity="0" />
-        </radialGradient>
-        <linearGradient id="ul-bg-line" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stop-color="#2b3340" stop-opacity="0.08" />
-          <stop offset="1" stop-color="#2b3340" stop-opacity="0.035" />
-        </linearGradient>
-      </defs>
-      <rect width="1440" height="900" fill="url(#ul-bg-dots)" />
-      <ellipse cx="180" cy="160" rx="520" ry="420" fill="url(#ul-bg-glow)" />
-      <ellipse cx="1280" cy="760" rx="560" ry="440" fill="url(#ul-bg-glow)" />
-      <g stroke="url(#ul-bg-line)" fill="none" stroke-width="2">
-        <path d="M150 150 H250 q14 0 14 14 V210" />
-        <path d="M264 250 V300 q0 14 -14 14 H150" />
-        <rect x="120" y="120" width="60" height="60" rx="16" fill="#2b3340" fill-opacity="0.03" />
-        <rect x="236" y="180" width="56" height="56" rx="16" fill="#2b3340" fill-opacity="0.05" />
-        <rect x="120" y="290" width="56" height="56" rx="16" fill="#2b3340" fill-opacity="0.03" />
-      </g>
-      <g stroke="url(#ul-bg-line)" fill="none" stroke-width="2" transform="translate(1290 740) rotate(180)">
-        <path d="M150 150 H250 q14 0 14 14 V210" />
-        <path d="M264 250 V300 q0 14 -14 14 H150" />
-        <rect x="120" y="120" width="60" height="60" rx="16" fill="#2b3340" fill-opacity="0.03" />
-        <rect x="236" y="180" width="56" height="56" rx="16" fill="#2b3340" fill-opacity="0.05" />
-        <rect x="120" y="290" width="56" height="56" rx="16" fill="#2b3340" fill-opacity="0.03" />
-      </g>
-    </svg>
-    <div class="unlock-box">
-      <div class="unlock-header">
-        <svg class="logo" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Unlock workflow">
-          <defs>
-            <linearGradient id="ul-grad" x1="6" y1="8" x2="58" y2="56" gradientUnits="userSpaceOnUse">
-              <stop offset="0" stop-color="#6b7480" />
-              <stop offset="1" stop-color="#2b3340" />
-            </linearGradient>
-          </defs>
-          <!-- 汇聚到锁的流程线 -->
-          <path id="ul-c1" d="M22 16 H44 q4 0 4 4 V23" stroke="url(#ul-grad)" stroke-width="2.4" stroke-linecap="round" opacity="0.5" />
-          <path id="ul-c2" d="M22 48 H44 q4 0 4 -4 V41" stroke="url(#ul-grad)" stroke-width="2.4" stroke-linecap="round" opacity="0.5" />
-          <circle r="2" fill="#3a4452" class="wf-dot">
-            <animateMotion dur="2.4s" repeatCount="indefinite"><mpath href="#ul-c1" /></animateMotion>
-          </circle>
-          <circle r="2" fill="#3a4452" class="wf-dot">
-            <animateMotion dur="2.4s" begin="1.2s" repeatCount="indefinite"><mpath href="#ul-c2" /></animateMotion>
-          </circle>
-          <!-- 节点1：账号表单 -->
-          <rect x="6" y="8" width="16" height="16" rx="5" fill="#ffffff" stroke="url(#ul-grad)" stroke-width="2.4" />
-          <path d="M10.5 13.5 H17.5 M10.5 17 H15" stroke="url(#ul-grad)" stroke-width="1.8" stroke-linecap="round" />
-          <!-- 节点3：验证 -->
-          <rect x="6" y="40" width="16" height="16" rx="5" fill="#ffffff" stroke="url(#ul-grad)" stroke-width="2.4" />
-          <path d="M10.6 48 l2.8 2.8 l4.6 -5.6" stroke="url(#ul-grad)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-          <!-- 节点2：解锁（强调，开锁） -->
-          <rect class="wf-active" x="39" y="23" width="18" height="18" rx="5" fill="url(#ul-grad)" />
-          <rect x="43" y="32" width="10" height="8" rx="2" fill="#ffffff" />
-          <path d="M45 32 V28.5 a4 4 0 0 1 7.6 -1.2" stroke="#ffffff" stroke-width="2" stroke-linecap="round" fill="none" />
-          <circle cx="48" cy="35.6" r="1.15" fill="#2b3340" />
-        </svg>
-        <h1 class="title">{{ $t('unlock.title') }}</h1>
-      </div>
-      
-      <div class="unlock-form-container">
-        <el-form
-          ref="unlockFormRef"
-          :model="unlockForm"
-          :rules="unlockRules"
-          class="unlock-form"
-          size="large"
-          autocomplete="off"
-          @submit.prevent
-        >
-          <el-form-item prop="userNo">
-            <el-input
-              v-model="unlockForm.userNo"
-              :placeholder="$t('unlock.userNoPlaceholder')"
-              :disabled="userNoDisabled || redirectCountdown > 0"
-              autocomplete="off"
-              autocapitalize="off"
-              autocorrect="off"
-              spellcheck="false"
-              data-lpignore="true"
-              data-form-type="other"
-            >
-              <template #prefix>
-                <el-icon><User /></el-icon>
-              </template>
-            </el-input>
-          </el-form-item>
-          
-          <!-- 新密码输入框 -->
-          <el-form-item prop="password">
-            <el-input
-              v-model="unlockForm.password"
-              type="password"
-              :placeholder="$t('unlock.newPasswordPlaceholder')"
-              :disabled="passwordDisabled || redirectCountdown > 0"
-              show-password
-              autocomplete="off"
-              autocapitalize="off"
-              autocorrect="off"
-              spellcheck="false"
-              data-lpignore="true"
-              data-form-type="other"
-            >
-              <template #prefix>
-                <el-icon><Lock /></el-icon>
-              </template>
-            </el-input>
-          </el-form-item>
-          
-          <!-- 确认密码输入框 -->
-          <el-form-item prop="confirmPassword">
-            <el-input
-              v-model="unlockForm.confirmPassword"
-              type="password"
-              :placeholder="$t('unlock.confirmPasswordPlaceholder')"
-              :disabled="passwordDisabled || redirectCountdown > 0"
-              show-password
-              autocomplete="off"
-              autocapitalize="off"
-              autocorrect="off"
-              spellcheck="false"
-              data-lpignore="true"
-              data-form-type="other"
-            >
-              <template #prefix>
-                <el-icon><Lock /></el-icon>
-              </template>
-            </el-input>
-          </el-form-item>
-          
-          <!-- 人机验证暂时关闭
-          <el-form-item>
-            <div ref="turnstileContainer" class="turnstile-container"></div>
-          </el-form-item>
-          -->
+  <AuthShell
+    :heading="$t('unlock.title')"
+    :subtitle="$t('auth.unlockSubtitle')"
+    :active-step="2"
+  >
+    <template #top>
+      <el-select
+        v-model="unlockForm.language"
+        class="auth-lang-select"
+        :aria-label="$t('unlock.language')"
+        @change="handleLanguageChange"
+      >
+        <el-option v-for="(label, value) in languages" :key="value" :label="label" :value="value" />
+      </el-select>
+    </template>
 
-          <el-form-item prop="verificationCode">
-            <div class="verification-input-group">
-              <el-input
-                v-model="unlockForm.verificationCode"
-                :placeholder="$t('unlock.verificationCodePlaceholder')"
-                :disabled="redirectCountdown > 0"
-                autocomplete="off"
-                autocapitalize="off"
-                autocorrect="off"
-                spellcheck="false"
-                data-lpignore="true"
-                data-form-type="other"
-                @keyup.enter="handleUnlock"
-                class="verification-input"
-              >
-                <template #prefix>
-                  <el-icon><Message /></el-icon>
-                </template>
-              </el-input>
-              <el-button
-                :loading="sendCodeLoading"
-                :disabled="countdown > 0 || redirectCountdown > 0"
-                class="send-code-button"
-                @click="handleSendCode"
-              >
-                {{ countdown > 0 ? `${countdown}${$t('common.retryAfterSeconds')}` : $t('unlock.sendCode') }}
-              </el-button>
-            </div>
-          </el-form-item>
-          
-          <el-form-item prop="language">
-            <el-select 
-              v-model="unlockForm.language" 
-              :placeholder="$t('unlock.languagePlaceholder')"
-              class="language-select"
-              @change="handleLanguageChange"
-            >
-              <el-option v-for="(label, value) in languages" :key="value" :label="label" :value="value" />
-            </el-select>
-          </el-form-item>
-          
-          <el-form-item class="unlock-button-item">
-            <el-button
-              type="primary"
-              :loading="unlockLoading"
-              :disabled="redirectCountdown > 0"
-              class="login-button"
-              @click="handleUnlock"
-            >
-              {{ redirectCountdown > 0 ? `${redirectCountdown}${$t('unlock.redirectCountdownText')}` : $t('unlock.unlockButton') }}
-            </el-button>
-          </el-form-item>
-          <div class="unlock-link-container">
-              <el-link 
-                type="info"
-                :disabled="redirectCountdown > 0"
-                @click="handleLogin"
-                >{{ $t('login.backToLogin') }}
-              </el-link>
-          </div>
-        </el-form>
-      </div>
-    </div>
-  </div>
+    <el-form
+      ref="unlockFormRef"
+      :model="unlockForm"
+      :rules="unlockRules"
+      class="auth-form"
+      size="large"
+      label-position="top"
+      autocomplete="off"
+      @submit.prevent
+    >
+      <el-form-item :label="$t('unlock.userNo')" prop="userNo">
+        <el-input
+          v-model="unlockForm.userNo"
+          :placeholder="$t('unlock.userNoPlaceholder')"
+          :disabled="userNoDisabled || redirectCountdown > 0"
+          autocomplete="off"
+          autocapitalize="off"
+          autocorrect="off"
+          spellcheck="false"
+          data-lpignore="true"
+          data-form-type="other"
+        >
+          <template #prefix>
+            <el-icon><User /></el-icon>
+          </template>
+        </el-input>
+      </el-form-item>
+
+      <el-form-item :label="$t('unlock.newPassword')" prop="password">
+        <el-input
+          v-model="unlockForm.password"
+          type="password"
+          :placeholder="$t('unlock.newPasswordPlaceholder')"
+          :disabled="passwordDisabled || redirectCountdown > 0"
+          show-password
+          autocomplete="off"
+          autocapitalize="off"
+          autocorrect="off"
+          spellcheck="false"
+          data-lpignore="true"
+          data-form-type="other"
+        >
+          <template #prefix>
+            <el-icon><Lock /></el-icon>
+          </template>
+        </el-input>
+      </el-form-item>
+      <p class="auth-field-hint">{{ $t('auth.passwordRuleHint') }}</p>
+
+      <el-form-item :label="$t('unlock.confirmPassword')" prop="confirmPassword">
+        <el-input
+          v-model="unlockForm.confirmPassword"
+          type="password"
+          :placeholder="$t('unlock.confirmPasswordPlaceholder')"
+          :disabled="passwordDisabled || redirectCountdown > 0"
+          show-password
+          autocomplete="off"
+          autocapitalize="off"
+          autocorrect="off"
+          spellcheck="false"
+          data-lpignore="true"
+          data-form-type="other"
+        >
+          <template #prefix>
+            <el-icon><Lock /></el-icon>
+          </template>
+        </el-input>
+      </el-form-item>
+
+      <el-form-item :label="$t('unlock.verificationCode')" prop="verificationCode">
+        <div class="auth-code-row">
+          <el-input
+            v-model="unlockForm.verificationCode"
+            :placeholder="$t('unlock.verificationCodePlaceholder')"
+            :disabled="redirectCountdown > 0"
+            autocomplete="off"
+            autocapitalize="off"
+            autocorrect="off"
+            spellcheck="false"
+            data-lpignore="true"
+            data-form-type="other"
+            class="verification-input"
+            @keyup.enter="handleUnlock"
+          >
+            <template #prefix>
+              <el-icon><Message /></el-icon>
+            </template>
+          </el-input>
+          <el-button
+            :loading="sendCodeLoading"
+            :disabled="countdown > 0 || redirectCountdown > 0"
+            class="auth-send-code"
+            @click="handleSendCode"
+          >
+            {{ countdown > 0 ? `${countdown}${$t('common.retryAfterSeconds')}` : $t('unlock.sendCode') }}
+          </el-button>
+        </div>
+      </el-form-item>
+
+      <el-form-item>
+        <el-button
+          type="primary"
+          :loading="unlockLoading"
+          :disabled="redirectCountdown > 0"
+          class="auth-submit"
+          @click="handleUnlock"
+        >
+          {{ redirectCountdown > 0 ? `${redirectCountdown}${$t('unlock.redirectCountdownText')}` : $t('unlock.unlockButton') }}
+        </el-button>
+      </el-form-item>
+    </el-form>
+
+    <template #footer>
+      <el-link type="info" class="auth-link" :disabled="redirectCountdown > 0" @click="handleLogin">
+        {{ $t('login.backToLogin') }}
+      </el-link>
+    </template>
+  </AuthShell>
 </template>
 
 <script setup>
+import AuthShell from '@/components/AuthShell.vue'
 import { ref, reactive, onMounted, computed, nextTick, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
@@ -574,379 +502,4 @@ const handleUnlock = () => {
   })
 }
 </script>
-
-<style scoped>
-.unlock-container {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  height: 100vh;
-  background: #f2f3f5;
-  position: relative;
-  overflow: hidden;
-  padding: 2px;
-  flex: 1;
-  width: 100%;
-}
-
-.unlock-container::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(
-    120% 85% at 50% -25%,
-    rgba(255, 255, 255, 0.9) 0%,
-    transparent 58%
-  );
-  z-index: 0;
-}
-
-/* 工作流主题背景装饰 */
-.unlock-bg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 0;
-  pointer-events: none;
-  user-select: none;
-}
-
-.unlock-box {
-  width: 480px;
-  padding: 0;
-  background-color: #fafbfc;
-  border-radius: 24px;
-  box-shadow: 0 12px 40px rgba(15, 23, 42, 0.06), 0 2px 12px rgba(15, 23, 42, 0.04);
-  border: none;
-  overflow: hidden;
-  position: relative;
-  z-index: 1;
-}
-
-.unlock-header {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 40px 0 30px;
-  background: linear-gradient(180deg, #fcfcfd 0%, #fafbfc 100%);
-  color: #4b5563;
-}
-
-.logo {
-  display: block;
-  width: 60px;
-  height: 60px;
-  margin-bottom: 16px;
-  flex-shrink: 0;
-}
-
-/* 强调节点：柔和呼吸效果 */
-.wf-active {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: wfPulse 2.6s ease-in-out infinite;
-}
-
-@keyframes wfPulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.85; transform: scale(1.05); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .wf-active { animation: none; }
-  .wf-dot { display: none; }
-}
-
-.title {
-  font-size: 22px;
-  font-weight: 500;
-  color: #525865;
-  margin: 0;
-  letter-spacing: 0.5px;
-}
-
-.unlock-form-container {
-  padding: 16px 40px 40px;
-  background-color: #fafbfc;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.unlock-form {
-  width: 100%;
-  max-width: 400px;
-  margin-top: 0;
-}
-
-.verification-input-group {
-  display: flex;
-  gap: 10px;
-  width: 100%;
-  align-items: center;
-}
-
-.verification-input {
-  flex: 1;
-}
-
-/* 与登录页输入区层次一致：浅底、细边框；高度与输入框 48px 对齐 */
-.send-code-button {
-  width: 120px;
-  height: 40px;
-  border-radius: 12px;
-  font-size: 14px;
-  font-weight: 500;
-  white-space: nowrap;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background-color: #fafafa !important;
-  border: 1px solid #e4e7ed !important;
-  color: #1a1a1a !important;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
-}
-
-.send-code-button:not(:disabled):hover {
-  background-color: #f5f5f5 !important;
-  color: #1a1a1a !important;
-  border-color: #dcdfe6 !important;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.04);
-}
-
-.unlock-form :deep(.el-input__wrapper) {
-  box-shadow: 0 0 0 1px #e8eaed inset !important;
-  background-color: #ffffff;
-  padding: 0 15px;
-  height: 40px;
-  border-radius: 12px;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  display: flex;
-  align-items: center;
-}
-
-.unlock-form :deep(.el-input__wrapper.is-focus) {
-  box-shadow: 0 0 0 2px rgba(107, 114, 128, 0.35) inset !important;
-  background-color: #ffffff;
-}
-
-.unlock-form :deep(.el-input__wrapper:hover:not(.is-focus)) {
-  box-shadow: 0 0 0 1px #dde1e6 inset !important;
-  background-color: #ffffff;
-}
-
-.unlock-form :deep(.el-form-item.is-error .el-input__wrapper) {
-  box-shadow: 0 0 0 1px #f56c6c inset !important;
-}
-
-.unlock-form :deep(.el-form-item.is-error .el-input__wrapper.is-focus) {
-  box-shadow: 0 0 0 1px #f56c6c inset !important;
-}
-
-.unlock-form :deep(.el-form-item.is-error .el-input__wrapper:hover) {
-  box-shadow: 0 0 0 1px #f56c6c inset !important;
-}
-
-.unlock-form :deep(.el-input__inner) {
-  line-height: 30px;
-  height: 30px;
-  padding: 0;
-  flex: 1;
-}
-
-.unlock-form :deep(.el-input__prefix) {
-  display: flex;
-  align-items: center;
-  margin-right: 8px;
-  color: #9ca3af;
-}
-
-.unlock-form :deep(.el-input__suffix) {
-  display: flex;
-  align-items: center;
-  margin-left: 8px;
-  color: #9ca3af;
-}
-
-.unlock-form :deep(.el-select) {
-  width: 100%;
-}
-
-.unlock-form :deep(.el-select .el-input__wrapper),
-.unlock-form :deep(.el-select__wrapper) {
-  box-shadow: 0 0 0 1px #e8eaed inset !important;
-  background-color: #ffffff;
-  padding: 0 15px;
-  min-height: 40px;
-  height: 40px;
-  border-radius: 12px;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  display: flex;
-  align-items: center;
-}
-
-.unlock-form :deep(.el-select .el-input__wrapper:hover:not(.is-focus)),
-.unlock-form :deep(.el-select__wrapper.is-hovering:not(.is-focused)) {
-  box-shadow: 0 0 0 1px #dde1e6 inset !important;
-  background-color: #ffffff;
-}
-
-.unlock-form :deep(.el-select .el-input__wrapper.is-focus),
-.unlock-form :deep(.el-select__wrapper.is-focused) {
-  box-shadow: 0 0 0 2px rgba(107, 114, 128, 0.35) inset !important;
-  background-color: #ffffff;
-}
-
-.unlock-form :deep(.el-select .el-input__inner) {
-  line-height: 30px;
-  height: 30px;
-  padding: 0;
-  flex: 1;
-}
-
-.turnstile-container {
-  width: 100%;
-}
-
-.unlock-form :deep(.el-form-item:has(.turnstile-container)) {
-  margin-bottom: 20px;
-}
-
-.unlock-form :deep(.el-form-item:has(.turnstile-container) .el-form-item__content) {
-  justify-content: stretch;
-}
-
-.unlock-form :deep(.el-form-item__label) {
-  text-align: left;
-  line-height: 45px;
-  height: 45px;
-  padding-right: 12px;
-  width: 80px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-weight: 500;
-  color: #7a8494;
-}
-
-.unlock-form :deep(.el-form-item__content) {
-  line-height: 45px;
-  display: flex;
-  align-items: center;
-  flex: 1;
-  justify-content: center;
-}
-
-/* 解锁按钮：配色与登录页一致（黑色），保留 !important 覆盖 el-button primary 默认色 */
-.login-button {
-  width: 100%;
-  height: 42px;
-  border-radius: 12px;
-  font-size: 16px;
-  font-weight: 500;
-  letter-spacing: 1px;
-  background: #1a1a1a !important;
-  color: #ffffff !important;
-  border: none !important;
-  margin-top: 10px;
-  box-shadow: 0 8px 16px rgba(26, 26, 26, 0.15);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.login-button:hover:not(:disabled) {
-  background: #303133 !important;
-  transform: translateY(-2px);
-  box-shadow: 0 12px 20px rgba(26, 26, 26, 0.2);
-}
-
-.login-button:active:not(:disabled) {
-  transform: translateY(0);
-  box-shadow: 0 4px 8px rgba(26, 26, 26, 0.15);
-}
-
-.login-button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-  transform: none !important;
-  background: #1a1a1a !important;
-  box-shadow: none !important;
-}
-
-.unlock-link-container {
-  width: 100%;
-  text-align: center;
-  margin-top: 10px;
-}
-
-/* 响应式调整 */
-@media screen and (max-width: 576px) {
-  .unlock-box {
-    width: 90%;
-    max-width: 420px;
-  }
-  
-  .unlock-form-container {
-    padding: 25px 20px;
-  }
-  
-  .unlock-form {
-    max-width: 380px;
-  }
-  
-  .verification-input-group {
-    flex-direction: column;
-    gap: 15px;
-  }
-  
-  .send-code-button {
-    width: 100%;
-  }
-}
-
-.language-select {
-  width: 100%;
-}
-
-.unlock-button-item {
-  margin-bottom: 10px;
-}
-
-.unlock-button-item :deep(.el-form-item__content) {
-  line-height: 1;
-}
-
-/* 移除必填标记 */
-.unlock-form :deep(.el-form-item.is-required:not(.is-no-asterisk) > .el-form-item__label:before) {
-  content: '';
-}
-
-/* 强力禁用浏览器自动填充样式 */
-.unlock-form :deep(input:-webkit-autofill),
-.unlock-form :deep(input:-webkit-autofill:hover),
-.unlock-form :deep(input:-webkit-autofill:focus),
-.unlock-form :deep(input:-webkit-autofill:active) {
-  -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
-  -webkit-text-fill-color: #5c6370 !important;
-  transition: background-color 5000s ease-in-out 0s !important;
-  -webkit-transition: background-color 5000s ease-in-out 0s !important;
-}
-
-/* 进一步防止自动填充的样式 */
-.unlock-form :deep(input[autocomplete="new-password"]) {
-  background: #ffffff !important;
-  color: #5c6370 !important;
-}
-
-.unlock-form :deep(.el-form-item) {
-  margin-bottom: 25px;
-}
-
-.unlock-form :deep(.el-form-item:first-child) {
-  margin-top: -5px;
-}
-
-</style>
+

@@ -80,9 +80,6 @@
             <template #default="scope">
               <el-button size="small" @click="handleEdit(scope.row)">{{ $t('common.edit') }}</el-button>
               <el-button size="small" type="danger" @click="handleDelete(scope.row)">{{ $t('common.delete') }}</el-button>
-              <el-button v-if="scope.row.isEmployed === 1" size="small" type="primary" plain :loading="passkeyMailSendingId === scope.row.userId" :disabled="!!passkeyMailSendingId" @click="handleSendPasskeyMail(scope.row)">
-                {{ $t('systembasicmgmt.userInfo.passkeyMailButton') }}
-              </el-button>
             </template>
           </el-table-column>
         </el-table>
@@ -345,8 +342,7 @@ import {
   GET_LABOR_TYPE_DROPDOWN_API,
   EXPORT_USERS_EXCEL_API,
   UPLOAD_AVATAR_UPDATE_API,
-  UPLOAD_AVATAR_INSERT_API,
-  SEND_PASSKEY_BIND_MAIL_API
+  UPLOAD_AVATAR_INSERT_API
 } from '@/config/api/systembasicmgmt/system-basicdata/user'
 
 const { t } = useI18n()
@@ -1014,43 +1010,6 @@ const handleDelete = async (row) => {
     return
   }
   deleteUser(row.userId)
-}
-
-// 发送 Passkey 绑定邮件（仅在职人员）：后端按 userId 取工号与邮箱发送
-const passkeyMailSendingId = ref('')
-
-const handleSendPasskeyMail = async (row) => {
-  if (passkeyMailSendingId.value) return
-  try {
-    await ElMessageBox.confirm(
-      t('systembasicmgmt.userInfo.passkeyMailConfirm', { name: row.userNameCn || row.userNo || '' }),
-      t('common.tip'),
-      { confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning' }
-    )
-  } catch {
-    return
-  }
-  passkeyMailSendingId.value = row.userId
-  try {
-    const formData = new FormData()
-    formData.append('userId', row.userId)
-    const res = await post(SEND_PASSKEY_BIND_MAIL_API.SEND_PASSKEY_BIND_MAIL, formData)
-    if (isHandled(res)) return
-    if (Number(res?.code ?? res?.Code) === 200) {
-      showMessage(res.message || t('common.success'), 'success')
-      return
-    }
-    // 400 邮箱缺失/格式错误、404 未找到用户、429 发送过于频繁 为可预期的业务提示
-    const code = Number(res?.code)
-    showMessage(
-      res?.message || t('systembasicmgmt.userInfo.passkeyMailSendFailed'),
-      [400, 404, 429].includes(code) ? 'warning' : 'error'
-    )
-  } catch {
-    showMessage(t('systembasicmgmt.userInfo.passkeyMailSendFailed'), 'error')
-  } finally {
-    passkeyMailSendingId.value = ''
-  }
 }
 
 const handleSave = async () => {

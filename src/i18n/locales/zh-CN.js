@@ -1,4 +1,21 @@
 export default {
+  // 登录态页面公共文案
+  auth: {
+    tagline: '让申请、审批与归档，在一条清晰的路径上完成。',
+    loginSubtitle: '使用账号和密码进入工作台',
+    unlockSubtitle: '验证身份并设置新密码，完成后即可重新登录',
+    expirationSubtitle: '当前密码已过期，请设置新密码后继续使用',
+    passwordRuleHint: '8–16 位，需包含大小写字母、数字与特殊字符',
+    steps: {
+      apply: '发起',
+      applyDesc: '填写并提交申请单据',
+      review: '审批',
+      reviewDesc: '流程自动流转至对应签核人',
+      archive: '归档',
+      archiveDesc: '结果留痕，随时可以追溯'
+    }
+  },
+
   // 通用
   common: {
     systemTitle: '工作流管理系统',
@@ -1254,16 +1271,6 @@ export default {
         permissions: '系统权限',
         pleaseSelectPermissions: '请选择系统权限',
         rating: '评分',
-        passkeyMailTitle: 'Passkey 绑定邮件',
-        passkeyMailButton: '发送 Passkey 绑定邮件',
-        passkeyMailTip: '向用户发送绑定 Passkey 的邮件。新邮件发送后，该用户之前未使用的绑定链接将自动作废。',
-        passkeyMailUserNo: '工号',
-        passkeyMailEmail: '邮箱',
-        passkeyMailUserNoRequired: '请输入工号',
-        passkeyMailEmailRequired: '请输入邮箱',
-        passkeyMailEmailFormat: '邮箱格式不正确',
-        passkeyMailSend: '发送',
-        passkeyMailSendFailed: '发送失败，请稍后重试',
         addSystem: '新增系统',
         deleteRow: '删除',
         rowSystemRequired: '第 {row} 行：请选择系统',
@@ -1518,7 +1525,7 @@ export default {
     verificationCode: '验证码',
     language: '语言',
     accountPlaceholder: '请输入账号',
-    newPasswordPlaceholder: '请输入新密码（8-16位，包含大小写字母、数字和特殊字符）',
+    newPasswordPlaceholder: '请输入新密码',
     confirmPasswordPlaceholder: '请再次输入新密码',
     verificationCodePlaceholder: '请输入验证码',
     languagePlaceholder: '请选择语言',
@@ -1572,59 +1579,7 @@ export default {
     returnToHomeBase: '返回基地'
   },
   
-  // Passkey 绑定页（邮件链接进入）
-  passkeyBind: {
-    title: '绑定 Passkey',
-    subtitle: '绑定后可在登录页使用 Passkey 免输入密码登录',
-    userNo: '工号',
-    userName: '姓名',
-    email: '邮箱',
-    expiresAt: '链接有效期至',
-    existingCount: '你已绑定 {count} 个 Passkey，此次将新增一个',
-    deviceNameLabel: '设备名称',
-    deviceNamePlaceholder: '请输入设备名称',
-    deviceNameDefault: '我的设备',
-    bindButton: '绑定 Passkey',
-    linkInvalid: '链接无效',
-    loadFailed: '加载失败，请刷新页面重试',
-    unsupported: '当前浏览器不支持 Passkey，请换用较新的浏览器',
-    alreadyBound: '该设备已绑定过 Passkey',
-    bindFailed: 'Passkey 绑定失败，请重试',
-    successTitle: '绑定成功',
-    successDefault: 'Passkey 绑定成功',
-    goLogin: '前往登录'
-  },
 
-  // Passkey（登录页 / 个人设置）
-  passkey: {
-    hint: '在其他电脑上登录时，可选择“使用手机或平板”并扫码',
-    deviceNameTooLong: '设备名称不能超过 100 个字符',
-    loginButton: '使用 Passkey 登录',
-    loginFailed: 'Passkey 登录失败，请重试或使用密码登录',
-    sectionTitle: 'Passkey',
-    sectionTip: '绑定 Passkey 后，可在登录页免输入账号密码直接登录；不影响密码登录。',
-    add: '添加 Passkey',
-    addTitle: '添加 Passkey',
-    deviceNameLabel: '请输入设备名称',
-    deviceNameDefault: '我的设备',
-    deviceNameRequired: '请输入设备名称',
-    addSuccess: 'Passkey 添加成功',
-    addFailed: 'Passkey 添加失败，请重试',
-    alreadyRegistered: '该设备已添加过 Passkey',
-    rename: '重命名',
-    renameTitle: '重命名 Passkey',
-    renameSuccess: '重命名成功',
-    delete: '删除',
-    deleteConfirm: '删除后将无法再用该 Passkey 登录，不影响密码登录',
-    deleteTitle: '删除 Passkey',
-    deleteSuccess: '删除成功',
-    deviceName: '设备名称',
-    createdDate: '创建时间',
-    lastUsedDate: '最后使用时间',
-    neverUsed: '从未使用',
-    operation: '操作',
-    loadFailed: '获取 Passkey 列表失败'
-  },
 
   // 登录页
   login: {
@@ -1646,8 +1601,6 @@ export default {
       siteRequired: '请选择厂区',
       loginFailed: '登录失败',
       or: '或',
-      usePasswordLogin: '使用账号密码登录',
-      usePasskeyLogin: '返回 Passkey 登录',
       loginFailedTip: '登录请求失败，请稍后重试',
       passwordExpired: '密码已过期，即将跳转到密码修改页面',
       accountLocked: '账户已被锁定，即将跳转到解锁页面',
@@ -1666,7 +1619,7 @@ export default {
     verificationCode: '验证码',
     language: '语言',
     userNoPlaceholder: '请输入账号',
-    newPasswordPlaceholder: '请输入新密码（8-16位，包含大小写字母、数字和特殊字符）',
+    newPasswordPlaceholder: '请输入新密码',
     confirmPasswordPlaceholder: '请再次输入新密码',
     verificationCodePlaceholder: '请输入验证码',
     languagePlaceholder: '请选择语言',
@@ -1726,7 +1679,6 @@ export default {
     systemaccountrequest_r: '系统账号申请单申请',
     systemaccountrequest_v: '系统账号申请单查看',
     unlock: '账号解锁',
-    passkeyBind: '绑定 Passkey',
     passwordExpiration: '密码过期修改',
     forbidden: '访问被拒绝',
     notFound: '页面未找到',
@@ -2026,9 +1978,6 @@ export default {
       laborName: '职业',
       remark: '备注',
       operation: '操作',
-      passkeyMailButton: 'Passkey 绑定邮件',
-      passkeyMailConfirm: '确定向“{name}”发送 Passkey 绑定邮件吗？新邮件发送后，该用户之前未使用的绑定链接将自动作废。',
-      passkeyMailSendFailed: '发送失败，请稍后重试',
       index: '序号',
       addUser: '新增用户',
       editUser: '编辑用户信息',
@@ -2590,7 +2539,6 @@ export default {
       status: '登录状态',
       loginType: {
         LoginSuccessful: '登入成功',
-        PasskeyLoginSuccessful: 'Passkey 登入成功',
         IncorrectPassword: '密码错误',
         AccountNotExist: '账号不存在',
         LoggedOut: '登出'
