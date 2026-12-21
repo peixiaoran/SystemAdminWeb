@@ -540,6 +540,7 @@ import RejectDialog from '../components/rejectdialog.vue'
 import { useFormReviewActions } from '@/composables/useFormReviewActions'
 import { post, isHandled } from '@/utils/request'
 import { INIT_LEAVEREQUEST_API, SAVE_LEAVEREQUEST_API, GET_LEAVEREQUEST_DETAIL_API, GET_LEAVEREQUEST_DROPDOWN_API, GET_LEAVE_BALANCES_API, VALIDATE_LEAVE_BALANCE_API, GET_AGENT_USER_INFO_API, UPLOAD_FILE_API, DELETE_FILE_API, GET_FULL_REVIEW_FLOW_API, GET_FORM_NOTIFY_TOKEN_API } from '@/config/api/formbusiness/forms/leaverequest'
+import { UPLOAD_API_TIMEOUT } from '@/config/api/base'
 import { MODULE_API } from '@/config/api/modulemenu/menu'
 import {
   calculateLeaveTotalHours,
@@ -1967,7 +1968,8 @@ async function batchUpload(filesToUpload) {
     }
     const res = await post(UPLOAD_FILE_API, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
-      skipDedupe: true
+      skipDedupe: true,
+      timeout: UPLOAD_API_TIMEOUT
     })
     if (res && isSuccessCode(res.code)) {
       const files = Array.isArray(res.data) ? res.data : []

@@ -496,6 +496,7 @@ import {
   DELETE_FORM_ADD_REVIEW_API,
   GET_IT_CATEGORY_DROP_API
 } from '@/config/api/formbusiness/forms/informationrequest'
+import { UPLOAD_API_TIMEOUT } from '@/config/api/base'
 import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
@@ -1538,7 +1539,8 @@ async function batchUpload (filesToUpload) {
     }
     const res = await post(UPLOAD_FILE_API, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
-      skipDedupe: true
+      skipDedupe: true,
+      timeout: UPLOAD_API_TIMEOUT
     })
     if (res && isSuccessCode(res.code)) {
       const files = Array.isArray(res.data) ? res.data : []

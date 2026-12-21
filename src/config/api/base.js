@@ -13,6 +13,8 @@ export const IS_PROD = env.PROD
 // API基础配置
 export const BASE_API_URL = env.VITE_API_BASE_URL
 export const API_TIMEOUT = parseInt(env.VITE_API_TIMEOUT || '15000')
+// 附件上传单请求可能包含多个大文件，超时单独放宽，避免慢速网络下被全局超时中断
+export const UPLOAD_API_TIMEOUT = parseInt(env.VITE_UPLOAD_API_TIMEOUT || '120000')
 export const ENABLE_LOGS = env.VITE_ENABLE_LOGS === 'true'
 
 // 文件访问域名（用于图片/附件预览等，不等同于 API baseURL）

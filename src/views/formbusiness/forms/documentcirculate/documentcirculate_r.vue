@@ -523,6 +523,7 @@ import {
   UPDATE_FORM_ADD_REVIEW_API,
   DELETE_FORM_ADD_REVIEW_API
 } from '@/config/api/formbusiness/forms/documentcirculate'
+import { UPLOAD_API_TIMEOUT } from '@/config/api/base'
 import { MODULE_API } from '@/config/api/modulemenu/menu'
 import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
 import { useRoute, useRouter } from 'vue-router'
@@ -1596,7 +1597,8 @@ async function batchUpload (filesToUpload) {
     }
     const res = await post(UPLOAD_FILE_API, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
-      skipDedupe: true
+      skipDedupe: true,
+      timeout: UPLOAD_API_TIMEOUT
     })
     if (res && isSuccessCode(res.code)) {
       const files = Array.isArray(res.data) ? res.data : []
