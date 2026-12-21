@@ -109,7 +109,7 @@
 
         <el-row v-if="isAnyStepFieldVisible(['Category', 'EstimatedDays'])" :gutter="16">
           <el-col v-if="isStepFieldVisible('Category')" :span="8">
-            <el-form-item :label="t('formbusiness.informationrequest.category')" prop="category">
+            <el-form-item :label="t('formbusiness.informationrequest.category')" prop="category" class="is-submit-required">
               <el-select
                 v-model="form.category"
                 :placeholder="t('formbusiness.informationrequest.pleaseSelectCategory')"
@@ -127,7 +127,7 @@
             </el-form-item>
           </el-col>
           <el-col v-if="isStepFieldVisible('EstimatedDays')" :span="8">
-            <el-form-item :label="t('formbusiness.informationrequest.estimatedDays')" prop="estimatedDays">
+            <el-form-item :label="t('formbusiness.informationrequest.estimatedDays')" prop="estimatedDays" :class="{ 'is-submit-required': isStepFieldEditable('EstimatedDays') }">
               <el-input-number v-model="form.estimatedDays" :min="0" :precision="2" :step="1" controls-position="right" :disabled="!isStepFieldEditable('EstimatedDays')" style="width: 100%;" />
             </el-form-item>
           </el-col>
@@ -135,7 +135,7 @@
 
         <el-row v-if="isStepFieldVisible('CurrentSituation')" :gutter="16">
           <el-col :span="24">
-            <el-form-item :label="t('formbusiness.informationrequest.currentSituation')" prop="currentSituation">
+            <el-form-item :label="t('formbusiness.informationrequest.currentSituation')" prop="currentSituation" :class="{ 'is-submit-required': isStepFieldEditable('CurrentSituation') }">
               <el-input
                 v-model="form.currentSituation"
                 type="textarea"
@@ -149,7 +149,7 @@
 
         <el-row v-if="isStepFieldVisible('Expectations')" :gutter="16">
           <el-col :span="24">
-            <el-form-item :label="t('formbusiness.informationrequest.expectations')" prop="expectations">
+            <el-form-item :label="t('formbusiness.informationrequest.expectations')" prop="expectations" :class="{ 'is-submit-required': isStepFieldEditable('Expectations') }">
               <el-input
                 v-model="form.expectations"
                 type="textarea"
@@ -172,8 +172,8 @@
                   style="display: none;"
                   @change="onNativeFileChange"
                 />
-                <div v-if="isStepFieldVisible('Upload')" class="upload-actions">
-                  <el-button class="upload-trigger" type="primary" plain :loading="uploading" :disabled="uploading || !isStepFieldEditable('Upload')" @click="openFilePicker">
+                <div v-if="isStepFieldVisible('Upload') && isStepFieldEditable('Upload')" class="upload-actions">
+                  <el-button class="upload-trigger" type="primary" plain :loading="uploading" :disabled="uploading" @click="openFilePicker">
                     <el-icon><Upload /></el-icon>
                     {{ t('formbusiness.informationrequest.uploadFile') }}
                   </el-button>
@@ -405,11 +405,10 @@
           :data="addReviewUserList"
           border
           stripe
-          max-height="360"
-          class="add-review-select-table"
+          max-height="400"
+          class="add-review-select-table dialog-select-table"
           :row-class-name="({ row }) => (getAddReviewDisabledReason(row) ? 'add-review-row-disabled' : '')"
           :header-cell-style="{ background: '#f5f7fa' }"
-          :cell-style="{ padding: '3px 0' }"
           :row-key="(row) => row.userId"
           :empty-text="t('common.noData')"
           @row-click="handleAddReviewRowClick"
@@ -437,20 +436,24 @@
           </el-table-column>
         </el-table>
       </div>
-      <div class="add-review-pagination">
-        <el-pagination
-          v-model:current-page="addReviewPagination.pageIndex"
-          v-model:page-size="addReviewPagination.pageSize"
-          :page-sizes="[10, 20, 50]"
-          :total="addReviewPagination.totalCount"
-          layout="total, sizes, prev, pager, next"
-          @size-change="handleAddReviewSizeChange"
-          @current-change="handleAddReviewPageChange"
-        />
-      </div>
       <template #footer>
-        <el-button @click="addReviewDialogVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" :disabled="!selectedAddReviewUser" @click="confirmAddReviewUser">{{ t('common.confirm') }}</el-button>
+        <div class="dialog-footer-row">
+          <div class="dialog-footer-pagination">
+            <el-pagination
+              v-model:current-page="addReviewPagination.pageIndex"
+              v-model:page-size="addReviewPagination.pageSize"
+              :page-sizes="[10, 20, 50]"
+              :total="addReviewPagination.totalCount"
+              layout="total, sizes, prev, pager, next"
+              @size-change="handleAddReviewSizeChange"
+              @current-change="handleAddReviewPageChange"
+            />
+          </div>
+          <div class="dialog-footer-actions">
+            <el-button @click="addReviewDialogVisible = false">{{ t('common.cancel') }}</el-button>
+            <el-button type="primary" :disabled="!selectedAddReviewUser" @click="confirmAddReviewUser">{{ t('common.confirm') }}</el-button>
+          </div>
+        </div>
       </template>
     </el-dialog>
 
@@ -578,48 +581,50 @@ const form = reactive({
   rating: null
 })
 
-// 仅对当前步骤可编辑的栏位做必填校验：只读栏位用户改不了，必填会让保存/送审无法进行
-const rules = computed(() => {
-  const requiredWhenEditable = (fieldKey, messageKey, trigger) =>
-    isStepFieldEditable(fieldKey)
-      ? [{ required: true, message: t(messageKey), trigger }]
-      : []
-
-  return {
-    category: [{ required: true, message: t('formbusiness.informationrequest.pleaseSelectCategory'), trigger: 'change' }],
-    currentSituation: requiredWhenEditable('CurrentSituation', 'formbusiness.informationrequest.pleaseInputCurrentSituation', 'blur'),
-    expectations: requiredWhenEditable('Expectations', 'formbusiness.informationrequest.pleaseInputExpectations', 'blur'),
-    estimatedDays: isStepFieldEditable('EstimatedDays')
-      ? [
-          { required: true, message: t('formbusiness.informationrequest.pleaseInputEstimatedDays'), trigger: 'change' },
-          {
-            validator: (_rule, value, callback) => {
-              if (value === null || value === undefined || value === '' || Number(value) > 0) {
-                callback()
-              } else {
-                callback(new Error(t('formbusiness.informationrequest.estimatedDaysMustBeGreaterThanZero')))
-              }
-            },
-            trigger: 'change'
-          }
-        ]
-      : [],
-    rating: isStepFieldEditable('Rating')
-      ? [
-          {
-            validator: (_rule, value, callback) => {
-              if (Number(value) > 0) {
-                callback()
-              } else {
-                callback(new Error(t('formbusiness.informationrequest.pleaseSelectRating')))
-              }
-            },
-            trigger: 'change'
-          }
-        ]
-      : []
-  }
-})
+// 草稿不校验
+const draftRules = {}
+// 送审校验当前步骤可编辑的必填项
+const submitRules = computed(() => ({
+  category: [{ required: true, message: t('formbusiness.informationrequest.pleaseSelectCategory'), trigger: 'change' }],
+  currentSituation: isStepFieldEditable('CurrentSituation')
+    ? [{ required: true, message: t('formbusiness.informationrequest.pleaseInputCurrentSituation'), trigger: 'change' }]
+    : [],
+  expectations: isStepFieldEditable('Expectations')
+    ? [{ required: true, message: t('formbusiness.informationrequest.pleaseInputExpectations'), trigger: 'change' }]
+    : [],
+  estimatedDays: isStepFieldEditable('EstimatedDays')
+    ? [
+        { required: true, message: t('formbusiness.informationrequest.pleaseInputEstimatedDays'), trigger: 'change' },
+        {
+          validator: (_rule, value, callback) => {
+            if (value === null || value === undefined || value === '' || Number(value) > 0) {
+              callback()
+            } else {
+              callback(new Error(t('formbusiness.informationrequest.estimatedDaysMustBeGreaterThanZero')))
+            }
+          },
+          trigger: 'change'
+        }
+      ]
+    : [],
+  rating: isStepFieldEditable('Rating')
+    ? [
+        {
+          validator: (_rule, value, callback) => {
+            if (Number(value) > 0) {
+              callback()
+            } else {
+              callback(new Error(t('formbusiness.informationrequest.pleaseSelectRating')))
+            }
+          },
+          trigger: 'change'
+        }
+      ]
+    : []
+}))
+// 草稿不校验，送审时切换规则
+const isSubmitScenario = ref(false)
+const rules = computed(() => (isSubmitScenario.value ? submitRules.value : draftRules))
 
 /** 鼠标移入星星时显示对应等级说明 */
 const ratingTexts = computed(() => [
@@ -1435,10 +1440,7 @@ async function saveInformationRequestRequest () {
 }
 
 async function onSubmit () {
-  const valid = await new Promise((resolve) => {
-    formRef.value?.validate((ok) => resolve(!!ok))
-  })
-  if (!valid) return
+  // 暂存不校验，送审时校验
   saving.value = true
   try {
     const res = await saveInformationRequestRequest()
@@ -1448,6 +1450,8 @@ async function onSubmit () {
       // 请求未真正到达后端，request.js 已提示过一次
     } else if (res && isSuccessCode(res.code)) {
       if (!form.formId && res.data) form.formId = String(res.data)
+      isSubmitScenario.value = false
+      formRef.value?.clearValidate()
       showFormActionNotice(res.message || t('messages.saveSuccess'), 'success')
     } else if (isValidationWarningCode(res?.code)) {
       showFormActionNotice(res?.message, 'warning')
@@ -1486,10 +1490,12 @@ async function saveInformationRequestBeforeSubmit () {
 
 /** 送审：校验 → 暂存 → 送审 */
 async function onSubmitForApproval () {
-  const valid = await new Promise((resolve) => {
-    formRef.value?.validate((ok) => resolve(!!ok))
+  isSubmitScenario.value = true
+  await nextTick()
+  const invalidFields = await new Promise((resolve) => {
+    formRef.value?.validate((valid, fields) => resolve(valid ? null : fields))
   })
-  if (!valid) return
+  if (invalidFields) return
   try {
     await ElMessageBox.confirm(
       t('formbusiness.informationrequest.submitConfirmMessage'),
@@ -1672,6 +1678,7 @@ async function resolveTokenFormId (tokenValue) {
 async function onApproveAgain () {
   const formId = String(form.formId || '')
   if (!formId) return
+  isSubmitScenario.value = false
   resultState.visible = false
   resultState.automatic = false
   approvalComment.value = ''
@@ -1715,6 +1722,7 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+@import '@/assets/styles/formbusiness-form.css';
 .leave-form-page {
   position: relative;
   padding: 16px;
@@ -2078,6 +2086,7 @@ onMounted(async () => {
 .add-review-table-wrap {
   position: relative;
   min-height: 360px;
+  margin-bottom: 16px;
 }
 
 .add-review-select-table :deep(.add-review-row-disabled) {
@@ -2091,12 +2100,6 @@ onMounted(async () => {
 
 .add-review-select-table {
   width: 100%;
-}
-
-.add-review-pagination {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 12px;
 }
 
 .rating-row :deep(.el-rate) {

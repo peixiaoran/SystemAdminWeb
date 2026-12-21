@@ -114,14 +114,14 @@
           style="justify-content: flex-start;"
         >
           <el-col v-if="isStepFieldVisible('LeaveType')" :span="8">
-            <el-form-item :label="t('formbusiness.leaverequest.leaveType')" prop="leaveType">
+            <el-form-item :label="t('formbusiness.leaverequest.leaveType')" prop="leaveType" class="is-submit-required">
               <el-select v-model="form.leaveType" :placeholder="t('formbusiness.leaverequest.pleaseSelectLeaveType')" :disabled="!isStepFieldEditable('LeaveType')" @change="onSelectChange('leaveType')">
                 <el-option v-for="type in leaveTypeOptions" :key="type.value" :label="type.label" :value="type.value" />
               </el-select>
             </el-form-item>
           </el-col>
           <el-col v-if="isAnyStepFieldVisible(['Agent', 'SelectAgent'])" :span="8">
-            <el-form-item :label="t('formbusiness.leaverequest.agentUserNo')" prop="agentUserId">
+            <el-form-item :label="t('formbusiness.leaverequest.agentUserNo')" prop="agentUserId" class="is-submit-required">
               <div class="agent-field-control">
                 <el-input
                   :model-value="agentDisplayText"
@@ -154,7 +154,7 @@
               v-if="isStepFieldVisible('LeavePeriod')"
               :label="t('formbusiness.leaverequest.leaveTimeRange')"
               prop="leaveTimeRange"
-              class="leave-time-range-item"
+              class="leave-time-range-item is-submit-required"
             >
               <div class="leave-time-range-fields">
                 <el-date-picker
@@ -227,7 +227,7 @@
 
         <el-row v-if="isStepFieldVisible('LeaveReason')" :gutter="16">
           <el-col :span="24">
-            <el-form-item :label="t('formbusiness.leaverequest.leaveReason')" prop="reason">
+            <el-form-item :label="t('formbusiness.leaverequest.leaveReason')" prop="reason" class="is-submit-required">
               <el-input v-model="form.reason" type="textarea" :rows="3" :placeholder="t('formbusiness.leaverequest.pleaseInputLeaveReason')" :disabled="!isStepFieldEditable('LeaveReason')" />
             </el-form-item>
           </el-col>
@@ -244,8 +244,8 @@
                   style="display: none;"
                   @change="onNativeFileChange"
                 />
-                <div v-if="isStepFieldVisible('Upload')" class="upload-actions">
-                  <el-button class="upload-trigger" type="primary" plain :loading="uploading" :disabled="uploading || !isStepFieldEditable('Upload')" @click="openFilePicker">
+                <div v-if="isStepFieldVisible('Upload') && (isStepFieldEditable('Upload') || getAttachmentRequirementTip())" class="upload-actions">
+                  <el-button v-if="isStepFieldEditable('Upload')" class="upload-trigger" type="primary" plain :loading="uploading" :disabled="uploading" @click="openFilePicker">
                     <el-icon><Upload /></el-icon>
                     {{ t('formbusiness.leaverequest.uploadFile') }}
                   </el-button>
@@ -466,8 +466,8 @@
           :data="agentList"
           border
           stripe
-          max-height="360"
-          class="agent-select-table"
+          max-height="400"
+          class="agent-select-table dialog-select-table"
           :header-cell-style="{ background: '#f5f7fa' }"
           :row-key="(row) => row.userId"
           :empty-text="t('common.noData')"
@@ -487,20 +487,24 @@
           <el-table-column prop="departmentName" :label="t('formbusiness.leaverequest.agentDepartment')" min-width="160" align="left" show-overflow-tooltip />
         </el-table>
       </div>
-      <div class="agent-pagination">
-        <el-pagination
-          v-model:current-page="agentPagination.pageIndex"
-          v-model:page-size="agentPagination.pageSize"
-          :page-sizes="[10, 20, 50]"
-          :total="agentPagination.totalCount"
-          layout="total, sizes, prev, pager, next"
-          @size-change="handleAgentSizeChange"
-          @current-change="handleAgentPageChange"
-        />
-      </div>
       <template #footer>
-        <el-button @click="agentDialogVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" :disabled="!selectedAgent" @click="confirmAgentSelect">{{ t('common.confirm') }}</el-button>
+        <div class="dialog-footer-row">
+          <div class="dialog-footer-pagination">
+            <el-pagination
+              v-model:current-page="agentPagination.pageIndex"
+              v-model:page-size="agentPagination.pageSize"
+              :page-sizes="[10, 20, 50]"
+              :total="agentPagination.totalCount"
+              layout="total, sizes, prev, pager, next"
+              @size-change="handleAgentSizeChange"
+              @current-change="handleAgentPageChange"
+            />
+          </div>
+          <div class="dialog-footer-actions">
+            <el-button @click="agentDialogVisible = false">{{ t('common.cancel') }}</el-button>
+            <el-button type="primary" :disabled="!selectedAgent" @click="confirmAgentSelect">{{ t('common.confirm') }}</el-button>
+          </div>
+        </div>
       </template>
     </el-dialog>
 
@@ -720,12 +724,25 @@ const leaveBalances = ref([])
 const leaveBalanceLoading = ref(false)
 const leaveBalanceQueryRange = ref(['', ''])
 let leaveBalanceRequestId = 0
-const rules = {
+// 起止时间都填才视为完整
+function validateLeaveTimeRange (rule, value, callback) {
+  const [start, end] = Array.isArray(value) ? value : []
+  if (!start || !end) {
+    callback(new Error(t('formbusiness.validation.required')))
+    return
+  }
+  callback()
+}
+
+// 草稿不校验
+const draftRules = {}
+// 送审校验规则
+const submitRules = {
   leaveType: [
     { required: true, message: t('formbusiness.validation.required'), trigger: 'change' }
   ],
   leaveTimeRange: [
-    { required: true, message: t('formbusiness.validation.required'), trigger: 'change' }
+    { required: true, type: 'array', validator: validateLeaveTimeRange, trigger: 'change' }
   ],
 
   agentUserId: [
@@ -733,9 +750,12 @@ const rules = {
     { validator: validateAgentRequired, trigger: 'change' }
   ],
   reason: [
-    { required: true, message: t('formbusiness.validation.required'), trigger: 'blur' }
+    { required: true, message: t('formbusiness.validation.required'), trigger: 'change' }
   ]
 }
+// 草稿不校验，送审时切换规则
+const isSubmitScenario = ref(false)
+const rules = computed(() => (isSubmitScenario.value ? submitRules : draftRules))
 
 function coerceDays (v) {
   if (v === undefined || v === null || v === '') return 0
@@ -847,8 +867,9 @@ function handleTimeRangeChange () {
   // 仅重新计算时数，不再请求假期余额接口（避免整个余额卡片出现骨架刷新）
   calculateDuration()
   resetLeaveBalanceQueryRange(form.leaveTimeRange)
+  if (!isSubmitScenario.value) return
   nextTick(() => {
-    formRef.value?.validateField('leaveTimeRange')
+    formRef.value?.validateField('leaveTimeRange')?.catch(() => {})
   })
 }
 
@@ -1033,7 +1054,7 @@ async function fetchLeaveBalances () {
 function onSelectChange (field) {
   if (!formRef.value) return
   try {
-    formRef.value.validateField(field)
+    formRef.value.clearValidate(field)
   } catch {}
 }
 
@@ -1290,11 +1311,6 @@ function isForbiddenCode(code) {
 
 function isLeaveBalanceValidationFailedCode (code) {
   return String(code) === '402'
-}
-
-function getFirstValidateErrorMessage (invalidFields) {
-  const firstField = Object.values(invalidFields || {})[0]
-  return firstField?.[0]?.message || t('formbusiness.leaverequest.validateFailed')
 }
 
 function showFormActionNotice (message, type = 'success') {
@@ -1613,32 +1629,38 @@ async function saveLeaveRequestBeforeSubmit () {
   return true
 }
 
+/** 暂存时必填项已填齐才校验余额 */
+function isLeaveRequestCompleteForBalance () {
+  const [startTime, endTime] = Array.isArray(form.leaveTimeRange) ? form.leaveTimeRange : []
+  return !!(form.leaveType && startTime && endTime && String(form.agentUserId || '').trim() && String(form.reason || '').trim())
+}
+
 async function onSubmit () {
+  // 暂存不校验，送审时校验
   saving.value = true
-  formRef.value?.validate(async (valid) => {
-    if (!valid) { saving.value = false; return }
-    try {
-      const res = await saveLeaveRequestRequest()
-      if (isForbiddenCode(res?.code)) {
-        showFormActionNotice(t('formbusiness.leaverequest.forbiddenResultSubTitle'), 'warning')
-      } else if (isHandled(res)) {
-        // 请求未真正到达后端，request.js 已提示过一次
-      } else if (res && isSuccessCode(res.code)) {
-        // 暂存后同样执行假期余额校验，未通过时只提示校验结果（数据已保存）
-        const formId = String(form.formId || '')
-        if (formId && !(await validateLeaveBalance(formId))) return
-        showFormActionNotice(res.message || t('messages.saveSuccess'), 'success')
-      } else if (isLeaveBalanceValidationFailedCode(res?.code)) {
-        showPlainWarningMessage(res?.message)
-      } else if (isBadRequestResponse(res)) {
-        showFormActionNotice(res?.message || t('formbusiness.leaverequest.badRequestFallbackMessage'), 'warning')
-      } else {
-        showFormActionNotice(res?.message || t('messages.saveError'), 'error')
-      }
-    } catch {} finally {
-      saving.value = false
+  try {
+    const res = await saveLeaveRequestRequest()
+    if (isForbiddenCode(res?.code)) {
+      showFormActionNotice(t('formbusiness.leaverequest.forbiddenResultSubTitle'), 'warning')
+    } else if (isHandled(res)) {
+      // 请求未真正到达后端，request.js 已提示过一次
+    } else if (res && isSuccessCode(res.code)) {
+      isSubmitScenario.value = false
+      formRef.value?.clearValidate()
+      // 暂存后同样执行假期余额校验，未通过时只提示校验结果（数据已保存）
+      const formId = String(form.formId || '')
+      if (isLeaveRequestCompleteForBalance() && formId && !(await validateLeaveBalance(formId))) return
+      showFormActionNotice(res.message || t('messages.saveSuccess'), 'success')
+    } else if (isLeaveBalanceValidationFailedCode(res?.code)) {
+      showPlainWarningMessage(res?.message)
+    } else if (isBadRequestResponse(res)) {
+      showFormActionNotice(res?.message || t('formbusiness.leaverequest.badRequestFallbackMessage'), 'warning')
+    } else {
+      showFormActionNotice(res?.message || t('messages.saveError'), 'error')
     }
-  })
+  } catch {} finally {
+    saving.value = false
+  }
 }
 
 async function fetchFullReviewFlow () {
@@ -1819,7 +1841,7 @@ function confirmAgentSelect () {
   form.agentUserNo = selectedAgent.value.userNo || ''
   form.agentUserName = selectedAgent.value.userName || ''
   agentDialogVisible.value = false
-  formRef.value?.validateField('agentUserId')
+  formRef.value?.clearValidate('agentUserId')
 }
 
 function handleAgentDialogClosed () {
@@ -1837,17 +1859,13 @@ onUnmounted(() => {
 
 /** 送审：暂存 → 余额验证 → 送审 */
 async function onSubmitForApproval () {
+  isSubmitScenario.value = true
+  await nextTick()
   const invalidFields = await new Promise((resolve) => {
     formRef.value?.validate((valid, fields) => resolve(valid ? null : fields))
   })
-  if (invalidFields) {
-    showFormActionNotice(getFirstValidateErrorMessage(invalidFields), 'warning')
-    return
-  }
-  if (shouldRequireAttachment() && uploadedAttachments.value.length === 0) {
-    showFormActionNotice(getAttachmentRequirementTip(), 'warning')
-    return
-  }
+  if (invalidFields) return
+  if (shouldRequireAttachment() && uploadedAttachments.value.length === 0) return
   const formId = String(form.formId || '')
   if (!formId) {
     showFormActionNotice(t('formbusiness.leaverequest.workflowNeedFormId'), 'warning')
@@ -2102,6 +2120,7 @@ async function resolveTokenFormId (tokenValue) {
 async function onApproveAgain () {
   const formId = String(form.formId || '')
   if (!formId) return
+  isSubmitScenario.value = false
   resultState.visible = false
   resultState.automatic = false
   approvalComment.value = ''
@@ -2148,6 +2167,7 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+@import '@/assets/styles/formbusiness-form.css';
 
 .result-back-link {
   color: var(--el-color-primary);
@@ -2792,11 +2812,6 @@ onMounted(async () => {
   margin-bottom: 16px;
 }
 
-.agent-select-table :deep(.el-radio) {
-  height: auto;
-  margin-right: 0;
-}
-
 .agent-filter-form .agent-filter-input-userno,
 .agent-filter-form .agent-filter-input-compact {
   width: 240px;
@@ -2805,16 +2820,11 @@ onMounted(async () => {
 .agent-table-wrap {
   position: relative;
   min-height: 360px;
+  margin-bottom: 16px;
 }
 
 .agent-select-table {
   width: 100%;
-}
-
-.agent-pagination {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 12px;
 }
 
 .leave-policy-info-col {

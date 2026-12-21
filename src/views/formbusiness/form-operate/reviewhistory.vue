@@ -6,7 +6,7 @@
           <el-button :icon="Filter" @click="filterDialogVisible = true">
             {{ $t('formbusiness.reviewhistory.filterQuery') }}
           </el-button>
-          <el-button :icon="RefreshLeft" :title="$t('formbusiness.reviewhistory.clearAll')" @click="handleClearFiltersAndSearch" />
+          <el-button @click="handleClearFiltersAndSearch">{{ $t('common.reset') }}</el-button>
         </el-form-item>
 
         <el-form-item class="form-right-button">
@@ -81,6 +81,21 @@
               <el-input v-model="searchForm.keyword" clearable style="width: 100%;" />
             </el-form-item>
           </div>
+
+          <div class="form-row">
+            <el-form-item :label="$t('formbusiness.reviewhistory.dateRange')" style="flex: 1;">
+              <el-date-picker
+                v-model="searchForm.dateRange"
+                type="datetimerange"
+                range-separator="-"
+                :start-placeholder="$t('formbusiness.reviewhistory.startDate')"
+                :end-placeholder="$t('formbusiness.reviewhistory.endDate')"
+                format="YYYY-MM-DD HH:mm:ss"
+                value-format="YYYY-MM-DDTHH:mm:ss"
+                style="width: 100%;"
+              />
+            </el-form-item>
+          </div>
         </el-form>
 
         <template #footer>
@@ -141,15 +156,82 @@
             min-width="110"
           >
             <template #default="{ row }">
-              <el-link
+              <el-popover
                 v-if="canViewPendingReviewers(row)"
-                type="primary"
-                underline="never"
-                class="form-pending-reviewers-link"
-                @click="openFormPendingReviewers(row)"
+                trigger="hover"
+                placement="top"
+                :width="620"
+                :show-after="150"
+                :hide-after="80"
+                @show="loadFormPendingReviewers(row)"
               >
-                {{ $t('common.view') }}
-              </el-link>
+                <template #reference>
+                  <el-link
+                    type="primary"
+                    underline="never"
+                    class="form-pending-reviewers-link"
+                  >
+                    {{ $t('common.view') }}
+                  </el-link>
+                </template>
+                <div
+                  v-loading="formPendingReviewersLoading && reviewersFormId === String(row.formId)"
+                  class="form-pending-reviewers-popover"
+                >
+                  <el-table
+                    v-if="reviewersFormId === String(row.formId) && !formPendingReviewersLoading && formPendingReviewersList.length"
+                    :data="formPendingReviewersList"
+                    size="small"
+                    border
+                    stripe
+                    max-height="300"
+                    :header-cell-style="{ textAlign: 'center', background: '#f5f7fa' }"
+                    :cell-style="{ textAlign: 'center' }"
+                  >
+                    <el-table-column
+                      prop="stepName"
+                      :label="$t('formbusiness.formpending.stepName')"
+                      min-width="170"
+                      align="center"
+                      header-align="center"
+                      show-overflow-tooltip
+                    />
+                    <el-table-column
+                      prop="appointmentTypeName"
+                      :label="$t('formbusiness.formpending.appointmentType')"
+                      min-width="120"
+                      align="center"
+                      header-align="center"
+                      show-overflow-tooltip
+                    >
+                      <template #default="{ row: r }">{{ r.appointmentTypeName || '-' }}</template>
+                    </el-table-column>
+                    <el-table-column
+                      prop="reviewUserName"
+                      :label="$t('formbusiness.formpending.reviewerUserName')"
+                      min-width="140"
+                      align="center"
+                      header-align="center"
+                      show-overflow-tooltip
+                    />
+                    <el-table-column
+                      :label="$t('formbusiness.formpending.agentUserName')"
+                      min-width="130"
+                      align="center"
+                      header-align="center"
+                      show-overflow-tooltip
+                    >
+                      <template #default="{ row: r }">{{ r.agentUserName || '-' }}</template>
+                    </el-table-column>
+                  </el-table>
+                  <div
+                    v-else-if="reviewersFormId === String(row.formId) && !formPendingReviewersLoading"
+                    class="form-pending-reviewers-empty"
+                  >
+                    {{ formPendingReviewersError || $t('formbusiness.formpending.noFormPendingReviewers') }}
+                  </div>
+                </div>
+              </el-popover>
               <span v-else>—</span>
             </template>
           </el-table-column>
@@ -177,58 +259,6 @@
         </el-table>
       </div>
 
-      <el-dialog
-        v-model="formPendingReviewersDialogVisible"
-        :title="$t('formbusiness.formpending.formPendingReviewersTitle')"
-        width="920px"
-        destroy-on-close
-        append-to-body
-        class="form-pending-reviewers-dialog"
-        @closed="onFormPendingReviewersDialogClosed"
-      >
-        <el-table
-          :data="formPendingReviewersList"
-          border
-          stripe
-          max-height="420"
-          v-loading="formPendingReviewersLoading"
-          :empty-text="$t('formbusiness.formpending.noFormPendingReviewers')"
-          :header-cell-style="{ textAlign: 'center', background: '#f5f7fa' }"
-          :cell-style="{ textAlign: 'center' }"
-        >
-          <el-table-column type="index" :label="$t('formbusiness.formpending.index')" width="75" align="center" header-align="center" />
-          <el-table-column
-            prop="stepName"
-            :label="$t('formbusiness.formpending.stepName')"
-            min-width="130"
-            align="center"
-            header-align="center"
-            show-overflow-tooltip
-          />
-          <el-table-column
-            prop="appointmentTypeName"
-            :label="$t('formbusiness.formpending.appointmentType')"
-            min-width="120"
-            align="center"
-            header-align="center"
-            show-overflow-tooltip
-          >
-            <template #default="{ row: r }">{{ r.appointmentTypeName || '-' }}</template>
-          </el-table-column>
-          <el-table-column
-            prop="reviewUserName"
-            :label="$t('formbusiness.formpending.reviewerUserName')"
-            min-width="120"
-            align="center"
-            header-align="center"
-            show-overflow-tooltip
-          />
-          <el-table-column :label="$t('formbusiness.formpending.agentUserName')" min-width="120" align="center" header-align="center">
-            <template #default="{ row }">{{ row.agentUserName || '-' }}</template>
-          </el-table-column>
-        </el-table>
-      </el-dialog>
-
       <div class="pagination-wrapper">
         <el-pagination
           v-model:current-page="pagination.pageIndex"
@@ -248,7 +278,7 @@
 import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Filter, RefreshLeft, Document } from '@element-plus/icons-vue'
+import { Filter, Document } from '@element-plus/icons-vue'
 import service, { post } from '@/utils/request'
 import { useI18n } from 'vue-i18n'
 import { formatApplicantDate, resolveApplicantDate } from '@/utils/formApplicantDate'
@@ -323,18 +353,38 @@ const selectedRows = ref([])
 const batchPrinting = ref(false)
 const exporting = ref(false)
 const filterDialogVisible = ref(false)
-const formPendingReviewersDialogVisible = ref(false)
 const formPendingReviewersLoading = ref(false)
 const formPendingReviewersList = ref([])
+const formPendingReviewersError = ref('')
+const reviewersFormId = ref('')
+const reviewersCache = new Map()
+let reviewersRequestSeq = 0
 
 const formGroupOptions = ref([])
 const formTypeOptions = ref([])
+
+const formatDateValue = (date) => {
+  const y = date.getFullYear()
+  const m = String(date.getMonth() + 1).padStart(2, '0')
+  const d = String(date.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
+const getDefaultDateRange = () => {
+  const end = new Date()
+  const start = new Date(end.getFullYear(), end.getMonth() - 1, end.getDate())
+  if (start.getMonth() === end.getMonth()) {
+    start.setDate(0)
+  }
+  return [`${formatDateValue(start)}T00:00:00`, `${formatDateValue(end)}T23:59:59`]
+}
 
 const defaultSearchForm = () => ({
   formGroupId: '',
   formTypeId: '',
   formNo: '',
-  keyword: ''
+  keyword: '',
+  dateRange: getDefaultDateRange()
 })
 
 const searchForm = reactive(defaultSearchForm())
@@ -379,12 +429,16 @@ const getFormTypeOptions = async () => {
 
 const getFormList = async () => {
   loading.value = true
+  reviewersCache.clear()
   try {
+    const [startDate, endDate] = searchForm.dateRange || []
     const params = {
       formGroupId: normalizeFilterValue(searchForm.formGroupId),
       formTypeId: normalizeFilterValue(searchForm.formTypeId),
       formNo: searchForm.formNo || '',
       keyword: searchForm.keyword || '',
+      startDate: startDate || null,
+      endDate: endDate || null,
       pageIndex: String(pagination.pageIndex),
       pageSize: String(pagination.pageSize),
       totalCount: String(pagination.totalCount || 0)
@@ -475,32 +529,42 @@ const openFormPage = (row) => {
   openPopupWindow(resolved.href)
 }
 
-const onFormPendingReviewersDialogClosed = () => {
-  formPendingReviewersList.value = []
-}
-
-const openFormPendingReviewers = async (row) => {
+const loadFormPendingReviewers = async (row) => {
   if (!row?.formId) return
-  formPendingReviewersDialogVisible.value = true
-  formPendingReviewersLoading.value = true
+  const formId = String(row.formId)
+  const seq = ++reviewersRequestSeq
+  reviewersFormId.value = formId
+  formPendingReviewersError.value = ''
+
+  if (reviewersCache.has(formId)) {
+    formPendingReviewersList.value = reviewersCache.get(formId)
+    formPendingReviewersLoading.value = false
+    return
+  }
+
   formPendingReviewersList.value = []
+  formPendingReviewersLoading.value = true
   try {
     const res = await post(
       GET_FORM_PENDING_USERS_API,
-      buildFormData({ formId: String(row.formId) }),
+      buildFormData({ formId }),
       FORM_DATA_OPTIONS
     )
+    if (seq !== reviewersRequestSeq) return
     if (res?.code === 200) {
-      formPendingReviewersList.value = Array.isArray(res.data) ? res.data : []
+      const list = Array.isArray(res.data) ? res.data : []
+      reviewersCache.set(formId, list)
+      formPendingReviewersList.value = list
       return
     }
-    formPendingReviewersDialogVisible.value = false
-    showMessage(res?.message || t('formbusiness.formpending.getFormPendingReviewersFailed'), Number(res?.code) === 400 ? 'warning' : 'error')
+    formPendingReviewersError.value = res?.message || t('formbusiness.formpending.getFormPendingReviewersFailed')
   } catch {
-    formPendingReviewersDialogVisible.value = false
-    showMessage(t('formbusiness.formpending.getFormPendingReviewersFailed'))
+    if (seq !== reviewersRequestSeq) return
+    formPendingReviewersError.value = t('formbusiness.formpending.getFormPendingReviewersFailed')
   } finally {
-    formPendingReviewersLoading.value = false
+    if (seq === reviewersRequestSeq) {
+      formPendingReviewersLoading.value = false
+    }
   }
 }
 
@@ -536,7 +600,8 @@ const handlePrintForm = async (row) => {
     const url = window.URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = `${row.formNo || 'form'}.pdf`
+    const ext = blob.type && blob.type.includes('zip') ? 'zip' : 'pdf'
+    link.download = `${row.formNo || 'form'}.${ext}`
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
@@ -555,10 +620,13 @@ const handleSelectionChange = (selection) => {
 const handleExportExcel = async () => {
   exporting.value = true
   try {
+    const [startDate, endDate] = searchForm.dateRange || []
     const params = {
       formGroupId: normalizeFilterValue(searchForm.formGroupId),
       formTypeId: normalizeFilterValue(searchForm.formTypeId),
       formNo: '',
+      startDate: startDate || null,
+      endDate: endDate || null,
       pageIndex: String(pagination.pageIndex),
       pageSize: String(pagination.pageSize),
       totalCount: String(pagination.totalCount || 0)
@@ -663,6 +731,22 @@ onMounted(async () => {
 
 .conventional-table :deep(.el-table) {
   min-width: 1280px;
+}
+
+.form-pending-reviewers-link {
+  line-height: 1.2;
+}
+
+.form-pending-reviewers-popover {
+  min-width: 200px;
+  min-height: 84px;
+}
+
+.form-pending-reviewers-empty {
+  padding: 24px 0;
+  text-align: center;
+  color: #909399;
+  font-size: 13px;
 }
 
 .filter-dialog .form-row .el-form-item {

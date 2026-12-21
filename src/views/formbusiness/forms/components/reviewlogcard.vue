@@ -53,17 +53,20 @@
         >
           <template #default="{ row }">
             <div class="review-log-result-cell">
-              <el-tag
-                :type="getReviewResultTagType(row)"
-                :class="{ 'review-log-tag--withdraw': isReviewWithdrawResult(row) }"
-                size="small"
+              <el-tooltip
+                :content="getReviewRejectStepTooltip(row)"
+                :disabled="!getReviewRejectStepTooltip(row)"
+                effect="dark"
+                placement="top"
               >
-                {{ row.reviewResultName }}
-              </el-tag>
-              <span
-                v-if="isReviewRejectResult(row) && getReviewRejectStepName(row)"
-                class="review-log-reject-step"
-              >（{{ t(`${i18nPrefix}.reviewLogRejectToStep`, { step: getReviewRejectStepName(row) }) }}）</span>
+                <el-tag
+                  :type="getReviewResultTagType(row)"
+                  :class="{ 'review-log-tag--withdraw': isReviewWithdrawResult(row) }"
+                  size="small"
+                >
+                  {{ row.reviewResultName }}
+                </el-tag>
+              </el-tooltip>
             </div>
           </template>
         </el-table-column>
@@ -173,6 +176,13 @@ function getReviewRejectStepName (row) {
   const v = row?.rejectStepName ?? row?.RejectStepName
   if (v == null || v === '') return ''
   return String(v)
+}
+
+function getReviewRejectStepTooltip (row) {
+  if (!isReviewRejectResult(row)) return ''
+  const step = getReviewRejectStepName(row)
+  if (!step) return ''
+  return `${t(`${props.i18nPrefix}.reviewLogRejectStepName`)}：${step}`
 }
 
 function getReviewResultTagType (row) {
@@ -331,13 +341,6 @@ function formatReviewDateTime (val) {
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
-}
-
-.review-log-reject-step {
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--el-text-color-secondary);
-  word-break: break-all;
 }
 
 .review-log-comment-cell {

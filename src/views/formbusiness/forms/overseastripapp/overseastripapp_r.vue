@@ -127,7 +127,7 @@
             </el-form-item>
           </el-col>
           <el-col v-if="isStepFieldVisible('DestinationSite')" :span="8">
-            <el-form-item :label="t('formbusiness.overseastripapp.destinationSite')" prop="destinationSite">
+            <el-form-item :label="t('formbusiness.overseastripapp.destinationSite')" prop="destinationSite" :class="{ 'is-submit-required': isStepFieldEditable('DestinationSite') }">
               <el-select
                 v-model="form.destinationSite"
                 :placeholder="t('formbusiness.overseastripapp.pleaseSelectDestinationSite')"
@@ -153,7 +153,7 @@
 
         <el-row v-if="isStepFieldVisible('TripReason')" :gutter="16">
           <el-col :span="24">
-            <el-form-item :label="t('formbusiness.overseastripapp.tripReason')" prop="tripReason">
+            <el-form-item :label="t('formbusiness.overseastripapp.tripReason')" prop="tripReason" :class="{ 'is-submit-required': isStepFieldEditable('TripReason') }">
               <el-input
                 v-model="form.tripReason"
                 type="textarea"
@@ -167,7 +167,7 @@
 
         <el-row v-if="isAnyStepFieldVisible(['OutboundTravel', 'ReturnTravel'])" :gutter="16">
           <el-col v-if="isStepFieldVisible('OutboundTravel')" :span="8">
-            <el-form-item :label="t('formbusiness.overseastripapp.outboundTravel')" prop="outboundTravel">
+            <el-form-item :label="t('formbusiness.overseastripapp.outboundTravel')" prop="outboundTravel" :class="{ 'is-submit-required': isStepFieldEditable('OutboundTravel') }">
               <el-select
                 v-model="form.outboundTravel"
                 :placeholder="t('formbusiness.overseastripapp.pleaseSelectOutboundTravel')"
@@ -185,7 +185,7 @@
             </el-form-item>
           </el-col>
           <el-col v-if="isStepFieldVisible('ReturnTravel')" :span="8">
-            <el-form-item :label="t('formbusiness.overseastripapp.returnTravel')" prop="returnTravel">
+            <el-form-item :label="t('formbusiness.overseastripapp.returnTravel')" prop="returnTravel" :class="{ 'is-submit-required': isStepFieldEditable('ReturnTravel') }">
               <el-select
                 v-model="form.returnTravel"
                 :placeholder="t('formbusiness.overseastripapp.pleaseSelectReturnTravel')"
@@ -206,7 +206,7 @@
 
         <el-row v-if="isAnyStepFieldVisible(['StartDate', 'EndDate', 'Days'])" :gutter="16">
           <el-col v-if="isStepFieldVisible('StartDate')" :span="8">
-            <el-form-item :label="t('formbusiness.overseastripapp.startDate')" prop="startDate">
+            <el-form-item :label="t('formbusiness.overseastripapp.startDate')" prop="startDate" :class="{ 'is-submit-required': isStepFieldEditable('StartDate') }">
               <el-date-picker
                 v-model="form.startDate"
                 type="date"
@@ -219,7 +219,7 @@
             </el-form-item>
           </el-col>
           <el-col v-if="isStepFieldVisible('EndDate')" :span="8">
-            <el-form-item :label="t('formbusiness.overseastripapp.endDate')" prop="endDate">
+            <el-form-item :label="t('formbusiness.overseastripapp.endDate')" prop="endDate" :class="{ 'is-submit-required': isStepFieldEditable('EndDate') }">
               <el-date-picker
                 v-model="form.endDate"
                 type="date"
@@ -240,7 +240,7 @@
 
         <el-row v-if="isStepFieldVisible('JobDescription')" :gutter="16">
           <el-col :span="24">
-            <el-form-item :label="t('formbusiness.overseastripapp.jobDescription')" prop="jobDescription">
+            <el-form-item :label="t('formbusiness.overseastripapp.jobDescription')" prop="jobDescription" :class="{ 'is-submit-required': isStepFieldEditable('JobDescription') }">
               <el-input
                 v-model="form.jobDescription"
                 type="textarea"
@@ -263,8 +263,8 @@
                   style="display: none;"
                   @change="onNativeFileChange"
                 />
-                <div v-if="isStepFieldVisible('Upload')" class="upload-actions">
-                  <el-button class="upload-trigger" type="primary" plain :loading="uploading" :disabled="uploading || !isStepFieldEditable('Upload')" @click="openFilePicker">
+                <div v-if="isStepFieldVisible('Upload') && isStepFieldEditable('Upload')" class="upload-actions">
+                  <el-button class="upload-trigger" type="primary" plain :loading="uploading" :disabled="uploading" @click="openFilePicker">
                     <el-icon><Upload /></el-icon>
                     {{ t('formbusiness.overseastripapp.uploadFile') }}
                   </el-button>
@@ -488,11 +488,10 @@
           :data="addReviewUserList"
           border
           stripe
-          max-height="360"
-          class="add-review-select-table"
+          max-height="400"
+          class="add-review-select-table dialog-select-table"
           :row-class-name="({ row }) => (getAddReviewDisabledReason(row) ? 'add-review-row-disabled' : '')"
           :header-cell-style="{ background: '#f5f7fa' }"
-          :cell-style="{ padding: '3px 0' }"
           :row-key="(row) => row.userId"
           :empty-text="t('common.noData')"
           @row-click="handleAddReviewRowClick"
@@ -520,20 +519,24 @@
           </el-table-column>
         </el-table>
       </div>
-      <div class="add-review-pagination">
-        <el-pagination
-          v-model:current-page="addReviewPagination.pageIndex"
-          v-model:page-size="addReviewPagination.pageSize"
-          :page-sizes="[10, 20, 50]"
-          :total="addReviewPagination.totalCount"
-          layout="total, sizes, prev, pager, next"
-          @size-change="handleAddReviewSizeChange"
-          @current-change="handleAddReviewPageChange"
-        />
-      </div>
       <template #footer>
-        <el-button @click="addReviewDialogVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" :disabled="!selectedAddReviewUser" @click="confirmAddReviewUser">{{ t('common.confirm') }}</el-button>
+        <div class="dialog-footer-row">
+          <div class="dialog-footer-pagination">
+            <el-pagination
+              v-model:current-page="addReviewPagination.pageIndex"
+              v-model:page-size="addReviewPagination.pageSize"
+              :page-sizes="[10, 20, 50]"
+              :total="addReviewPagination.totalCount"
+              layout="total, sizes, prev, pager, next"
+              @size-change="handleAddReviewSizeChange"
+              @current-change="handleAddReviewPageChange"
+            />
+          </div>
+          <div class="dialog-footer-actions">
+            <el-button @click="addReviewDialogVisible = false">{{ t('common.cancel') }}</el-button>
+            <el-button type="primary" :disabled="!selectedAddReviewUser" @click="confirmAddReviewUser">{{ t('common.confirm') }}</el-button>
+          </div>
+        </div>
       </template>
     </el-dialog>
 
@@ -676,9 +679,13 @@ function validateDestinationSite (rule, value, callback) {
   callback()
 }
 
-// 出发厂区变更时，联动重新校验目的厂区是否与之重复
+// 出发厂区变更时联动校验/清除目的厂区提示
 watch(() => form.departureSite, () => {
-  formRef.value?.validateField('destinationSite', () => {})
+  if (isSubmitScenario.value) {
+    formRef.value?.validateField('destinationSite')?.catch(() => {})
+  } else {
+    formRef.value?.clearValidate('destinationSite')
+  }
 })
 
 /** 结束日期不能早于开始日期 */
@@ -696,36 +703,45 @@ function validateTripDateRange (rule, value, callback) {
   callback()
 }
 
-// 仅对当前步骤可编辑的栏位做必填校验：只读栏位用户改不了，必填会让保存/送审无法进行
-const rules = computed(() => {
-  const requiredWhenEditable = (fieldKey, messageKey, trigger) =>
+// 草稿不校验
+const draftRules = {}
+// 送审校验当前步骤可编辑的必填项
+const submitRules = computed(() => {
+  const requiredWhenEditable = (fieldKey, messageKey) =>
     isStepFieldEditable(fieldKey)
-      ? [{ required: true, message: t(messageKey), trigger }]
+      ? [{ required: true, message: t(messageKey), trigger: 'change' }]
       : []
 
   return {
     destinationSite: [
-      ...requiredWhenEditable('DestinationSite', 'formbusiness.overseastripapp.pleaseSelectDestinationSite', 'change'),
+      ...requiredWhenEditable('DestinationSite', 'formbusiness.overseastripapp.pleaseSelectDestinationSite'),
       ...(isStepFieldEditable('DestinationSite') ? [{ validator: validateDestinationSite, trigger: 'change' }] : [])
     ],
-    tripReason: requiredWhenEditable('TripReason', 'formbusiness.overseastripapp.pleaseInputTripReason', 'blur'),
+    tripReason: requiredWhenEditable('TripReason', 'formbusiness.overseastripapp.pleaseInputTripReason'),
     startDate: [
-      ...requiredWhenEditable('StartDate', 'formbusiness.overseastripapp.pleaseSelectStartDate', 'change'),
+      ...requiredWhenEditable('StartDate', 'formbusiness.overseastripapp.pleaseSelectStartDate'),
       ...(isStepFieldEditable('StartDate') ? [{ validator: validateTripDateRange, trigger: 'change' }] : [])
     ],
     endDate: [
-      ...requiredWhenEditable('EndDate', 'formbusiness.overseastripapp.pleaseSelectEndDate', 'change'),
+      ...requiredWhenEditable('EndDate', 'formbusiness.overseastripapp.pleaseSelectEndDate'),
       ...(isStepFieldEditable('EndDate') ? [{ validator: validateTripDateRange, trigger: 'change' }] : [])
     ],
-    outboundTravel: requiredWhenEditable('OutboundTravel', 'formbusiness.overseastripapp.pleaseSelectOutboundTravel', 'change'),
-    returnTravel: requiredWhenEditable('ReturnTravel', 'formbusiness.overseastripapp.pleaseSelectReturnTravel', 'change'),
-    jobDescription: requiredWhenEditable('JobDescription', 'formbusiness.overseastripapp.pleaseInputJobDescription', 'blur')
+    outboundTravel: requiredWhenEditable('OutboundTravel', 'formbusiness.overseastripapp.pleaseSelectOutboundTravel'),
+    returnTravel: requiredWhenEditable('ReturnTravel', 'formbusiness.overseastripapp.pleaseSelectReturnTravel'),
+    jobDescription: requiredWhenEditable('JobDescription', 'formbusiness.overseastripapp.pleaseInputJobDescription')
   }
 })
+// 草稿不校验，送审时切换规则
+const isSubmitScenario = ref(false)
+const rules = computed(() => (isSubmitScenario.value ? submitRules.value : draftRules))
 
-/** 开始/结束日期互相联动重新校验，避免只改一个时另一个的报错没刷新 */
+/** 起止日期联动校验并重算天数 */
 watch([() => form.startDate, () => form.endDate], ([start, end]) => {
-  formRef.value?.validateField(['startDate', 'endDate'], () => {})
+  if (isSubmitScenario.value) {
+    formRef.value?.validateField(['startDate', 'endDate'])?.catch(() => {})
+  } else {
+    formRef.value?.clearValidate(['startDate', 'endDate'])
+  }
 
   if (!start || !end) {
     form.days = ''
@@ -1353,11 +1369,6 @@ function showResult (status, titleKey, subTitleKey) {
   resultState.subTitleKey = subTitleKey
 }
 
-function getFirstValidateErrorMessage (invalidFields) {
-  const firstField = Object.values(invalidFields || {})[0]
-  return firstField?.[0]?.message || t('formbusiness.overseastripapp.validateFailed')
-}
-
 function showFormActionNotice (message, type = 'success') {
   const text = typeof message === 'string' ? message.trim() : ''
   ElNotification({
@@ -1613,10 +1624,7 @@ async function saveOverseasTripAppRequest () {
 }
 
 async function onSubmit () {
-  const valid = await new Promise((resolve) => {
-    formRef.value?.validate((ok) => resolve(!!ok))
-  })
-  if (!valid) return
+  // 暂存不校验，送审时校验
   saving.value = true
   try {
     const res = await saveOverseasTripAppRequest()
@@ -1626,6 +1634,8 @@ async function onSubmit () {
       // 请求未真正到达后端，request.js 已提示过一次
     } else if (res && isSuccessCode(res.code)) {
       if (!form.formId && res.data) form.formId = String(res.data)
+      isSubmitScenario.value = false
+      formRef.value?.clearValidate()
       showFormActionNotice(res.message || t('messages.saveSuccess'), 'success')
     } else if (isValidationWarningCode(res?.code)) {
       showFormActionNotice(res?.message, 'warning')
@@ -1664,13 +1674,12 @@ async function saveOverseasTripAppBeforeSubmit () {
 
 /** 送审：校验 → 暂存 → 送审 */
 async function onSubmitForApproval () {
+  isSubmitScenario.value = true
+  await nextTick()
   const invalidFields = await new Promise((resolve) => {
     formRef.value?.validate((valid, fields) => resolve(valid ? null : fields))
   })
-  if (invalidFields) {
-    showFormActionNotice(getFirstValidateErrorMessage(invalidFields), 'warning')
-    return
-  }
+  if (invalidFields) return
   try {
     await ElMessageBox.confirm(
       t('formbusiness.overseastripapp.submitConfirmMessage'),
@@ -1853,6 +1862,7 @@ async function resolveTokenFormId (tokenValue) {
 async function onApproveAgain () {
   const formId = String(form.formId || '')
   if (!formId) return
+  isSubmitScenario.value = false
   resultState.visible = false
   resultState.automatic = false
   approvalComment.value = ''
@@ -1897,6 +1907,7 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+@import '@/assets/styles/formbusiness-form.css';
 .leave-form-page {
   position: relative;
   padding: 16px;
@@ -2257,6 +2268,7 @@ onMounted(async () => {
 .add-review-table-wrap {
   position: relative;
   min-height: 360px;
+  margin-bottom: 16px;
 }
 
 .add-review-select-table :deep(.add-review-row-disabled) {
@@ -2270,12 +2282,6 @@ onMounted(async () => {
 
 .add-review-select-table {
   width: 100%;
-}
-
-.add-review-pagination {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 12px;
 }
 
 .destination-site-info-col {

@@ -20,7 +20,7 @@
             <el-input
               v-model="unlockForm.userNo"
               :placeholder="$t('unlock.userNoPlaceholder')"
-              :disabled="userNoDisabled || redirectCountdown > 0"
+              :disabled="userNoDisabled"
               autocomplete="off"
               autocapitalize="off"
               autocorrect="off"
@@ -35,7 +35,6 @@
               v-model="unlockForm.password"
               type="password"
               :placeholder="$t('unlock.newPasswordPlaceholder')"
-              :disabled="passwordDisabled || redirectCountdown > 0"
               show-password
               autocomplete="off"
               autocapitalize="off"
@@ -51,7 +50,6 @@
               v-model="unlockForm.confirmPassword"
               type="password"
               :placeholder="$t('unlock.confirmPasswordPlaceholder')"
-              :disabled="passwordDisabled || redirectCountdown > 0"
               show-password
               autocomplete="off"
               autocapitalize="off"
@@ -67,7 +65,6 @@
               <el-input
                 v-model="unlockForm.verificationCode"
                 :placeholder="$t('unlock.verificationCodePlaceholder')"
-                :disabled="redirectCountdown > 0"
                 autocomplete="off"
                 autocapitalize="off"
                 autocorrect="off"
@@ -78,7 +75,7 @@
               />
               <el-button
                 :loading="sendCodeLoading"
-                :disabled="countdown > 0 || redirectCountdown > 0"
+                :disabled="countdown > 0"
                 class="auth-send-code-button"
                 @click="handleSendCode"
               >
@@ -103,11 +100,10 @@
             <el-button
               type="primary"
               :loading="unlockLoading"
-              :disabled="redirectCountdown > 0"
               class="auth-button"
               @click="handleUnlock"
             >
-              {{ redirectCountdown > 0 ? `${redirectCountdown}${$t('unlock.redirectCountdownText')}` : $t('unlock.unlockButton') }}
+              {{ $t('unlock.unlockButton') }}
             </el-button>
           </el-form-item>
 
@@ -115,7 +111,6 @@
             <button
               type="button"
               class="auth-link-button"
-              :disabled="redirectCountdown > 0"
               @click="handleLogin"
             >
               {{ $t('login.backToLogin') }}
@@ -146,11 +141,8 @@ const unlockFormRef = ref(null)
 const unlockLoading = ref(false)
 const sendCodeLoading = ref(false)
 const countdown = ref(0)
-const redirectCountdown = ref(0)
 const userNoDisabled = ref(false)
-const passwordDisabled = ref(false)
 let countdownTimer = null
-let redirectTimer = null
 
 const unlockForm = reactive({
   userNo: '',
@@ -169,9 +161,6 @@ onMounted(() => {
 onUnmounted(() => {
   if (countdownTimer) {
     clearInterval(countdownTimer)
-  }
-  if (redirectTimer) {
-    clearInterval(redirectTimer)
   }
 })
 
@@ -328,19 +317,6 @@ const startCountdown = () => {
   }, 1000)
 }
 
-// 开始跳转倒计时
-const startRedirectCountdown = () => {
-  redirectCountdown.value = 1
-  redirectTimer = setInterval(() => {
-    redirectCountdown.value--
-    if (redirectCountdown.value <= 0) {
-      clearInterval(redirectTimer)
-      redirectTimer = null
-      router.push('/login')
-    }
-  }, 1000)
-}
-
 // 解锁
 const handleUnlock = () => {
   unlockFormRef.value.validate(valid => {
@@ -368,9 +344,7 @@ const handleUnlock = () => {
               plain: true,
               showClose: true,
             })
-            userNoDisabled.value = true
-            passwordDisabled.value = true
-            startRedirectCountdown()
+            router.push('/login')
           } else {
             ElMessage({
               message: res.message,

@@ -111,7 +111,7 @@
         <template v-if="isAnyStepFieldVisible(['SelectLeaveRequest', 'LeaveRequestTable', 'TimePeriod', 'Hour'])">
           <el-row v-if="isAnyStepFieldVisible(['SelectLeaveRequest', 'LeaveRequestTable'])" :gutter="16" class="leave-request-ref-row">
             <el-col v-if="isAnyStepFieldVisible(['SelectLeaveRequest', 'LeaveRequestTable'])" :span="24">
-              <el-form-item :label="t('formbusiness.leavecancell.leaveRequestFormNo')">
+              <el-form-item :label="t('formbusiness.leavecancell.leaveRequestFormNo')" prop="leaveRequestId">
                 <div v-if="isStepFieldVisible('SelectLeaveRequest')" class="leave-request-table-toolbar">
                   <el-button
                     plain
@@ -157,7 +157,7 @@
                 v-if="isStepFieldVisible('TimePeriod')"
                 :label="t('formbusiness.leavecancell.cancelTimeRange')"
                 prop="cancelTimeRange"
-                class="cancel-time-range-item"
+                class="cancel-time-range-item is-submit-required"
               >
                 <div class="leave-time-range-fields">
                   <el-date-picker
@@ -332,7 +332,7 @@
           border
           stripe
           height="460"
-          class="leave-request-select-table"
+          class="leave-request-select-table dialog-select-table"
           :header-cell-style="{ background: '#f5f7fa' }"
           :row-key="(row) => row.leaveRequestId"
           :empty-text="t('common.noData')"
@@ -359,20 +359,24 @@
           <el-table-column prop="applicantDate" :label="t('formbusiness.leavecancell.applicantDateColumn')" width="150" align="center" />
         </el-table>
       </div>
-      <div class="leave-request-pagination">
-        <el-pagination
-          v-model:current-page="leaveRequestPagination.pageIndex"
-          v-model:page-size="leaveRequestPagination.pageSize"
-          :page-sizes="[10, 20, 50]"
-          :total="leaveRequestPagination.totalCount"
-          layout="total, sizes, prev, pager, next"
-          @size-change="handleLeaveRequestSizeChange"
-          @current-change="handleLeaveRequestPageChange"
-        />
-      </div>
       <template #footer>
-        <el-button @click="leaveRequestDialogVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" :loading="leaveRequestConfirmLoading" :disabled="!selectedLeaveRequestRow" @click="confirmLeaveRequestSelect">{{ t('common.confirm') }}</el-button>
+        <div class="dialog-footer-row">
+          <div class="dialog-footer-pagination">
+            <el-pagination
+              v-model:current-page="leaveRequestPagination.pageIndex"
+              v-model:page-size="leaveRequestPagination.pageSize"
+              :page-sizes="[10, 20, 50]"
+              :total="leaveRequestPagination.totalCount"
+              layout="total, sizes, prev, pager, next"
+              @size-change="handleLeaveRequestSizeChange"
+              @current-change="handleLeaveRequestPageChange"
+            />
+          </div>
+          <div class="dialog-footer-actions">
+            <el-button @click="leaveRequestDialogVisible = false">{{ t('common.cancel') }}</el-button>
+            <el-button type="primary" :loading="leaveRequestConfirmLoading" :disabled="!selectedLeaveRequestRow" @click="confirmLeaveRequestSelect">{{ t('common.confirm') }}</el-button>
+          </div>
+        </div>
       </template>
     </el-dialog>
 
@@ -495,13 +499,31 @@ const form = reactive({
   cancelHours: undefined
 })
 
-// leaveRequestId 不接入 el-form 校验体系（避免常驻红字），改为暂存/送审时手动判断；cancelTimeRange 的业务性校验统一交给后端 ValidateLeaveCancell
-const rules = {
+// 起止时间都填才视为完整
+function validateCancelTimeRange (rule, value, callback) {
+  const [start, end] = Array.isArray(value) ? value : []
+  if (!start || !end) {
+    callback(new Error(t('formbusiness.validation.required')))
+    return
+  }
+  callback()
+}
+
+// 草稿不校验
+const draftRules = {}
+// 送审校验请假单号与销假时间，业务校验交给后端
+const submitRules = {
+  leaveRequestId: [
+    { required: true, message: t('formbusiness.leavecancell.pleaseSelectLeaveRequest'), trigger: 'change' }
+  ],
   cancelTimeRange: [
     // type: 'array' 必须显式声明，否则 async-validator 不会把空数组 [] 判为空值
-    { required: true, type: 'array', message: t('formbusiness.validation.required'), trigger: 'blur' }
+    { required: true, type: 'array', validator: validateCancelTimeRange, trigger: 'change' }
   ]
 }
+// 草稿不校验，送审时切换规则
+const isSubmitScenario = ref(false)
+const rules = computed(() => (isSubmitScenario.value ? submitRules : draftRules))
 
 const leaveRequestRemoveLoading = ref(false)
 
@@ -803,7 +825,7 @@ function getMaxCancelEndDateTime () {
 }
 
 function isCancelDateDisabled (date) {
-  // 是否选择请假单不再影响日期可选性，仅在有原请假单时按其时间范围限制；未选择时不限制，交由暂存/送审时的校验提示
+  // 仅按已选请假单限制日期范围
   if (!selectedLeaveRequest.value) return false
   const min = getMinCancelStartDateTime()
   const max = getMaxCancelEndDateTime()
@@ -893,13 +915,14 @@ function calculateCancelDuration () {
 }
 
 function handleCancelTimeRangeChange () {
-  // 只重新计算时数，校验交给控件失焦（blur）时触发，与其余表单控件保持一致
+  // 仅重算时数
   calculateCancelDuration()
 }
 
 function applySelectedLeaveRequest (row) {
   selectedLeaveRequest.value = { ...row }
   form.leaveRequestId = String(row.leaveRequestId || '')
+  formRef.value?.clearValidate('leaveRequestId')
   const minStart = getMinCancelStartDateTime()
   const maxEnd = getMaxCancelEndDateTime()
   form.cancelTimeRange = (minStart && maxEnd && minStart < maxEnd)
@@ -914,7 +937,7 @@ async function removeSelectedLeaveRequest () {
   form.leaveRequestId = ''
   form.cancelTimeRange = []
   form.cancelHours = undefined
-  nextTick(() => formRef.value?.clearValidate('cancelTimeRange'))
+  nextTick(() => formRef.value?.clearValidate(['leaveRequestId', 'cancelTimeRange']))
 
   leaveRequestRemoveLoading.value = true
   try {
@@ -1146,11 +1169,6 @@ function isSuccessCode (code) {
   return String(code) === '200'
 }
 
-function getFirstValidateErrorMessage (invalidFields) {
-  const firstField = Object.values(invalidFields || {})[0]
-  return firstField?.[0]?.message || t('formbusiness.leavecancell.validateFailed')
-}
-
 function showFormActionNotice (message, type = 'success') {
   const text = typeof message === 'string' ? message.trim() : ''
   ElNotification({
@@ -1336,22 +1354,9 @@ async function saveLeaveCancellBeforeSubmit () {
 }
 
 async function onSubmit () {
-  if (!form.leaveRequestId) {
-    showFormActionNotice(t('formbusiness.leavecancell.pleaseSelectLeaveRequest'), 'warning')
-    return
-  }
-  const invalidFields = await new Promise((resolve) => {
-    formRef.value?.validate((valid, fields) => resolve(valid ? null : fields))
-  })
-  if (invalidFields) {
-    showFormActionNotice(getFirstValidateErrorMessage(invalidFields), 'warning')
-    return
-  }
-  // 暂存时除必填外的业务性校验统一交给 ValidateLeaveCancell 接口返回的提示信息
+  // 暂存不校验，送审时校验
   saving.value = true
   try {
-    const validated = await validateLeaveCancellBeforeAction()
-    if (!validated) return
     const res = await saveLeaveCancellRequest()
     if (isForbiddenCode(res?.code)) {
       showFormActionNotice(t('formbusiness.leavecancell.forbiddenResultSubTitle'), 'warning')
@@ -1359,6 +1364,8 @@ async function onSubmit () {
       // 请求未真正到达后端，request.js 已提示过一次
     } else if (res && isSuccessCode(res.code)) {
       if (!form.formId && res.data) form.formId = String(res.data)
+      isSubmitScenario.value = false
+      formRef.value?.clearValidate()
       showFormActionNotice(res.message || t('messages.saveSuccess'), 'success')
     } else if (isValidationWarningCode(res?.code)) {
       showFormActionNotice(res?.message, 'warning')
@@ -1376,17 +1383,12 @@ async function onSubmit () {
 
 /** 送审：校验 → 暂存 → 送审 */
 async function onSubmitForApproval () {
-  if (!form.leaveRequestId) {
-    showFormActionNotice(t('formbusiness.leavecancell.pleaseSelectLeaveRequest'), 'warning')
-    return
-  }
+  isSubmitScenario.value = true
+  await nextTick()
   const invalidFields = await new Promise((resolve) => {
     formRef.value?.validate((valid, fields) => resolve(valid ? null : fields))
   })
-  if (invalidFields) {
-    showFormActionNotice(getFirstValidateErrorMessage(invalidFields), 'warning')
-    return
-  }
+  if (invalidFields) return
   try {
     await ElMessageBox.confirm(
       t('formbusiness.leavecancell.submitConfirmMessage'),
@@ -1411,6 +1413,7 @@ async function onSubmitForApproval () {
 async function onApproveAgain () {
   const formId = String(form.formId || '')
   if (!formId) return
+  isSubmitScenario.value = false
   resultState.visible = false
   resultState.automatic = false
   approvalComment.value = ''
@@ -1440,6 +1443,7 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+@import '@/assets/styles/formbusiness-form.css';
 .leave-form-page {
   position: relative;
   padding: 16px;
@@ -1813,26 +1817,11 @@ onMounted(async () => {
 
 .leave-request-table-wrap {
   margin-top: 4px;
+  margin-bottom: 16px;
 }
 
 .leave-request-select-table {
   width: 100%;
-}
-
-.leave-request-select-table :deep(.el-table__header .cell),
-.leave-request-select-table :deep(.el-table__body .cell) {
-  line-height: 20px;
-}
-
-.leave-request-select-table :deep(.el-table__header th.el-table__cell),
-.leave-request-select-table :deep(.el-table__body td.el-table__cell) {
-  padding: 4px 0;
-}
-
-.leave-request-pagination {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 12px;
 }
 
 .form-actions-form-item {

@@ -109,7 +109,7 @@
         <!-- 需求人信息（表头级，整单一份） -->
         <el-row v-if="isStepFieldVisible('RequesterUserDept')" :gutter="16" class="basic-info-row requester-row">
           <el-col :span="16">
-            <el-form-item :label="t('formbusiness.systemaccountrequest.requesterUserDept')" prop="requesterUserDept">
+            <el-form-item :label="t('formbusiness.systemaccountrequest.requesterUserDept')" prop="requesterUserDept" :class="{ 'is-submit-required': isStepFieldEditable('RequesterUserDept') }">
               <el-tree-select
                 v-model="form.requesterUserDept"
                 :data="departmentOptions"
@@ -129,7 +129,7 @@
 
         <el-row v-if="isAnyStepFieldVisible(['RequesterUserNo', 'RequesterUserNameCn', 'RequesterUserNameEn'])" :gutter="16" class="basic-info-row requester-row">
           <el-col v-if="isStepFieldVisible('RequesterUserNo')" :span="8">
-            <el-form-item :label="t('formbusiness.systemaccountrequest.requesterUserNo')" prop="requesterUserNo">
+            <el-form-item :label="t('formbusiness.systemaccountrequest.requesterUserNo')" prop="requesterUserNo" :class="{ 'is-submit-required': isStepFieldEditable('RequesterUserNo') }">
               <el-input
                 v-model="form.requesterUserNo"
                 maxlength="20"
@@ -164,7 +164,7 @@
 
         <el-row v-if="isAnyStepFieldVisible(['Nationality', 'RequesterGender', 'RequesterEmail'])" :gutter="16" class="basic-info-row requester-row">
           <el-col v-if="isStepFieldVisible('Nationality')" :span="8">
-            <el-form-item :label="t('formbusiness.systemaccountrequest.nationality')" prop="nationalityId">
+            <el-form-item :label="t('formbusiness.systemaccountrequest.nationality')" prop="nationalityId" :class="{ 'is-submit-required': isStepFieldEditable('Nationality') }">
               <el-select
                 v-model="form.nationalityId"
                 filterable
@@ -178,7 +178,7 @@
             </el-form-item>
           </el-col>
           <el-col v-if="isStepFieldVisible('RequesterGender')" :span="8">
-            <el-form-item :label="t('formbusiness.systemaccountrequest.requesterGender')" prop="requesterGender">
+            <el-form-item :label="t('formbusiness.systemaccountrequest.requesterGender')" prop="requesterGender" :class="{ 'is-submit-required': isStepFieldEditable('RequesterGender') }">
               <el-select
                 v-model="form.requesterGender"
                 clearable
@@ -191,7 +191,7 @@
             </el-form-item>
           </el-col>
           <el-col v-if="isStepFieldVisible('RequesterEmail')" :span="8">
-            <el-form-item :label="t('formbusiness.systemaccountrequest.requesterEmail')" prop="requesterEmail">
+            <el-form-item :label="t('formbusiness.systemaccountrequest.requesterEmail')" prop="requesterEmail" :class="{ 'is-submit-required': isStepFieldEditable('RequesterEmail') }">
               <el-input
                 v-model="form.requesterEmail"
                 maxlength="100"
@@ -204,7 +204,7 @@
 
         <el-row v-if="isStepFieldVisible('Reason')" :gutter="16" class="reason-row requester-row">
           <el-col :span="24">
-            <el-form-item :label="t('formbusiness.systemaccountrequest.reason')" prop="reason">
+            <el-form-item :label="t('formbusiness.systemaccountrequest.reason')" prop="reason" :class="{ 'is-submit-required': isStepFieldEditable('Reason') }">
               <el-input
                 v-model="form.reason"
                 type="textarea"
@@ -330,8 +330,8 @@
                   style="display: none;"
                   @change="onNativeFileChange"
                 />
-                <div v-if="isStepFieldVisible('Upload')" class="upload-actions">
-                  <el-button class="upload-trigger" type="primary" plain :loading="uploading" :disabled="uploading || !isStepFieldEditable('Upload')" @click="openFilePicker">
+                <div v-if="isStepFieldVisible('Upload') && isStepFieldEditable('Upload')" class="upload-actions">
+                  <el-button class="upload-trigger" type="primary" plain :loading="uploading" :disabled="uploading" @click="openFilePicker">
                     <el-icon><Upload /></el-icon>
                     {{ t('formbusiness.systemaccountrequest.uploadFile') }}
                   </el-button>
@@ -555,11 +555,10 @@
           :data="addReviewUserList"
           border
           stripe
-          max-height="360"
-          class="add-review-select-table"
+          max-height="400"
+          class="add-review-select-table dialog-select-table"
           :row-class-name="({ row }) => (getAddReviewDisabledReason(row) ? 'add-review-row-disabled' : '')"
           :header-cell-style="{ background: '#f5f7fa' }"
-          :cell-style="{ padding: '3px 0' }"
           :row-key="(row) => row.userId"
           :empty-text="t('common.noData')"
           @row-click="handleAddReviewRowClick"
@@ -587,20 +586,24 @@
           </el-table-column>
         </el-table>
       </div>
-      <div class="add-review-pagination">
-        <el-pagination
-          v-model:current-page="addReviewPagination.pageIndex"
-          v-model:page-size="addReviewPagination.pageSize"
-          :page-sizes="[10, 20, 50]"
-          :total="addReviewPagination.totalCount"
-          layout="total, sizes, prev, pager, next"
-          @size-change="handleAddReviewSizeChange"
-          @current-change="handleAddReviewPageChange"
-        />
-      </div>
       <template #footer>
-        <el-button @click="addReviewDialogVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" :disabled="!selectedAddReviewUser" @click="confirmAddReviewUser">{{ t('common.confirm') }}</el-button>
+        <div class="dialog-footer-row">
+          <div class="dialog-footer-pagination">
+            <el-pagination
+              v-model:current-page="addReviewPagination.pageIndex"
+              v-model:page-size="addReviewPagination.pageSize"
+              :page-sizes="[10, 20, 50]"
+              :total="addReviewPagination.totalCount"
+              layout="total, sizes, prev, pager, next"
+              @size-change="handleAddReviewSizeChange"
+              @current-change="handleAddReviewPageChange"
+            />
+          </div>
+          <div class="dialog-footer-actions">
+            <el-button @click="addReviewDialogVisible = false">{{ t('common.cancel') }}</el-button>
+            <el-button type="primary" :disabled="!selectedAddReviewUser" @click="confirmAddReviewUser">{{ t('common.confirm') }}</el-button>
+          </div>
+        </div>
       </template>
     </el-dialog>
 
@@ -736,11 +739,13 @@ const form = reactive({
   systems: []
 })
 
-// 仅对当前步骤可编辑的栏位做必填校验：只读栏位用户改不了，必填会让保存/送审无法进行
-const rules = computed(() => {
-  const requiredWhenEditable = (fieldKey, messageKey, trigger) =>
+// 草稿不校验
+const draftRules = {}
+// 送审校验当前步骤可编辑的必填项
+const submitRules = computed(() => {
+  const requiredWhenEditable = (fieldKey, messageKey) =>
     isStepFieldEditable(fieldKey)
-      ? [{ required: true, message: t(messageKey), trigger }]
+      ? [{ required: true, message: t(messageKey), trigger: 'change' }]
       : []
 
   const namesRule = (fieldKey) =>
@@ -753,27 +758,30 @@ const rules = computed(() => {
               callback(new Error(t('formbusiness.systemaccountrequest.requesterUserNameRequired')))
             }
           },
-          trigger: 'blur'
+          trigger: 'change'
         }]
       : []
 
   return {
-    requesterUserDept: requiredWhenEditable('RequesterUserDept', 'formbusiness.systemaccountrequest.pleaseSelectRequesterUserDept', 'change'),
-    requesterUserNo: requiredWhenEditable('RequesterUserNo', 'formbusiness.systemaccountrequest.pleaseInputRequesterUserNo', 'blur'),
+    requesterUserDept: requiredWhenEditable('RequesterUserDept', 'formbusiness.systemaccountrequest.pleaseSelectRequesterUserDept'),
+    requesterUserNo: requiredWhenEditable('RequesterUserNo', 'formbusiness.systemaccountrequest.pleaseInputRequesterUserNo'),
     // 中/英文姓名至少填一个（外籍人员可能没有中文名）
     requesterUserNameCn: namesRule('RequesterUserNameCn'),
     requesterUserNameEn: namesRule('RequesterUserNameEn'),
-    nationalityId: requiredWhenEditable('Nationality', 'formbusiness.systemaccountrequest.pleaseSelectNationality', 'change'),
-    requesterGender: requiredWhenEditable('RequesterGender', 'formbusiness.systemaccountrequest.pleaseSelectRequesterGender', 'change'),
+    nationalityId: requiredWhenEditable('Nationality', 'formbusiness.systemaccountrequest.pleaseSelectNationality'),
+    requesterGender: requiredWhenEditable('RequesterGender', 'formbusiness.systemaccountrequest.pleaseSelectRequesterGender'),
     requesterEmail: isStepFieldEditable('RequesterEmail')
       ? [
-          { required: true, message: t('formbusiness.systemaccountrequest.pleaseInputRequesterEmail'), trigger: 'blur' },
-          { type: 'email', message: t('formbusiness.systemaccountrequest.requesterEmailInvalid'), trigger: 'blur' }
+          { required: true, message: t('formbusiness.systemaccountrequest.pleaseInputRequesterEmail'), trigger: 'change' },
+          { type: 'email', message: t('formbusiness.systemaccountrequest.requesterEmailInvalid'), trigger: 'change' }
         ]
       : [],
-    reason: requiredWhenEditable('Reason', 'formbusiness.systemaccountrequest.pleaseInputReason', 'blur')
+    reason: requiredWhenEditable('Reason', 'formbusiness.systemaccountrequest.pleaseInputReason')
   }
 })
+// 草稿不校验，送审时切换规则
+const isSubmitScenario = ref(false)
+const rules = computed(() => (isSubmitScenario.value ? submitRules.value : draftRules))
 
 /* ---------------- 响应判断 ---------------- */
 
@@ -810,10 +818,20 @@ const genderOptions = computed(() => [
   { value: 2, label: t('formbusiness.systemaccountrequest.genderFemale') }
 ])
 
-/** 中/英文姓名互相依赖，一个失焦后两个输入框的校验状态都要刷新 */
+/** 中英文姓名联动校验 */
 function revalidateRequesterNames () {
-  formRef.value?.validateField(['requesterUserNameCn', 'requesterUserNameEn']).catch(() => {})
+  if (isSubmitScenario.value) {
+    formRef.value?.validateField(['requesterUserNameCn', 'requesterUserNameEn'])?.catch(() => {})
+  } else {
+    formRef.value?.clearValidate(['requesterUserNameCn', 'requesterUserNameEn'])
+  }
 }
+
+watch([() => form.requesterUserNameCn, () => form.requesterUserNameEn], () => {
+  if (isSubmitScenario.value) {
+    formRef.value?.validateField(['requesterUserNameCn', 'requesterUserNameEn'])?.catch(() => {})
+  }
+})
 
 const nationalityOptions = ref([])
 
@@ -1861,7 +1879,7 @@ async function saveSystemAccountRequestRequest () {
   })
 }
 
-/** 表头校验 + 明细校验，未通过时已给出提示 */
+/** 校验表头与明细 */
 async function validateAll () {
   const valid = await new Promise((resolve) => {
     formRef.value?.validate((ok) => resolve(!!ok))
@@ -1878,7 +1896,7 @@ async function validateAll () {
 }
 
 async function onSubmit () {
-  if (!(await validateAll())) return
+  // 暂存不校验，送审时校验
   saving.value = true
   try {
     const res = await saveSystemAccountRequestRequest()
@@ -1887,6 +1905,11 @@ async function onSubmit () {
     } else if (isHandled(res)) {
       // 请求未真正到达后端，request.js 已提示过一次
     } else if (isOk(res)) {
+      isSubmitScenario.value = false
+      formRef.value?.clearValidate()
+      form.systems.forEach((row) => {
+        row._errors = { system: '', sites: '', permissions: '', rating: '' }
+      })
       showFormActionNotice(res.message || t('messages.saveSuccess'), 'success')
     } else if (isValidationWarningCode(getResCode(res))) {
       showFormActionNotice(res?.message, 'warning')
@@ -1924,6 +1947,8 @@ async function saveSystemAccountRequestBeforeSubmit () {
 
 /** 送审：校验 → 暂存 → 送审 */
 async function onSubmitForApproval () {
+  isSubmitScenario.value = true
+  await nextTick()
   if (!(await validateAll())) return
   try {
     await ElMessageBox.confirm(
@@ -2111,6 +2136,7 @@ async function resolveTokenFormId (tokenValue) {
 async function onApproveAgain () {
   const formId = String(form.formId || '')
   if (!formId) return
+  isSubmitScenario.value = false
   resultState.visible = false
   resultState.automatic = false
   approvalComment.value = ''
@@ -2157,6 +2183,7 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+@import '@/assets/styles/formbusiness-form.css';
 .leave-form-page {
   position: relative;
   padding: 16px;
@@ -2684,6 +2711,7 @@ onMounted(async () => {
 .add-review-table-wrap {
   position: relative;
   min-height: 360px;
+  margin-bottom: 16px;
 }
 
 .add-review-select-table :deep(.add-review-row-disabled) {
@@ -2699,9 +2727,4 @@ onMounted(async () => {
   width: 100%;
 }
 
-.add-review-pagination {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 12px;
-}
 </style>

@@ -63,8 +63,8 @@
           </el-table-column>
           <el-table-column :label="$t('formbusiness.workflowrulestep.automatic')" min-width="150" align="center">
             <template #default="{ row }">
-              <el-tag :type="isAutomatic(row.automatic ?? row.Automatic) ? 'success' : 'info'" size="small">
-                {{ isAutomatic(row.automatic ?? row.Automatic) ? $t('common.yes') : $t('common.no') }}
+              <el-tag :type="isAutomatic(row.historyAutomatic ?? row.HistoryAutomatic) ? 'success' : 'info'" size="small">
+                {{ isAutomatic(row.historyAutomatic ?? row.HistoryAutomatic) ? $t('common.yes') : $t('common.no') }}
               </el-tag>
             </template>
           </el-table-column>
@@ -216,7 +216,7 @@
           </div>
           <div class="form-row">
             <el-form-item :label="$t('formbusiness.workflowrulestep.automatic')">
-              <el-switch v-model="dialogForm.automatic" />
+              <el-switch v-model="dialogForm.historyAutomatic" />
             </el-form-item>
           </div>
         </el-form>
@@ -410,7 +410,7 @@ const dialogForm = reactive({
   ruleId: '',
   currentStepId: '',
   nextStepId: '',
-  automatic: false,
+  historyAutomatic: true,
   processGuidance: '',
   conclusionGuidance: '',
   sortOrder: 1
@@ -440,7 +440,7 @@ const resetDialogForm = () => {
   dialogForm.ruleId      = ''
   dialogForm.currentStepId = ''
   dialogForm.nextStepId  = ''
-  dialogForm.automatic   = false
+  dialogForm.historyAutomatic   = true
   dialogForm.processGuidance    = ''
   dialogForm.conclusionGuidance = ''
   dialogForm.sortOrder   = 1
@@ -538,7 +538,7 @@ const handleAdd = async () => {
     }
     dialogForm.currentStepId = ''
     dialogForm.nextStepId    = ''
-    dialogForm.automatic     = false
+    dialogForm.historyAutomatic     = true
     dialogForm.processGuidance    = ''
     dialogForm.conclusionGuidance = ''
     dialogForm.sortOrder     = 1
@@ -575,7 +575,7 @@ const handleEdit = async (row) => {
       dialogForm.ruleId        = d.ruleId        || row.ruleId        || ''
       dialogForm.currentStepId = d.currentStepId || row.currentStepId || ''
       dialogForm.nextStepId    = normalizeNextStepIdForForm(d.nextStepId ?? row.nextStepId)
-      dialogForm.automatic     = isAutomatic(d.automatic ?? d.Automatic ?? row.automatic ?? row.Automatic)
+      dialogForm.historyAutomatic     = isAutomatic(d.historyAutomatic ?? d.HistoryAutomatic ?? row.historyAutomatic ?? row.HistoryAutomatic)
       dialogForm.processGuidance    = d.processGuidance   ?? d.ProcessGuidance    ?? row.processGuidance    ?? ''
       dialogForm.conclusionGuidance = d.conclusionGuidance ?? d.ConclusionGuidance ?? row.conclusionGuidance ?? ''
       dialogForm.sortOrder     = d.sortOrder     ?? row.sortOrder     ?? 1
@@ -623,7 +623,7 @@ const handleSubmit = async () => {
       ruleId:        dialogForm.ruleId,
       currentStepId: dialogForm.currentStepId,
       nextStepId:    isNextStepEnd(dialogForm.nextStepId) ? null : String(dialogForm.nextStepId),
-      automatic:     dialogForm.automatic ? 1 : 0,
+      historyAutomatic: dialogForm.historyAutomatic ? 1 : 0,
       processGuidance:    dialogForm.processGuidance || null,
       conclusionGuidance: dialogForm.conclusionGuidance || null,
       sortOrder:     dialogForm.sortOrder

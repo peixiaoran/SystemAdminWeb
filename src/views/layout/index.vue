@@ -12,12 +12,17 @@
       
       <!-- 菜单组件 -->
       <el-menu
+        v-if="menuList.length > 0"
+        ref="menuRef"
         :default-active="activeMenu"
+        :default-openeds="openedMenus"
         :collapse="isCollapse"
         :unique-opened="false"
         router
         class="el-menu-vertical"
         @select="handleMenuSelect"
+        @open="handleMenuOpen"
+        @close="handleMenuClose"
       >
         <template v-for="menu in menuList" :key="menu.menuId">
           <!-- 一级菜单（有子菜单） -->
@@ -210,6 +215,34 @@ const pmenuStore = usePMenuStore()
 const { t, locale } = useI18n()
 const isCollapse = ref(false)
 const menuList = ref([])
+const menuRef = ref(null)
+const OPENED_MENUS_KEY = 'menu-openeds'
+const readOpenedMenus = () => {
+  try {
+    const raw = JSON.parse(localStorage.getItem(OPENED_MENUS_KEY) || '[]')
+    return Array.isArray(raw) ? raw.filter(item => typeof item === 'string') : []
+  } catch {
+    return []
+  }
+}
+const openedMenus = ref(readOpenedMenus())
+const saveOpenedMenus = () => {
+  try {
+    localStorage.setItem(OPENED_MENUS_KEY, JSON.stringify(openedMenus.value))
+  } catch {
+    // 静默处理错误
+  }
+}
+const handleMenuOpen = (index) => {
+  if (!openedMenus.value.includes(index)) {
+    openedMenus.value.push(index)
+    saveOpenedMenus()
+  }
+}
+const handleMenuClose = (index) => {
+  openedMenus.value = openedMenus.value.filter(item => item !== index)
+  saveOpenedMenus()
+}
 const username = computed(() => userStore.getDisplayName)
 const userAvatar = computed(() => {
   const avatar = userStore.avatar
@@ -1023,6 +1056,8 @@ onMounted(async () => {
   
   // 获取菜单数据
   await fetchMenuData()
+  // 菜单渲染前先恢复/计算展开项，避免语言切换刷新后菜单收起
+  openMenuForPath(activeMenu.value)
   // 启动时补齐当前模块中英文名，避免只存了当前语言导致面包屑不随语言切换
   await ensureCurrentModuleNames()
   
@@ -1145,10 +1180,11 @@ const getCachedFormattedPath = (path) => {
 
 const openMenuForPath = (path) => {
   if (!path || !menuList.value.length) return;
-  
+
   // 使用缓存的路径格式化
   const targetPath = getCachedFormattedPath(path)
-  
+  const indexes = []
+
   // 简化的菜单查找逻辑
   const findMatchingMenu = (items) => {
     for (const item of items) {
@@ -1158,20 +1194,33 @@ const openMenuForPath = (path) => {
           const childPath = getCachedFormattedPath(child.path)
           return childPath === targetPath || targetPath.startsWith(childPath + '/')
         })
-        
-        if (hasMatch) return true
-        
+
+        if (hasMatch) {
+          indexes.push(item.path || item.menuId)
+          continue
+        }
+
         // 递归检查子菜单
-        if (findMatchingMenu(item.menuChildList)) return true
-      } else if (getCachedFormattedPath(item.path) === targetPath) {
-        return true
+        findMatchingMenu(item.menuChildList)
       }
     }
-    return false
   }
-  
+
   // 执行查找
   findMatchingMenu(menuList.value)
+  if (!indexes.length) return
+
+  let changed = false
+  indexes.forEach(index => {
+    if (!openedMenus.value.includes(index)) {
+      openedMenus.value.push(index)
+      changed = true
+    }
+    if (menuRef.value) {
+      menuRef.value.open(index)
+    }
+  })
+  if (changed) saveOpenedMenus()
 }
 </script>
 
@@ -1583,7 +1632,7 @@ const openMenuForPath = (path) => {
   display: flex;
   flex-direction: column;
   padding: 12px;
-  background-color: #f4f6fa;
+  background-color: #f8f9fc;
   position: relative;
   min-height: 0;
   margin-bottom: 0;

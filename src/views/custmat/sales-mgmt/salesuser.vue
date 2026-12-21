@@ -132,8 +132,8 @@
                   stripe
                   :header-cell-style="{ background: '#f5f7fa' }"
                   v-loading="userSelectLoading"
-                  class="conventional-table"
-                  height="280"
+                  class="conventional-table dialog-select-table dialog-user-select-table"
+                  height="300"
                   @row-click="handleUserSelectRowClick"
                   :empty-text="$t('common.noData')"
                   >
@@ -151,24 +151,28 @@
           <el-table-column prop="userName" :label="$t('custmat.salesuser.userName')" align="left" min-width="140" />
         </el-table>
 
-        <div class="pagination-wrapper">
-          <el-pagination v-model:current-page="userSelectPagination.pageIndex"
-                         v-model:page-size="userSelectPagination.pageSize"
-                         :page-sizes="[10, 20, 50]"
-                         layout="total, sizes, prev, pager, next, jumper"
-                         :total="userSelectPagination.totalCount"
-                         @size-change="handleUserSelectSizeChange"
-                         @current-change="handleUserSelectPageChange" />
-        </div>
       </div>
       <template #footer>
-        <el-button @click="dialogVisible = false">{{ $t('common.cancel') }}</el-button>
-        <el-button type="primary"
-                   @click="handleSave"
-                   :loading="submitLoading"
-                   :disabled="!editForm.salesUserId || submitLoading">
-          {{ $t('common.confirm') }}
-        </el-button>
+        <div class="dialog-footer-row">
+          <div class="dialog-footer-pagination">
+            <el-pagination v-model:current-page="userSelectPagination.pageIndex"
+                           v-model:page-size="userSelectPagination.pageSize"
+                           :page-sizes="[10, 20, 50]"
+                           layout="total, sizes, prev, pager, next, jumper"
+                           :total="userSelectPagination.totalCount"
+                           @size-change="handleUserSelectSizeChange"
+                           @current-change="handleUserSelectPageChange" />
+          </div>
+          <div class="dialog-footer-actions">
+            <el-button @click="dialogVisible = false">{{ $t('common.cancel') }}</el-button>
+            <el-button type="primary"
+                       @click="handleSave"
+                       :loading="submitLoading"
+                       :disabled="!editForm.salesUserId || submitLoading">
+              {{ $t('common.confirm') }}
+            </el-button>
+          </div>
+        </div>
       </template>
     </el-dialog>
   </div>
@@ -591,9 +595,8 @@ onMounted(async () => {
   padding-top: 0;
 }
 
-.conventional-table :deep(.el-radio) {
-  height: auto;
-  margin-right: 0;
+.dialog-user-select-table {
+  margin-bottom: 16px;
 }
 
 </style>

@@ -110,7 +110,7 @@
 
         <el-row v-if="isStepFieldVisible('IssueDept')" :gutter="16">
           <el-col :span="24">
-            <el-form-item :label="t('formbusiness.documentcirculate.issueDept')" prop="issueDept">
+            <el-form-item :label="t('formbusiness.documentcirculate.issueDept')" prop="issueDept" :class="{ 'is-submit-required': isStepFieldEditable('IssueDept') }">
               <el-input
                 v-model="form.issueDept"
                 :placeholder="t('formbusiness.documentcirculate.pleaseInputIssueDept')"
@@ -122,7 +122,7 @@
 
         <el-row v-if="isStepFieldVisible('CirculationPurpose')" :gutter="16">
           <el-col :span="24">
-            <el-form-item :label="t('formbusiness.documentcirculate.circulationPurpose')" prop="circulationPurpose">
+            <el-form-item :label="t('formbusiness.documentcirculate.circulationPurpose')" prop="circulationPurpose" :class="{ 'is-submit-required': isStepFieldEditable('CirculationPurpose') }">
               <el-input
                 v-model="form.circulationPurpose"
                 type="textarea"
@@ -136,7 +136,7 @@
 
         <el-row v-if="isStepFieldVisible('ContentSummary')" :gutter="16">
           <el-col :span="24">
-            <el-form-item :label="t('formbusiness.documentcirculate.contentSummary')" prop="contentSummary" class="content-summary-item">
+            <el-form-item :label="t('formbusiness.documentcirculate.contentSummary')" prop="contentSummary" class="content-summary-item" :class="{ 'is-submit-required': isStepFieldEditable('ContentSummary') }">
               <div class="content-summary-editor" :class="{ 'is-disabled': !isStepFieldEditable('ContentSummary') }">
                 <div v-if="isStepFieldEditable('ContentSummary')" class="content-summary-toolbar">
                   <button type="button" class="cs-tb-btn" :class="{ 'is-active': editor?.isActive('bold') }" title="Bold" @click="editor?.chain().focus().toggleBold().run()">B</button>
@@ -200,8 +200,8 @@
                   style="display: none;"
                   @change="onNativeFileChange"
                 />
-                <div v-if="isStepFieldVisible('Upload')" class="upload-actions">
-                  <el-button class="upload-trigger" type="primary" plain :loading="uploading" :disabled="uploading || !isStepFieldEditable('Upload')" @click="openFilePicker">
+                <div v-if="isStepFieldVisible('Upload') && isStepFieldEditable('Upload')" class="upload-actions">
+                  <el-button class="upload-trigger" type="primary" plain :loading="uploading" :disabled="uploading" @click="openFilePicker">
                     <el-icon><Upload /></el-icon>
                     {{ t('formbusiness.documentcirculate.uploadFile') }}
                   </el-button>
@@ -425,11 +425,10 @@
           :data="addReviewUserList"
           border
           stripe
-          max-height="360"
-          class="add-review-select-table"
+          max-height="400"
+          class="add-review-select-table dialog-select-table"
           :row-class-name="({ row }) => (getAddReviewDisabledReason(row) ? 'add-review-row-disabled' : '')"
           :header-cell-style="{ background: '#f5f7fa' }"
-          :cell-style="{ padding: '3px 0' }"
           :row-key="(row) => row.userId"
           :empty-text="t('common.noData')"
           @row-click="handleAddReviewRowClick"
@@ -457,20 +456,24 @@
           </el-table-column>
         </el-table>
       </div>
-      <div class="add-review-pagination">
-        <el-pagination
-          v-model:current-page="addReviewPagination.pageIndex"
-          v-model:page-size="addReviewPagination.pageSize"
-          :page-sizes="[10, 20, 50]"
-          :total="addReviewPagination.totalCount"
-          layout="total, sizes, prev, pager, next"
-          @size-change="handleAddReviewSizeChange"
-          @current-change="handleAddReviewPageChange"
-        />
-      </div>
       <template #footer>
-        <el-button @click="addReviewDialogVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" :disabled="!selectedAddReviewUser" @click="confirmAddReviewUser">{{ t('common.confirm') }}</el-button>
+        <div class="dialog-footer-row">
+          <div class="dialog-footer-pagination">
+            <el-pagination
+              v-model:current-page="addReviewPagination.pageIndex"
+              v-model:page-size="addReviewPagination.pageSize"
+              :page-sizes="[10, 20, 50]"
+              :total="addReviewPagination.totalCount"
+              layout="total, sizes, prev, pager, next"
+              @size-change="handleAddReviewSizeChange"
+              @current-change="handleAddReviewPageChange"
+            />
+          </div>
+          <div class="dialog-footer-actions">
+            <el-button @click="addReviewDialogVisible = false">{{ t('common.cancel') }}</el-button>
+            <el-button type="primary" :disabled="!selectedAddReviewUser" @click="confirmAddReviewUser">{{ t('common.confirm') }}</el-button>
+          </div>
+        </div>
       </template>
     </el-dialog>
 
@@ -617,21 +620,23 @@ function validateContentSummary (rule, value, callback) {
   callback()
 }
 
-// 仅对当前步骤可编辑的栏位做必填校验：只读栏位用户改不了，必填会让保存/送审无法进行
-const rules = computed(() => {
-  const requiredWhenEditable = (fieldKey, messageKey) =>
-    isStepFieldEditable(fieldKey)
-      ? [{ required: true, message: t(messageKey), trigger: 'blur' }]
-      : []
-
-  return {
-    issueDept: requiredWhenEditable('IssueDept', 'formbusiness.documentcirculate.pleaseInputIssueDept'),
-    circulationPurpose: requiredWhenEditable('CirculationPurpose', 'formbusiness.documentcirculate.pleaseInputCirculationPurpose'),
-    contentSummary: isStepFieldEditable('ContentSummary')
-      ? [{ required: true, validator: validateContentSummary, trigger: 'change' }]
-      : []
-  }
-})
+// 草稿不校验
+const draftRules = {}
+// 送审校验当前步骤可编辑的必填项
+const submitRules = computed(() => ({
+  issueDept: isStepFieldEditable('IssueDept')
+    ? [{ required: true, message: t('formbusiness.documentcirculate.pleaseInputIssueDept'), trigger: 'change' }]
+    : [],
+  circulationPurpose: isStepFieldEditable('CirculationPurpose')
+    ? [{ required: true, message: t('formbusiness.documentcirculate.pleaseInputCirculationPurpose'), trigger: 'change' }]
+    : [],
+  contentSummary: isStepFieldEditable('ContentSummary')
+    ? [{ required: true, validator: validateContentSummary, trigger: 'change' }]
+    : []
+}))
+// 草稿不校验，送审时切换规则
+const isSubmitScenario = ref(false)
+const rules = computed(() => (isSubmitScenario.value ? submitRules.value : draftRules))
 
 const editor = useEditor({
   content: '',
@@ -1253,12 +1258,6 @@ function showResult (status, titleKey, subTitleKey) {
   resultState.subTitleKey = subTitleKey
 }
 
-/** 取表单校验失败结果中第一条错误信息，用于送审时的右上角提示 */
-function getFirstValidateErrorMessage (invalidFields) {
-  const firstField = Object.values(invalidFields || {})[0]
-  return firstField?.[0]?.message || t('formbusiness.documentcirculate.validateFailed')
-}
-
 function showFormActionNotice (message, type = 'success') {
   const text = typeof message === 'string' ? message.trim() : ''
   ElNotification({
@@ -1498,11 +1497,7 @@ async function saveDocumentCirculateRequest () {
 }
 
 async function onSubmit () {
-  // 校验不通过时只保留表单内的红色提示，不再额外弹窗
-  const valid = await new Promise((resolve) => {
-    formRef.value?.validate((ok) => resolve(!!ok))
-  })
-  if (!valid) return
+  // 暂存不校验，送审时校验
   saving.value = true
   try {
     const res = await saveDocumentCirculateRequest()
@@ -1512,6 +1507,8 @@ async function onSubmit () {
       // 请求未真正到达后端，request.js 已提示过一次
     } else if (res && isSuccessCode(res.code)) {
       if (!form.formId && res.data) form.formId = String(res.data)
+      isSubmitScenario.value = false
+      formRef.value?.clearValidate()
       showFormActionNotice(res.message || t('messages.saveSuccess'), 'success')
     } else if (isValidationWarningCode(res?.code)) {
       showFormActionNotice(res?.message, 'warning')
@@ -1551,13 +1548,12 @@ async function saveDocumentCirculateBeforeSubmit () {
 
 /** 送审：校验 → 暂存 → 送审 */
 async function onSubmitForApproval () {
+  isSubmitScenario.value = true
+  await nextTick()
   const invalidFields = await new Promise((resolve) => {
     formRef.value?.validate((valid, fields) => resolve(valid ? null : fields))
   })
-  if (invalidFields) {
-    showFormActionNotice(getFirstValidateErrorMessage(invalidFields), 'warning')
-    return
-  }
+  if (invalidFields) return
   try {
     await ElMessageBox.confirm(
       t('formbusiness.documentcirculate.submitConfirmMessage'),
@@ -1740,6 +1736,7 @@ async function resolveTokenFormId (tokenValue) {
 async function onApproveAgain () {
   const formId = String(form.formId || '')
   if (!formId) return
+  isSubmitScenario.value = false
   resultState.visible = false
   resultState.automatic = false
   approvalComment.value = ''
@@ -1782,6 +1779,8 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+@import '@/assets/styles/formbusiness-form.css';
+
 .leave-form-page {
   position: relative;
   padding: 16px;
@@ -2271,6 +2270,7 @@ onMounted(async () => {
 .add-review-table-wrap {
   position: relative;
   min-height: 360px;
+  margin-bottom: 16px;
 }
 
 .add-review-select-table :deep(.add-review-row-disabled) {
@@ -2284,12 +2284,6 @@ onMounted(async () => {
 
 .add-review-select-table {
   width: 100%;
-}
-
-.add-review-pagination {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 12px;
 }
 
 .approval-divider {

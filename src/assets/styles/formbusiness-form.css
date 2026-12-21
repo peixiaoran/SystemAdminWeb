@@ -1,0 +1,13 @@
+/* 校验失败时控件显示红色边框 */
+.leave-form :deep(.el-form-item.is-error .el-input__wrapper),
+.leave-form :deep(.el-form-item.is-error .el-select__wrapper),
+.leave-form :deep(.el-form-item.is-error .el-textarea__inner) {
+  box-shadow: 0 0 0 1.5px var(--el-color-danger) inset !important;
+}
+
+/* 草稿阶段必填星号 */
+.leave-form :deep(.el-form-item.is-submit-required > .el-form-item__label::before) {
+  content: '*';
+  color: var(--el-color-danger);
+  margin-right: 4px;
+}

@@ -102,15 +102,82 @@
             min-width="110"
           >
             <template #default="{ row }">
-              <el-link
+              <el-popover
                 v-if="row.formId"
-                type="primary"
-                underline="never"
-                class="form-pending-reviewers-link"
-                @click="openFormPendingReviewers(row)"
+                trigger="hover"
+                placement="top"
+                :width="620"
+                :show-after="150"
+                :hide-after="80"
+                @show="loadFormPendingReviewers(row)"
               >
-                {{ $t('common.view') }}
-              </el-link>
+                <template #reference>
+                  <el-link
+                    type="primary"
+                    underline="never"
+                    class="form-pending-reviewers-link"
+                  >
+                    {{ $t('common.view') }}
+                  </el-link>
+                </template>
+                <div
+                  v-loading="formPendingReviewersLoading && reviewersFormId === String(row.formId)"
+                  class="form-pending-reviewers-popover"
+                >
+                  <el-table
+                    v-if="reviewersFormId === String(row.formId) && !formPendingReviewersLoading && formPendingReviewersList.length"
+                    :data="formPendingReviewersList"
+                    size="small"
+                    border
+                    stripe
+                    max-height="300"
+                    :header-cell-style="{ textAlign: 'center', background: '#f5f7fa' }"
+                    :cell-style="{ textAlign: 'center' }"
+                  >
+                    <el-table-column
+                      prop="stepName"
+                      :label="$t('formbusiness.formpending.stepName')"
+                      min-width="170"
+                      align="center"
+                      header-align="center"
+                      show-overflow-tooltip
+                    />
+                    <el-table-column
+                      prop="appointmentTypeName"
+                      :label="$t('formbusiness.formpending.appointmentType')"
+                      min-width="120"
+                      align="center"
+                      header-align="center"
+                      show-overflow-tooltip
+                    >
+                      <template #default="{ row: r }">{{ r.appointmentTypeName || '-' }}</template>
+                    </el-table-column>
+                    <el-table-column
+                      prop="reviewUserName"
+                      :label="$t('formbusiness.formpending.reviewerUserName')"
+                      min-width="140"
+                      align="center"
+                      header-align="center"
+                      show-overflow-tooltip
+                    />
+                    <el-table-column
+                      :label="$t('formbusiness.formpending.agentUserName')"
+                      min-width="130"
+                      align="center"
+                      header-align="center"
+                      show-overflow-tooltip
+                    >
+                      <template #default="{ row: r }">{{ r.agentUserName || '-' }}</template>
+                    </el-table-column>
+                  </el-table>
+                  <div
+                    v-else-if="reviewersFormId === String(row.formId) && !formPendingReviewersLoading"
+                    class="form-pending-reviewers-empty"
+                  >
+                    {{ formPendingReviewersError || $t('formbusiness.formpending.noFormPendingReviewers') }}
+                  </div>
+                </div>
+              </el-popover>
               <span v-else>—</span>
             </template>
           </el-table-column>
@@ -159,57 +226,6 @@
       </div>
     </el-card>
 
-    <el-dialog
-      v-model="formPendingReviewersDialogVisible"
-      :title="$t('formbusiness.formpending.formPendingReviewersTitle')"
-      width="920px"
-      destroy-on-close
-      append-to-body
-      class="form-pending-reviewers-dialog"
-      @closed="onFormPendingReviewersDialogClosed"
-    >
-      <el-table
-        :data="formPendingReviewersList"
-        border
-        stripe
-        max-height="420"
-        v-loading="formPendingReviewersLoading"
-        :empty-text="$t('formbusiness.formpending.noFormPendingReviewers')"
-        :header-cell-style="{ textAlign: 'center', background: '#f5f7fa' }"
-        :cell-style="{ textAlign: 'center' }"
-      >
-        <el-table-column type="index" :label="$t('formbusiness.formpending.index')" width="75" align="center" header-align="center" />
-        <el-table-column
-          prop="stepName"
-          :label="$t('formbusiness.formpending.stepName')"
-          min-width="130"
-          align="center"
-          header-align="center"
-          show-overflow-tooltip
-        />
-        <el-table-column
-          prop="appointmentTypeName"
-          :label="$t('formbusiness.formpending.appointmentType')"
-          min-width="120"
-          align="center"
-          header-align="center"
-          show-overflow-tooltip
-        >
-          <template #default="{ row: r }">{{ r.appointmentTypeName || '-' }}</template>
-        </el-table-column>
-        <el-table-column
-          prop="reviewUserName"
-          :label="$t('formbusiness.formpending.reviewerUserName')"
-          min-width="120"
-          align="center"
-          header-align="center"
-          show-overflow-tooltip
-        />
-        <el-table-column :label="$t('formbusiness.formpending.agentUserName')" min-width="120" align="center" header-align="center">
-          <template #default="{ row }">{{ row.agentUserName || '-' }}</template>
-        </el-table-column>
-      </el-table>
-    </el-dialog>
   </div>
 </template>
 
@@ -263,9 +279,12 @@ const getFormStatusTagType = (row) => {
 const loading = ref(false)
 const filterPending = ref(false)
 const formPendingList = ref([])
-const formPendingReviewersDialogVisible = ref(false)
 const formPendingReviewersLoading = ref(false)
 const formPendingReviewersList = ref([])
+const formPendingReviewersError = ref('')
+const reviewersFormId = ref('')
+const reviewersCache = new Map()
+let reviewersRequestSeq = 0
 const listMode = ref('pendingSubmit')
 
 const formGroupOptions = ref([])
@@ -331,6 +350,7 @@ const getFormTypeOptions = async () => {
 
 const getFormPendingList = async () => {
   loading.value = true
+  reviewersCache.clear()
   try {
     const params = {
       formGroupId: normalizeFilterValue(searchForm.formGroupId),
@@ -444,32 +464,42 @@ const openPopupWindow = (href) => {
   window.open(href, '_blank')
 }
 
-const onFormPendingReviewersDialogClosed = () => {
-  formPendingReviewersList.value = []
-}
-
-const openFormPendingReviewers = async (row) => {
+const loadFormPendingReviewers = async (row) => {
   if (!row?.formId) return
-  formPendingReviewersDialogVisible.value = true
-  formPendingReviewersLoading.value = true
+  const formId = String(row.formId)
+  const seq = ++reviewersRequestSeq
+  reviewersFormId.value = formId
+  formPendingReviewersError.value = ''
+
+  if (reviewersCache.has(formId)) {
+    formPendingReviewersList.value = reviewersCache.get(formId)
+    formPendingReviewersLoading.value = false
+    return
+  }
+
   formPendingReviewersList.value = []
+  formPendingReviewersLoading.value = true
   try {
     const res = await post(
       GET_FORM_PENDING_USERS_API,
-      buildFormData({ formId: String(row.formId) }),
+      buildFormData({ formId }),
       FORM_DATA_OPTIONS
     )
+    if (seq !== reviewersRequestSeq) return
     if (res?.code === 200) {
-      formPendingReviewersList.value = Array.isArray(res.data) ? res.data : []
+      const list = Array.isArray(res.data) ? res.data : []
+      reviewersCache.set(formId, list)
+      formPendingReviewersList.value = list
       return
     }
-    formPendingReviewersDialogVisible.value = false
-    showMessage(res?.message || t('formbusiness.formpending.getFormPendingReviewersFailed'), Number(res?.code) === 400 ? 'warning' : 'error')
+    formPendingReviewersError.value = res?.message || t('formbusiness.formpending.getFormPendingReviewersFailed')
   } catch {
-    formPendingReviewersDialogVisible.value = false
-    showMessage(t('formbusiness.formpending.getFormPendingReviewersFailed'))
+    if (seq !== reviewersRequestSeq) return
+    formPendingReviewersError.value = t('formbusiness.formpending.getFormPendingReviewersFailed')
   } finally {
-    formPendingReviewersLoading.value = false
+    if (seq === reviewersRequestSeq) {
+      formPendingReviewersLoading.value = false
+    }
   }
 }
 
@@ -563,5 +593,17 @@ onUnmounted(() => {
 
 .form-pending-reviewers-link {
   line-height: 1.2;
+}
+
+.form-pending-reviewers-popover {
+  min-width: 200px;
+  min-height: 84px;
+}
+
+.form-pending-reviewers-empty {
+  padding: 24px 0;
+  text-align: center;
+  color: #909399;
+  font-size: 13px;
 }
 </style>

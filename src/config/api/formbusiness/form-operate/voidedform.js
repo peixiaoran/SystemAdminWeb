@@ -19,3 +19,6 @@ export const DELETE_FORM_API = 'FormBusiness/FormOperate/VoidedForm/DeleteForm'
 
 // 打印表单PDF API
 export const PRINT_FORM_PDF_API = 'FormBusiness/FormOperate/VoidedForm/PrintFormPdf'
+
+// 导出Excel API
+export const EXPORT_VOIDED_FORM_EXCEL_API = 'FormBusiness/FormOperate/VoidedForm/ExportVoidedFormExcel'

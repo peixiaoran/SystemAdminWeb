@@ -54,7 +54,7 @@
                 style="width: 100%;"
                 :placeholder="$t('systembasicmgmt.emailOutbox.pleaseSelectStartTime')"
                 format="YYYY-MM-DD HH:mm:ss"
-                value-format="YYYY-MM-DD HH:mm:ss" />
+                value-format="YYYY-MM-DDTHH:mm:ss" />
             </el-form-item>
             <el-form-item :label="$t('systembasicmgmt.emailOutbox.filter.endTime')">
               <el-date-picker
@@ -63,7 +63,7 @@
                 style="width: 100%;"
                 :placeholder="$t('systembasicmgmt.emailOutbox.pleaseSelectEndTime')"
                 format="YYYY-MM-DD HH:mm:ss"
-                value-format="YYYY-MM-DD HH:mm:ss" />
+                value-format="YYYY-MM-DDTHH:mm:ss" />
             </el-form-item>
           </div>
         </el-form>

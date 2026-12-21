@@ -335,9 +335,9 @@
                 :row-key="(row) => row.userId"
                 :empty-text="$t('common.noData')"
                 @row-click="handleUserRowClick"
-                height="150"
+                height="180"
                 border
-                class="user-select-table"
+                class="user-select-table dialog-select-table"
               >
                   <el-table-column width="48" align="center">
                     <template #default="scope">
@@ -354,17 +354,6 @@
                   <el-table-column prop="positionName" :label="$t('formbusiness.workflowstep.userTablePosition')" min-width="82" />
                 </el-table>
             </div>
-              <el-pagination
-                v-model:current-page="userPageIndex"
-                v-model:page-size="userPageSize"
-                :page-sizes="[10, 20, 50]"
-                :total="userTableTotal"
-                layout="total, sizes, prev, pager, next"
-                size="small"
-                class="user-table-pagination"
-                @current-change="handleUserPageChange"
-                @size-change="handleUserSizeChange"
-              />
           </div>
           <div v-show="addStepForm.isStartStep === 0 && addStepForm.assignmentCode === 'Custom'" class="form-row assignment-block">
             <el-form-item :label="$t('formbusiness.workflowstep.guidance')" prop="stepCustomUpsert.guidance">
@@ -399,12 +388,29 @@
         </el-form>
       </div>
       <template #footer>
-        <span class="dialog-footer">
-          <el-button @click="addStepDialogVisible = false">{{ $t('common.cancel') }}</el-button>
-          <el-button type="primary" :loading="addStepSubmitting" @click="submitAddStep">
-            {{ $t('common.confirm') }}
-          </el-button>
-        </span>
+        <div class="dialog-footer-row">
+          <div
+            v-show="addStepForm.isStartStep === 0 && addStepForm.assignmentCode === 'AssignedUser'"
+            class="dialog-footer-pagination"
+          >
+            <el-pagination
+              v-model:current-page="userPageIndex"
+              v-model:page-size="userPageSize"
+              :page-sizes="[10, 20, 50]"
+              :total="userTableTotal"
+              layout="total, sizes, prev, pager, next"
+              size="small"
+              @current-change="handleUserPageChange"
+              @size-change="handleUserSizeChange"
+            />
+          </div>
+          <div class="dialog-footer-actions">
+            <el-button @click="addStepDialogVisible = false">{{ $t('common.cancel') }}</el-button>
+            <el-button type="primary" :loading="addStepSubmitting" @click="submitAddStep">
+              {{ $t('common.confirm') }}
+            </el-button>
+          </div>
+        </div>
       </template>
     </el-dialog>
 
@@ -1434,6 +1440,7 @@ onMounted(async () => {
   width: 100%;
   margin-left: 0;
   margin-top: 12px;
+  margin-bottom: 16px;
   padding-left: 24px;
   padding-right: 24px;
   box-sizing: border-box;
@@ -1446,13 +1453,6 @@ onMounted(async () => {
 .user-select-table {
   min-width: 900px;
 }
-/* 人员选择表格：压缩行高（单选框默认高 32px 会撑高整行） */
-.user-select-table :deep(.el-table__cell) {
-  padding: 4px 0;
-}
-.user-select-table :deep(.el-radio) {
-  height: 20px;
-}
 .user-table-scroll :deep(.el-table) {
   width: max-content !important;
   min-width: 100%;
@@ -1461,10 +1461,6 @@ onMounted(async () => {
 }
 .user-table-wrap :deep(.el-scrollbar__wrap) {
   overflow-y: auto;
-}
-.user-table-pagination {
-  margin-top: 12px;
-  justify-content: flex-end;
 }
 </style>
 

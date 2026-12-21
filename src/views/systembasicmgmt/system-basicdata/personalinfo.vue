@@ -1,6 +1,6 @@
 <template>
-  <div class="conventional-table-container personal-page">
-    <el-card class="personal-card">
+  <div class="conventional-table-container">
+    <el-card class="conventional-card">
       <el-form ref="editFormRef"
                :model="editForm"
                :rules="formRules"
@@ -36,7 +36,8 @@
           </el-form-item>
           <el-form-item :label="$t('systembasicmgmt.personalInfo.phoneNumber')" prop="phoneNumber">
             <el-input v-model="editForm.phoneNumber"
-                      :placeholder="$t('systembasicmgmt.personalInfo.pleaseInputPhoneNumber')" />
+                      :placeholder="$t('systembasicmgmt.personalInfo.pleaseInputPhoneNumber')"
+                      :disabled="true" />
           </el-form-item>
           <el-form-item :label="$t('systembasicmgmt.personalInfo.password')" prop="password">
             <el-input v-model="editForm.password"
@@ -105,18 +106,27 @@
           </el-form-item>
           <el-form-item :label="$t('systembasicmgmt.personalInfo.isFreeze')" prop="isFreeze">
             <el-switch v-model="editForm.isFreeze"
+                       inline-prompt
+                       :active-text="$t('common.yes')"
+                       :inactive-text="$t('common.no')"
                        :disabled="true"
                        :active-value="1"
                        :inactive-value="0" />
           </el-form-item>
           <el-form-item :label="$t('systembasicmgmt.personalInfo.isEmployed')" prop="isEmployed">
             <el-switch v-model="editForm.isEmployed"
+                       inline-prompt
+                       :active-text="$t('common.yes')"
+                       :inactive-text="$t('common.no')"
                        :disabled="true"
                        :active-value="1"
                        :inactive-value="0" />
           </el-form-item>
           <el-form-item :label="$t('systembasicmgmt.personalInfo.isAgent')" prop="isAgent">
             <el-switch v-model="editForm.isAgent"
+                       inline-prompt
+                       :active-text="$t('common.yes')"
+                       :inactive-text="$t('common.no')"
                        :disabled="true"
                        :active-value="1"
                        :inactive-value="0" />
@@ -126,24 +136,36 @@
         <div class="form-row">
           <el-form-item :label="$t('systembasicmgmt.personalInfo.isPartTime')" prop="isPartTime">
             <el-switch v-model="editForm.isPartTime"
+                       inline-prompt
+                       :active-text="$t('common.yes')"
+                       :inactive-text="$t('common.no')"
                        :disabled="true"
                        :active-value="1"
                        :inactive-value="0" />
           </el-form-item>
           <el-form-item :label="$t('systembasicmgmt.personalInfo.isReview')" prop="isReview">
             <el-switch v-model="editForm.isReview"
+                       inline-prompt
+                       :active-text="$t('common.yes')"
+                       :inactive-text="$t('common.no')"
                        :disabled="true"
                        :active-value="1"
                        :inactive-value="0" />
           </el-form-item>
           <el-form-item :label="$t('systembasicmgmt.personalInfo.isRealtimeNotification')" prop="isRealtimeNotification">
             <el-switch v-model="editForm.isRealtimeNotification"
+                       inline-prompt
+                       :active-text="$t('common.yes')"
+                       :inactive-text="$t('common.no')"
                        :disabled="loading"
                        :active-value="1"
                        :inactive-value="0" />
           </el-form-item>
           <el-form-item :label="$t('systembasicmgmt.personalInfo.isScheduledNotification')" prop="isScheduledNotification">
             <el-switch v-model="editForm.isScheduledNotification"
+                       inline-prompt
+                       :active-text="$t('common.yes')"
+                       :inactive-text="$t('common.no')"
                        :disabled="loading"
                        :active-value="1"
                        :inactive-value="0" />
@@ -485,20 +507,6 @@ onMounted(async () => {
 
 <style scoped>
 @import '@/assets/styles/conventionalTablePage.css';
-
-.personal-page {
-  overflow: hidden;
-}
-
-.personal-card {
-  flex: none;
-  margin-bottom: 6px;
-}
-
-.personal-card :deep(.el-card__body) {
-  padding: 4px 8px 0;
-  background-color: #ffffff;
-}
 
 .personal-info-form {
   padding: 24px 20px 0;
