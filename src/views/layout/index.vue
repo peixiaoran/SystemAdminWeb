@@ -46,7 +46,7 @@
           </el-sub-menu>
 
           <!-- 一级菜单（无子菜单） -->
-          <el-menu-item v-else :index="menu.path" @click="handleMenuClick(menu)">
+          <el-menu-item v-else :index="menu.path" class="top-level-menu-item" @click="handleMenuClick(menu)">
             <el-icon><component :is="menu.menuIcon || 'Menu'" :key="menu.menuIcon || 'Menu'" /></el-icon>
             <span>{{ menu.menuName }}</span>
           </el-menu-item>
@@ -134,7 +134,6 @@
             :label="tab.title"
             :name="tab.path"
             closable
-            @contextmenu.prevent="(e) => handleContextMenu(e, tab)"
           >
             <template #label>
               <div @contextmenu.prevent="(e) => handleContextMenu(e, tab)" class="tab-label">
@@ -146,7 +145,7 @@
         </el-tabs>
         
         <!-- 右键菜单 -->
-        <div v-show="contextMenuVisible" :style="contextMenuStyle" class="context-menu">
+        <div v-show="contextMenuVisible" ref="contextMenuRef" :style="contextMenuStyle" class="context-menu">
           <div class="context-menu-item" @click="refreshSelectedTag">
             <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" class="menu-icon">
               <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
@@ -193,7 +192,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, nextTick, watch, computed } from 'vue'
+import { ref, reactive, onMounted, onBeforeUnmount, nextTick, watch, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { post } from '@/utils/request'
@@ -434,7 +433,7 @@ const purgeTabByPath = (path) => {
     if (activeTabName.value === path) {
       activeTabName.value = visitedTabs.value[visitedTabs.value.length - 1]?.path || ''
     }
-    saveTabsToStorage()
+    saveTabsToStorage(true)
   }
 }
 
@@ -524,10 +523,9 @@ const handleMenuSelect = (index) => {
 let saveTabsTimer = null
 let menuExpandTimer = null
 let menuClickTimer = null
-const saveTabsToStorage = () => {
-  // 使用防抖，避免频繁操作localStorage
+const saveTabsToStorage = (immediate = false) => {
   if (saveTabsTimer) clearTimeout(saveTabsTimer)
-  saveTabsTimer = setTimeout(() => {
+  const persist = () => {
     try {
       const tabsData = {
         visitedTabs: visitedTabs.value,
@@ -538,7 +536,13 @@ const saveTabsToStorage = () => {
     } catch {
       // 静默处理错误
     }
-  }, 100) // 100ms防抖延迟
+  }
+  // 关闭/刷新等低频操作立即写入，避免防抖窗口内刷新页面丢失状态
+  if (immediate) {
+    persist()
+  } else {
+    saveTabsTimer = setTimeout(persist, 100) // 100ms防抖延迟
+  }
 }
 
 // 监听路由变化，保持菜单激活状态和标签选中状态同步 - 优化性能
@@ -620,12 +624,53 @@ watch(() => route.path, (newPath, oldPath) => {
 }, { immediate: true });
 
 // 右键菜单相关
+const contextMenuRef = ref(null)
 const contextMenuVisible = ref(false)
 const contextMenuStyle = reactive({
   left: '0px',
   top: '0px'
 })
 const tagRightClicked = ref(null)
+let contextMenuPoint = { x: 0, y: 0 }
+let contextMenuListenersBound = false
+
+const closeContextMenu = () => {
+  contextMenuVisible.value = false
+  if (!contextMenuListenersBound) return
+  contextMenuListenersBound = false
+  document.removeEventListener('click', closeContextMenu)
+  document.removeEventListener('keydown', handleContextMenuKeydown)
+  window.removeEventListener('resize', closeContextMenu)
+  window.removeEventListener('scroll', closeContextMenu, true)
+}
+
+const handleContextMenuKeydown = (e) => {
+  if (e.key === 'Escape') closeContextMenu()
+}
+
+const bindContextMenuListeners = () => {
+  if (contextMenuListenersBound) return
+  contextMenuListenersBound = true
+  document.addEventListener('click', closeContextMenu)
+  document.addEventListener('keydown', handleContextMenuKeydown)
+  window.addEventListener('resize', closeContextMenu)
+  window.addEventListener('scroll', closeContextMenu, true)
+}
+
+const positionContextMenu = () => {
+  const menuEl = contextMenuRef.value
+  const margin = 8
+  const width = menuEl?.offsetWidth || 160
+  const height = menuEl?.offsetHeight || 180
+  const maxLeft = Math.max(margin, window.innerWidth - width - margin)
+  const maxTop = Math.max(margin, window.innerHeight - height - margin)
+  contextMenuStyle.left = `${Math.min(Math.max(contextMenuPoint.x, margin), maxLeft)}px`
+  contextMenuStyle.top = `${Math.min(Math.max(contextMenuPoint.y, margin), maxTop)}px`
+}
+
+watch(() => route.path, () => {
+  closeContextMenu()
+})
 
 // 获取菜单数据
 const fetchMenuData = async () => {
@@ -708,6 +753,9 @@ const logout = async () => {
     const result = await userStore.logout()
     if (result && result.success) {
       clearClientSession({ keepLanguage: true })
+      // 菜单展开状态重置，避免下次登录沿用上次的展开项
+      openedMenus.value = []
+      saveOpenedMenus()
       router.replace('/login')
     }
   } catch {
@@ -834,64 +882,38 @@ const handleTabClick = (tab) => {
   }
 }
 
+// 没有可用标签时回到当前模块首页
+const goToModuleHome = () => {
+  const pmenuIndexPath = pmenuStore.pmenuIndexPath
+  const fallbackPath = pmenuIndexPath !== '/module-select' ? pmenuIndexPath : '/module-select'
+  activeTabName.value = fallbackPath
+  saveTabsToStorage(true)
+  nextTick(() => {
+    router.push(fallbackPath)
+  })
+}
+
 // 移除标签
 const removeTab = (targetPath) => {
-  // 如果关闭的是当前激活的标签页，则需要跳转到其他标签页
-  if (activeTabName.value === targetPath) {
-    visitedTabs.value.forEach((tab, index) => {
-      if (tab.path === targetPath) {
-        const nextTab = visitedTabs.value[index + 1] || visitedTabs.value[index - 1]
-        if (nextTab) {
-          activeTabName.value = nextTab.path
-          router.push(nextTab.path)
-        } else {
-          // 如果没有其他标签，跳转到当前模块的index首页
-          const pmenuIndexPath = pmenuStore.pmenuIndexPath
-        if (pmenuIndexPath !== '/module-select') {
-          activeTabName.value = pmenuIndexPath
-            // 使用nextTick确保DOM更新后再跳转
-            nextTick(() => {
-              router.push(pmenuIndexPath)
-            })
-          } else {
-            // 如果没有模块信息，则跳转到模块选择页面
-            // 使用nextTick确保DOM更新后再跳转
-            nextTick(() => {
-              router.push('/module-select')
-            })
-          }
-        }
-      }
-    })
-  }
-  
-  // 从visitedTabs中移除
+  const targetIndex = visitedTabs.value.findIndex(tab => tab.path === targetPath)
+  if (targetIndex === -1) return
+  // 关闭的是当前激活标签时，优先激活相邻标签
+  const wasActive = activeTabName.value === targetPath
+  const nextTab = visitedTabs.value[targetIndex + 1] || visitedTabs.value[targetIndex - 1]
+
   visitedTabs.value = visitedTabs.value.filter(tab => tab.path !== targetPath)
-  
-  // 从cachedTabs中移除
-  const index = cachedTabs.value.indexOf(targetPath.replace(/\//g, '-'))
-  if (index > -1) {
-    cachedTabs.value.splice(index, 1)
+  cachedTabs.value = cachedTabs.value.filter(name => name !== targetPath.replace(/\//g, '-'))
+
+  if (!wasActive) {
+    saveTabsToStorage(true)
+    return
   }
-  
-  // 保存标签状态到本地存储
-  saveTabsToStorage()
-  
-  // 如果移除后没有标签了，也跳转到模块首页
-  if (visitedTabs.value.length === 0) {
-    const pmenuIndexPath = pmenuStore.pmenuIndexPath
-    if (pmenuIndexPath !== '/module-select') {
-      activeTabName.value = pmenuIndexPath
-      // 使用nextTick确保DOM更新后再跳转
-      nextTick(() => {
-        router.push(pmenuIndexPath)
-      })
-    } else {
-      // 使用nextTick确保DOM更新后再跳转
-      nextTick(() => {
-        router.push('/module-select')
-      })
-    }
+  if (nextTab) {
+    activeTabName.value = nextTab.path
+    saveTabsToStorage(true)
+    router.push(nextTab.path)
+  } else {
+    goToModuleHome()
   }
 }
 
@@ -899,23 +921,16 @@ const removeTab = (targetPath) => {
 const handleContextMenu = (e, tab) => {
   // 阻止默认右键菜单
   e.preventDefault()
-  
-  // 设置自定义右键菜单的位置
-  contextMenuStyle.left = e.clientX + 'px'
-  contextMenuStyle.top = e.clientY + 'px'
-  
-  // 记录当前右键点击的标签
+  e.stopPropagation()
+
+  contextMenuPoint = { x: e.clientX, y: e.clientY }
+  contextMenuStyle.left = `${e.clientX}px`
+  contextMenuStyle.top = `${e.clientY}px`
   tagRightClicked.value = tab
-  
-  // 显示右键菜单
   contextMenuVisible.value = true
-  
-  // 点击页面其他区域时关闭右键菜单
-  const closeMenu = () => {
-    contextMenuVisible.value = false
-    document.removeEventListener('click', closeMenu)
-  }
-  document.addEventListener('click', closeMenu)
+
+  bindContextMenuListeners()
+  nextTick(positionContextMenu)
 }
 
 // 刷新当前标签页：先让 keep-alive 丢弃该页面缓存，再通过 key 变化重建实例
@@ -936,12 +951,15 @@ const refreshSelectedTag = async () => {
 
   // 恢复缓存名单：重新挂载的实例重新进入缓存
   refreshingPath.value = ''
+  closeContextMenu()
 }
 
 // 关闭当前标签
 const closeSelectedTag = () => {
   if (!tagRightClicked.value) return
-  removeTab(tagRightClicked.value.path)
+  const targetPath = tagRightClicked.value.path
+  removeTab(targetPath)
+  closeContextMenu()
 }
 
 // 关闭其他标签
@@ -953,42 +971,24 @@ const closeOthersTags = () => {
   visitedTabs.value = visitedTabs.value.filter(tab => tab.path === path)
   cachedTabs.value = cachedTabs.value.filter(name => name === path.replace(/\//g, '-'))
   
-  // 保存标签状态到本地存储
-  saveTabsToStorage()
-  
   // 跳转到当前选中的标签
   activeTabName.value = path
+  saveTabsToStorage(true)
   // 只有当路径与当前路由不同时才进行跳转，避免不必要的刷新
   if (route.path !== path) {
-    // 使用nextTick确保DOM更新后再跳转
     nextTick(() => {
       router.push(path)
     })
   }
+  closeContextMenu()
 }
 
 // 关闭所有标签
 const closeAllTags = () => {
   visitedTabs.value = []
   cachedTabs.value = []
-  
-  // 保存标签状态到本地存储
-  saveTabsToStorage()
-  
-  // 跳转到当前模块的首页
-  const pmenuIndexPath = pmenuStore.pmenuIndexPath
-    if (pmenuIndexPath !== '/module-select') {
-      activeTabName.value = pmenuIndexPath
-    // 使用nextTick确保DOM更新后再跳转
-    nextTick(() => {
-      router.push(pmenuIndexPath)
-    })
-  } else {
-    // 使用nextTick确保DOM更新后再跳转
-    nextTick(() => {
-      router.push('/module-select')
-    })
-  }
+  goToModuleHome()
+  closeContextMenu()
 }
 
 // 返回首页
@@ -1044,6 +1044,14 @@ const restoreTabsFromStorage = () => {
   }
   return false
 }
+
+onBeforeUnmount(() => {
+  closeContextMenu()
+  if (saveTabsTimer) clearTimeout(saveTabsTimer)
+  if (menuExpandTimer) clearTimeout(menuExpandTimer)
+  if (menuClickTimer) clearTimeout(menuClickTimer)
+  if (languageChangeTimer) clearTimeout(languageChangeTimer)
+})
 
 // 在组件挂载后执行
 onMounted(async () => {
@@ -1335,6 +1343,12 @@ const openMenuForPath = (path) => {
   margin-left: 3px;
 }
 
+/* 无子菜单的一级菜单项与一级标题保持同高 */
+.el-menu-vertical:deep(.top-level-menu-item) {
+  height: 40px;
+  line-height: 40px;
+}
+
 .el-menu-vertical:deep(.el-menu-item.is-active) {
   background-color: #ecf5ff;
   color: #409eff;
@@ -1342,11 +1356,11 @@ const openMenuForPath = (path) => {
 }
 
 .el-menu-vertical:deep(.el-menu-item:hover) {
-  background-color: #f5f7fa;
+  background-color: #eceef2;
 }
 
 .el-menu-vertical:deep(.el-sub-menu__title:hover) {
-  background-color: #f5f7fa;
+  background-color: #eceef2;
 }
 
 .el-menu-vertical:deep(.el-menu--inline) {
@@ -1356,8 +1370,8 @@ const openMenuForPath = (path) => {
 }
 
 .el-menu-vertical:deep(.el-menu--inline .el-menu-item) {
-  height: 40px;
-  line-height: 40px;
+  height: 36px;
+  line-height: 36px;
   padding-left: 36px !important;
   margin: 4px 0;
   border-radius: 6px;
@@ -1725,7 +1739,6 @@ const openMenuForPath = (path) => {
 .custom-active {
   background-color: #ecf5ff !important;
   color: #409eff !important;
-  font-weight: 500 !important;
 }
 
 /* 针对所有菜单项的激活状态样式，提高特异性 */
@@ -2038,7 +2051,7 @@ body > .el-dialog__wrapper .el-dialog {
 
 :deep(.el-menu.el-menu--popup .el-menu-item:hover),
 :deep(.el-popper[data-popper-placement] .el-menu.el-menu--popup .el-menu-item:hover) {
-  background-color: #f5f7fa !important;
+  background-color: #eceef2 !important;
   color: #409eff !important;
   transform: translateX(2px) !important;
 }
@@ -2047,7 +2060,6 @@ body > .el-dialog__wrapper .el-dialog {
 :deep(.el-popper[data-popper-placement] .el-menu.el-menu--popup .el-menu-item.is-active) {
   background-color: #ecf5ff !important;
   color: #409eff !important;
-  font-weight: 500 !important;
 }
 
 :deep(.el-menu.el-menu--popup .el-menu-item .el-icon),

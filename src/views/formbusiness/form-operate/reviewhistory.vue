@@ -12,7 +12,6 @@
         <el-form-item class="form-right-button">
           <el-button
             type="primary"
-            :icon="Document"
             :disabled="selectedRows.length === 0"
             :loading="batchPrinting"
             @click="handleBatchPrintForm"
@@ -278,7 +277,7 @@
 import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Filter, Document } from '@element-plus/icons-vue'
+import { Filter } from '@element-plus/icons-vue'
 import service, { post } from '@/utils/request'
 import { useI18n } from 'vue-i18n'
 import { formatApplicantDate, resolveApplicantDate } from '@/utils/formApplicantDate'

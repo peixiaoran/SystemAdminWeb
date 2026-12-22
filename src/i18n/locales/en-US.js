@@ -884,36 +884,103 @@ export default {
         emptyHint: 'Please select a leave type first to see its rules.',
         annual: {
           title: 'Annual Leave',
+          rules: []
+        },
+        personal: {
+          title: 'Personal Leave',
           rules: [
-            'Employees with 6 months but less than 1 year of service receive 3 days.',
-            'Employees with 1 year but less than 2 years of service receive 7 days.',
-            'Employees with 2 years but less than 3 years of service receive 10 days.',
-            'Employees with 3 years but less than 5 years of service receive 14 days per year.',
-            'Employees with 5 years but less than 10 years of service receive 15 days per year.',
-            'Employees with 10 or more years of service receive 1 additional day per year of service, up to a maximum of 30 days.',
-            'Annual leave dates are scheduled by agreement between employer and employee; with the employee’s consent, unused leave may be deferred to the following year.'
+            'Must not exceed 14 days in total within 1 year. (Unpaid)'
           ]
         },
         sick: {
           title: 'Sick Leave',
           rules: [
-            'A medical certificate or receipt is required for leave of 1 day or more. Leave of less than 1 day does not require documentation.',
+            'A medical certificate or medical receipt is required for leave of 1 day (inclusive) or more. Leave of less than 1 day does not require supporting documents.',
             'Non-hospitalized sick leave must not exceed 30 days in total within 1 year.',
             'Hospitalized sick leave must not exceed 1 year in total within 2 years.',
-            'Combined non-hospitalized and hospitalized sick leave must not exceed 1 year in total within 2 years.',
+            'Non-hospitalized and hospitalized sick leave combined must not exceed 1 year in total within 2 years.',
             'Half pay for the first 30 days in a year; unpaid beyond 30 days.'
           ]
         },
-        personal: {
-          title: 'Personal Leave',
-          rules: ['Must not exceed 14 days in total within 1 year. (Unpaid)']
+        menstrual: {
+          title: 'Menstrual Leave',
+          rules: [
+            'Available to female employees who have difficulty working due to menstruation, up to 1 day per month.',
+            'Menstrual leave pay is paid at half salary.',
+            'No supporting documents required.'
+          ]
+        },
+        domesticOuting: {
+          title: 'Domestic Business Outing (Same-day Round Trip)',
+          rules: [
+            'Employees who go out for company assignments and return on the same day may apply for a domestic business outing after approval by their supervisor.'
+          ]
+        },
+        overseasOuting: {
+          title: 'Overseas Business Outing (Same-day Round Trip)',
+          rules: [
+            'Employees who go out for company assignments and return on the same day may apply for an overseas business outing after approval by their supervisor.'
+          ]
+        },
+        domesticTrip: {
+          title: 'Domestic Business Trip (Overnight)',
+          rules: [
+            'Employees who need to go out for company assignments and stay overnight may apply for a domestic business trip after approval by their supervisor.'
+          ]
+        },
+        compensatory: {
+          title: 'Compensatory Leave',
+          rules: [
+            'For employees who exchange overtime for compensatory time off.'
+          ]
+        },
+        shiftAdjust: {
+          title: 'Adjusted Rest Leave',
+          rules: [
+            'For employees who adjust rest time with company approval.'
+          ]
         },
         marriage: {
           title: 'Marriage Leave',
           rules: [
             'Must be taken within 3 months starting 10 days before the marriage registration date.',
             '8 days of leave, to be taken in one continuous period in principle.',
-            'Supporting documents required: household registry, marriage certificate, or local custom-based supporting documents.'
+            'Supporting documents required: household registration transcript, marriage certificate, or supporting documents based on local customs.'
+          ]
+        },
+        bereavement: {
+          title: 'Bereavement Leave',
+          rules: [
+            '8 days for the death of parents, adoptive parents, step-parents, or spouse.',
+            '6 days for the death of grandparents, children, spouse’s parents, or spouse’s adoptive or step-parents.',
+            '3 days for the death of great-grandparents, siblings, or spouse’s grandparents.',
+            'Leave may be taken in separate periods within 100 days from the date of the event (date of death), according to custom.',
+            'Supporting documents required: obituary, death certificate, or supporting documents based on local customs.'
+          ]
+        },
+        bedRest: {
+          title: 'Pregnancy Bed Rest Leave',
+          rules: [
+            'Available to female employees who require bed rest during pregnancy as diagnosed by a physician.',
+            'Pregnancy bed rest leave is treated as sick leave; regardless of whether hospitalization is required, the rest period is calculated as hospitalized sick leave.',
+            'Supporting document required: medical certificate.'
+          ]
+        },
+        prenatalCheckup: {
+          title: 'Prenatal Checkup Leave',
+          rules: [
+            'Available to female employees with actual prenatal checkup needs during pregnancy, providing 7 days of leave.',
+            'May be taken in separate periods, in units of 0.5 hour per application, with a limit of 1 application per day. Leave is granted during the employee’s pregnancy and may not be reserved until after delivery.',
+            'Supporting document required: prenatal checkup records from the maternal health handbook.'
+          ]
+        },
+        paternity: {
+          title: 'Paternity Checkup and Paternity Leave',
+          rules: [
+            'Available to male employees only.',
+            'Paternity leave: choose 7 days within the 15-day period consisting of the day of the spouse’s delivery and the days before and after it.',
+            'Prenatal checkup accompaniment leave: 7 days to accompany the spouse for prenatal checkups during pregnancy.',
+            'Supporting documents required: maternal health handbook prenatal checkup records (for checkup leave), birth certificate (for paternity leave).'
           ]
         },
         maternity: {
@@ -926,41 +993,55 @@ export default {
             'Supporting document required: birth certificate.'
           ]
         },
-        paternity: {
-          title: 'Paternity Leave / Prenatal Checkup Accompaniment Leave',
+        miscarriage3Plus: {
+          title: 'Miscarriage Leave (Pregnancy of 3 Months or More)',
           rules: [
-            'Available to male employees only.',
-            'Paternity leave: choose 7 days within a total of 15 days surrounding the spouse’s delivery date.',
-            'Prenatal checkup accompaniment leave: 7 days to accompany the spouse for prenatal checkups.',
-            'Supporting documents required: prenatal checkup records from the maternal health handbook (for checkup leave), birth certificate (for paternity leave).'
+            'May be applied for 28 days starting from the date of the event (date of surgery); it cannot be applied for in advance.',
+            'Must be taken in one continuous period; the miscarriage leave period is calculated on consecutive calendar days (including holidays), and the employee may not return to work early.',
+            'Employees with 6 months or more of service receive full pay during the leave period; those with less than 6 months of service receive half pay.',
+            'Supporting document required: medical certificate.'
           ]
         },
-        familyCare: {
-          title: 'Family Care Leave',
+        miscarriage2To3: {
+          title: 'Miscarriage Leave (Pregnancy of 2 Months or More but Less Than 3 Months)',
           rules: [
-            'May be taken when a family member requires vaccination, has a serious illness, or another major incident requires personal care.',
-            'Limited to 7 days per year, counted together with personal leave; family care leave combined with personal leave must not exceed 14 days per year. (Unpaid)',
-            'Supporting documents required: relevant certifying documents.'
+            'May be applied for 28 days starting from the date of the event (date of surgery); it cannot be applied for in advance.',
+            'Must be taken in one continuous period; the miscarriage leave period is calculated on consecutive calendar days (including holidays), and the employee may not return to work early.',
+            'Employees with 6 months or more of service receive full pay during the leave period; those with less than 6 months of service receive half pay.',
+            'Supporting document required: medical certificate.'
           ]
         },
-        breastfeeding: {
-          title: 'Breastfeeding Time',
+        miscarriageUnder2: {
+          title: 'Miscarriage Leave (Pregnancy of Less Than 2 Months)',
           rules: [
-            'Employees who need to breastfeed a child under 1 year old are given an additional 60 minutes of breastfeeding time per day, in addition to regular breaks.',
-            'For workdays exceeding 8 hours, if the extra working time is 30 minutes or more, an additional 30 minutes of breastfeeding time is given.',
-            'Breastfeeding time is counted as working time.'
+            'May be applied for 5 days starting from the date of the event (date of surgery); it cannot be applied for in advance.',
+            'Must be taken in one continuous period; the miscarriage leave period is calculated on consecutive calendar days (including holidays), and the employee may not return to work early.',
+            'If a female employee does not take miscarriage leave and instead applies for sick leave, the portion within 30 days in 1 year is paid at half salary.',
+            'Supporting document required: medical certificate.'
           ]
         },
-        bereavement: {
-          title: 'Bereavement Leave',
+        companyOfficial: {
+          title: 'Company Official Leave',
           rules: [
-            '8 days for the death of parents, adoptive parents, step-parents, or spouse.',
-            '6 days for the death of grandparents, children, spouse’s parents, or spouse’s adoptive/step-parents.',
-            '3 days for the death of great-grandparents, siblings, or spouse’s grandparents.',
-            'Leave must be taken (may be split into multiple periods) within 100 days from the date of the event (date of death), per custom.',
-            'Supporting documents required: obituary, death certificate, or local custom-based supporting documents.'
+            'Leave granted in accordance with company regulations with approval.'
           ]
-        }
+        },
+        governmentOfficial: {
+          title: 'Government Official Leave',
+          rules: [
+            'Leave taken for reasons in accordance with laws and regulations.',
+            'Supporting documents required: relevant supporting documents.'
+          ]
+        },
+        workInjury: {
+          title: 'Work Injury Sick Leave',
+          rules: [
+            'Employees who suffer disability, injury, or illness due to occupational accidents are granted work injury sick leave during treatment and recovery. Injuries caused by accidents on the necessary commute between the workplace and home, during business trips, or when traveling between two or more workplaces are also deemed occupational injuries and handled under work injury sick leave rules.',
+            'Employees injured on duty may submit relevant supporting documents and, upon approval, be granted work injury sick leave.',
+            'If the employee has recovered the ability to work but still requires rehabilitation, work injury sick leave continues during the rehabilitation period.',
+            'If the company has doubts about an employee’s work injury sick leave, it may require the employee to undergo a work capacity assessment at a medical institution specializing in occupational injury outpatient services; the employee may not refuse without legitimate reason.'
+          ]
+        },
       },
       viewFullWorkflow: 'View full workflow',
       viewFullWorkflowHint: 'View full workflow',
@@ -2186,6 +2267,14 @@ export default {
       pleaseInputRoleNameEn: 'Please enter role name (En)',
       configModule: 'Config Module',
       configMenu: 'Config Menu',
+      configModuleMenu: 'Configure Modules and Menus',
+      moduleTitle: 'Modules',
+      menuTitle: 'Menus',
+      selectAll: 'Select All',
+      checkModuleFirst: 'Check this module before configuring its menus',
+      configSaveSuccess: 'Permissions saved successfully',
+      configSaveFailed: 'Failed to save permissions',
+      fetchConfigFail: 'Failed to load permission configuration',
       selectModule: 'Select Module',
       moduleConfigSuccess: 'Module configuration saved successfully',
       menuConfigSuccess: 'Menu configuration saved successfully',
@@ -2217,7 +2306,7 @@ export default {
       redirect: 'Redirect',
       addModule: 'Add Module',
       editModule: 'Edit Module',
-      deleteConfirm: 'Are you sure you want to delete this module?',
+      deleteConfirm: 'Deleting this module will also delete its menus, dictionaries and role permission bindings. Are you sure you want to delete it?',
       pleaseInputModuleCode: 'Please enter module code',
       pleaseInputModuleName: 'Please enter module name',
       pleaseInputModuleNameCn: 'Please enter module name (Ch)',
@@ -2257,7 +2346,7 @@ export default {
       redirect: 'Redirect',
       addPMenu: 'Add P Menu',
       editPMenu: 'Edit Primary Menu',
-      deleteConfirm: 'Are you sure you want to delete this primary menu?',
+      deleteConfirm: 'Deleting this primary menu will also delete its secondary menus and role permission bindings. Are you sure you want to delete it?',
       pleaseInputMenuCode: 'Please enter primary menu code',
       pleaseInputMenuName: 'Please enter primary menu name',
       pleaseInputMenuNameCn: 'Please enter primary menu name (Ch)',
@@ -2294,7 +2383,7 @@ export default {
       smenuType: 'Menu Type',
       addSMenu: 'Add S Menu',
       editSMenu: 'Edit Secondary Menu',
-      deleteConfirm: 'Are you sure you want to delete this menu?',
+      deleteConfirm: 'Deleting this menu will also remove the corresponding role permission bindings. Are you sure you want to delete it?',
       pleaseInputSMenuCode: 'Please enter menu code',
       pleaseInputSMenuName: 'Please enter menu name',
       pleaseInputSMenuNameCn: 'Please enter menu name (Ch)',

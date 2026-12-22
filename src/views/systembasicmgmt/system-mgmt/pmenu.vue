@@ -96,6 +96,7 @@
             <el-form-item :label="$t('systembasicmgmt.pmenu.menuCode')" prop="menuCode">
               <el-input v-model="editForm.menuCode"
                         style="width:100%"
+                        :disabled="editForm.menuId !== NEW_MENU_ID"
                         :placeholder="$t('systembasicmgmt.pmenu.pleaseInputMenuCode')" />
             </el-form-item>
             <el-form-item :label="$t('systembasicmgmt.pmenu.menuNameCn')" prop="menuNameCn">
@@ -345,6 +346,9 @@ const deletePMenu = async (menuId) => {
     // 错误已由 request.js 提示，无需再按成功处理
   } else if (res?.code === 200) {
     showMessage(res.message, 'success')
+    if (pmenuList.value.length === 1 && pagination.pageIndex > 1) {
+      pagination.pageIndex -= 1
+    }
     fetchPMenuPages()
   } else {
     showMessage(res?.message, Number(res?.code) === 400 ? 'warning' : 'error')

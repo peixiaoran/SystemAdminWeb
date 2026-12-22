@@ -419,6 +419,9 @@ const deleteSMenu = async (menuId) => {
     // 错误已由 request.js 提示，无需再按成功处理
   } else if (res?.code === 200) {
     showMessage(res.message, 'success')
+    if (smenuList.value.length === 1 && pagination.pageIndex > 1) {
+      pagination.pageIndex -= 1
+    }
     fetchSMenuPages()
   } else {
     showMessage(res?.message, Number(res?.code) === 400 ? 'warning' : 'error')

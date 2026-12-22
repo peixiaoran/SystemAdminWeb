@@ -43,8 +43,7 @@
           <el-table-column :label="$t('systembasicmgmt.operation')" min-width="220" fixed="right" align="center">
             <template #default="scope">
               <el-button size="small" @click="handleEdit(scope.row)">{{ $t('common.edit') }}</el-button>
-              <el-button size="small" @click="handleConfigModule(scope.row)">{{ $t('systembasicmgmt.role.configModule') }}</el-button>
-              <el-button size="small" @click="handleConfigMenu(scope.row)">{{ $t('systembasicmgmt.role.configMenu') }}</el-button>
+              <el-button size="small" @click="handleConfigPermission(scope.row)">{{ $t('systembasicmgmt.role.configModuleMenu') }}</el-button>
               <el-button size="small" type="danger" @click="handleDelete(scope.row)">{{ $t('common.delete') }}</el-button>
             </template>
           </el-table-column>
@@ -112,77 +111,78 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="moduleDialogVisible"
-               :title="$t('systembasicmgmt.role.configModule')"
-               width="30%"
+    <el-dialog v-model="configDialogVisible"
+               :title="$t('systembasicmgmt.role.configModuleMenu')"
+               width="60%"
                :close-on-click-modal="false"
                :append-to-body="true"
                :lock-scroll="true"
-               @close="handleModuleDialogClose">
-      <div class="role-name-display">
-        <strong>{{ $t('systembasicmgmt.role.currentRole') }}: {{ currentRoleName }}</strong>
-      </div>
-      <div class="module-tree-container">
-        <el-tree ref="moduleTreeRef"
-                 :data="moduleTreeData"
-                 show-checkbox
-                 node-key="moduleId"
-                 :props="MODULE_TREE_PROPS"
-                 :default-checked-keys="defaultCheckedModules" />
+               @close="handleConfigDialogClose">
+      <div v-loading="configLoading">
+        <div class="role-name-display">
+          <strong>{{ $t('systembasicmgmt.role.currentRole') }}: {{ currentRoleName }}</strong>
+        </div>
+        <div class="config-container">
+          <div class="module-section">
+            <div class="section-title">{{ $t('systembasicmgmt.role.moduleTitle') }}</div>
+            <div class="module-list">
+              <div v-for="item in moduleList"
+                   :key="item.moduleId"
+                   class="module-item">
+                <el-checkbox :model-value="item.isChecked"
+                             @change="checked => handleModuleCheckChange(item, checked)" />
+                <span class="module-name"
+                      :class="{ 'is-active': item.moduleId === selectedModuleId }"
+                      @click="handleSelectModule(item)">
+                  {{ item.moduleName }}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="menu-tree-section">
+            <div class="menu-section-header">
+              <div class="section-title">{{ $t('systembasicmgmt.role.menuTitle') }}</div>
+              <el-checkbox :model-value="allMenusChecked"
+                           :indeterminate="allMenusIndeterminate"
+                           :disabled="!activeModuleChecked || activeLeafMenuIds.length === 0"
+                           @change="handleToggleAllMenus">
+                {{ $t('systembasicmgmt.role.selectAll') }}
+              </el-checkbox>
+            </div>
+            <div v-if="selectedModuleId"
+                 class="menu-tree-wrapper"
+                 :class="{ 'is-disabled': !activeModuleChecked }">
+              <div v-if="!activeModuleChecked" class="menu-disabled-tip">
+                {{ $t('systembasicmgmt.role.checkModuleFirst') }}
+              </div>
+              <el-tree :key="selectedModuleId"
+                       ref="menuTreeRef"
+                       :data="activeMenuTree"
+                       show-checkbox
+                       node-key="menuId"
+                       :props="MENU_TREE_PROPS"
+                       :default-checked-keys="defaultCheckedMenuKeys"
+                       :check-strictly="false"
+                       check-on-click-node
+                       @check="syncActiveMenuSelection" />
+              <div v-if="activeMenuTree.length === 0" class="menu-empty-tip">
+                {{ $t('common.noData') }}
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
       <template #footer>
-        <el-button @click="moduleDialogVisible = false">{{ $t('common.cancel') }}</el-button>
-        <el-button type="primary" @click="saveModuleConfig">{{ $t('common.confirm') }}</el-button>
-      </template>
-    </el-dialog>
-
-    <el-dialog v-model="menuDialogVisible"
-               :title="$t('systembasicmgmt.role.configMenu')"
-               width="40%"
-               :close-on-click-modal="false"
-               :append-to-body="true"
-               :lock-scroll="true"
-               @close="handleMenuDialogClose">
-      <div class="role-name-display">
-        <strong>{{ $t('systembasicmgmt.role.currentRole') }}: {{ currentRoleName }}</strong>
-      </div>
-      <div class="menu-config-container">
-        <div class="module-select-section">
-          <div class="section-title">{{ $t('systembasicmgmt.role.selectModule') }}</div>
-          <el-select v-model="selectedModuleId"
-                     style="width: 100%"
-                     :placeholder="$t('systembasicmgmt.role.selectModule')"
-                     @change="handleModuleChange">
-            <el-option v-for="item in moduleOptions"
-                       :key="item.moduleId"
-                       :label="item.moduleName"
-                       :value="item.moduleId"
-                       :disabled="item.disabled" />
-          </el-select>
-        </div>
-
-        <div class="menu-tree-section">
-          <div class="section-title">{{ $t('systembasicmgmt.role.configMenu') }}</div>
-          <el-tree ref="menuTreeRef"
-                   :data="menuTreeData"
-                   show-checkbox
-                   node-key="menuId"
-                   :props="MENU_TREE_PROPS"
-                   :default-checked-keys="defaultCheckedMenus"
-                   :check-strictly="false"
-                   check-on-click-node />
-        </div>
-      </div>
-      <template #footer>
-        <el-button @click="menuDialogVisible = false">{{ $t('common.cancel') }}</el-button>
-        <el-button type="primary" @click="saveMenuConfig">{{ $t('common.confirm') }}</el-button>
+        <el-button @click="configDialogVisible = false">{{ $t('common.cancel') }}</el-button>
+        <el-button type="primary" @click="savePermissionConfig" :loading="configSubmitting">{{ $t('common.confirm') }}</el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, onUnmounted, nextTick } from 'vue'
+import { ref, reactive, onMounted, onUnmounted, nextTick, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { post, isHandled } from '@/utils/request'
@@ -193,11 +193,8 @@ import {
   INSERT_ROLE_API,
   UPDATE_ROLE_API,
   DELETE_ROLE_API,
-  GET_ROLE_MODULE_LIST_API,
-  GET_ROLE_MODULE_DROPDOWN_API,
-  GET_ROLE_MENU_TREE_API,
-  UPDATE_ROLE_MODULE_CONFIG_API,
-  UPDATE_ROLE_MENU_CONFIG_API
+  GET_ROLE_PERMISSION_CONFIG_API,
+  UPDATE_ROLE_PERMISSION_CONFIG_API
 } from '@/config/api/systembasicmgmt/system-mgmt/role'
 
 const { t } = useI18n()
@@ -205,7 +202,6 @@ const { t } = useI18n()
 const DEBOUNCE_MS = 300
 let searchTimer = null
 
-const MODULE_TREE_PROPS = { label: 'moduleName', children: 'children' }
 const MENU_TREE_PROPS = { label: 'menuName', children: 'menuChildren' }
 
 const roleList = ref([])
@@ -250,20 +246,29 @@ const formRules = {
   ]
 }
 
+const configDialogVisible = ref(false)
+const configLoading = ref(false)
+const configSubmitting = ref(false)
 const currentRoleId = ref('')
 const currentRoleName = ref('')
-
-const moduleDialogVisible = ref(false)
-const moduleTreeRef = ref(null)
-const moduleTreeData = ref([])
-const defaultCheckedModules = ref([])
-
-const menuDialogVisible = ref(false)
-const menuTreeRef = ref(null)
-const menuTreeData = ref([])
-const defaultCheckedMenus = ref([])
+const moduleList = ref([])
 const selectedModuleId = ref('')
-const moduleOptions = ref([])
+const menuTreeRef = ref(null)
+// moduleId -> 该模块下已选中的叶子菜单Id数组
+const menuCheckedLeafMap = reactive({})
+
+const defaultCheckedMenuKeys = ref([])
+
+const activeModule = computed(() => moduleList.value.find(item => item.moduleId === selectedModuleId.value) || null)
+const activeModuleChecked = computed(() => !!activeModule.value?.isChecked)
+const activeMenuTree = computed(() => activeModule.value?.menuChildren || [])
+const activeLeafMenuIds = computed(() => collectLeafMenuIds(activeMenuTree.value))
+const activeCheckedLeafIds = computed(() => {
+  const leafIdSet = new Set(activeLeafMenuIds.value)
+  return (menuCheckedLeafMap[selectedModuleId.value] || []).filter(menuId => leafIdSet.has(menuId))
+})
+const allMenusChecked = computed(() => activeLeafMenuIds.value.length > 0 && activeCheckedLeafIds.value.length === activeLeafMenuIds.value.length)
+const allMenusIndeterminate = computed(() => activeCheckedLeafIds.value.length > 0 && activeCheckedLeafIds.value.length < activeLeafMenuIds.value.length)
 
 const showMessage = (message, type = 'error') => {
   ElMessage({ message, type, plain: true, showClose: true })
@@ -354,6 +359,9 @@ const deleteRole = async (roleId) => {
     // 错误已由 request.js 提示，无需再按成功处理
   } else if (res?.code === 200) {
     showMessage(res.message, 'success')
+    if (roleList.value.length === 1 && pagination.pageIndex > 1) {
+      pagination.pageIndex -= 1
+    }
     fetchRolePages()
   } else {
     showMessage(res?.message, Number(res?.code) === 400 ? 'warning' : 'error')
@@ -446,55 +454,6 @@ const handleDialogClose = () => {
   editFormRef.value?.clearValidate()
 }
 
-const fetchRoleModuleList = async (roleId) => {
-  const res = await post(GET_ROLE_MODULE_LIST_API.GET_ROLE_MODULE_LIST, { roleId })
-  if (res?.code === 200) {
-    moduleTreeData.value = res.data || []
-    defaultCheckedModules.value = (res.data || [])
-      .filter(item => item.isChecked)
-      .map(item => item.moduleId)
-  } else {
-    showMessage(res?.message || t('systembasicmgmt.role.fetchModuleListFail'), Number(res?.code) === 400 ? 'warning' : 'error')
-  }
-}
-
-const handleConfigModule = async (row) => {
-  currentRoleId.value = row.roleId
-  currentRoleName.value = row.roleNameCn || row.roleName || ''
-  await fetchRoleModuleList(row.roleId)
-  moduleDialogVisible.value = true
-}
-
-const saveModuleConfig = async () => {
-  const checkedIds = moduleTreeRef.value?.getCheckedKeys() || []
-  const collectModuleIds = (nodes) => nodes.flatMap(node => [
-    node.moduleId,
-    ...(node.children?.length ? collectModuleIds(node.children) : [])
-  ])
-  const allModuleIds = collectModuleIds(moduleTreeData.value)
-  const res = await post(UPDATE_ROLE_MODULE_CONFIG_API.UPDATE_ROLE_MODULE_CONFIG, {
-    roleId: currentRoleId.value,
-    SelectedModuleIds: checkedIds,
-    UnSelectedModuleIds: allModuleIds.filter(id => !checkedIds.includes(id))
-  })
-  if (isHandled(res)) {
-    // 错误已由 request.js 提示，无需再按成功处理
-  } else if (res?.code === 200) {
-    moduleDialogVisible.value = false
-    showMessage(res?.message || t('systembasicmgmt.role.moduleConfigSuccess'), 'success')
-  } else {
-    showMessage(res?.message || t('systembasicmgmt.role.moduleConfigFailed'), Number(res?.code) === 400 ? 'warning' : 'error')
-  }
-}
-
-const handleModuleDialogClose = () => {
-  moduleTreeData.value = []
-  defaultCheckedModules.value = []
-  currentRoleId.value = ''
-  currentRoleName.value = ''
-  nextTick(() => moduleTreeRef.value?.setCheckedKeys([]))
-}
-
 /** 只返回叶子节点的 ID，确保 el-tree 正确显示半选中状态 */
 const collectCheckedLeafMenuIds = (menuList) => {
   let checkedIds = []
@@ -510,75 +469,134 @@ const collectCheckedLeafMenuIds = (menuList) => {
   return checkedIds
 }
 
-const fetchRoleMenuTree = async (roleId, moduleId) => {
-  const res = await post(GET_ROLE_MENU_TREE_API.GET_ROLE_MENU_TREE, { roleId, moduleId })
-  if (res?.code === 200) {
-    menuTreeData.value = res.data || []
-    const checkedIds = collectCheckedLeafMenuIds(res.data || [])
-    defaultCheckedMenus.value = checkedIds
-    nextTick(() => menuTreeRef.value?.setCheckedKeys(checkedIds))
-  } else {
-    showMessage(res?.message || t('systembasicmgmt.role.fetchMenuTreeFail'), Number(res?.code) === 400 ? 'warning' : 'error')
-  }
+const collectLeafMenuIds = (menuList) => {
+  let leafIds = []
+  menuList.forEach(menu => {
+    const children = menu.menuChildren || []
+    if (children.length > 0) {
+      leafIds = leafIds.concat(collectLeafMenuIds(children))
+    } else {
+      leafIds.push(menu.menuId)
+    }
+  })
+  return leafIds
 }
 
-const fetchRoleModuleDropdown = async () => {
-  const formData = new FormData()
-  formData.append('roleId', String(currentRoleId.value))
-  const res = await post(GET_ROLE_MODULE_DROPDOWN_API.GET_ROLE_MODULE_DROPDOWN, formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-    skipDedupe: true
-  })
+/** 返回已选叶子菜单及其所有祖先菜单 ID（对应 el-tree 的选中 + 半选中节点） */
+const collectSelectedMenuIds = (menuList, checkedLeafIds) => {
+  const leafSet = new Set(checkedLeafIds)
+  const selectedIds = []
+  const walk = (menus) => {
+    let hasSelected = false
+    menus.forEach(menu => {
+      const children = menu.menuChildren || []
+      const childSelected = children.length > 0 ? walk(children) : leafSet.has(menu.menuId)
+      if (childSelected) {
+        selectedIds.push(menu.menuId)
+        hasSelected = true
+      }
+    })
+    return hasSelected
+  }
+  walk(menuList)
+  return selectedIds
+}
+
+const resetConfigState = () => {
+  moduleList.value = []
+  selectedModuleId.value = ''
+  defaultCheckedMenuKeys.value = []
+  Object.keys(menuCheckedLeafMap).forEach(key => delete menuCheckedLeafMap[key])
+}
+
+const syncActiveMenuSelection = () => {
+  if (!selectedModuleId.value || !menuTreeRef.value) return
+  const checkedLeafNodes = menuTreeRef.value.getCheckedNodes(true) || []
+  menuCheckedLeafMap[selectedModuleId.value] = checkedLeafNodes.map(node => node.menuId)
+}
+
+const handleToggleAllMenus = (checked) => {
+  if (!selectedModuleId.value) return
+  const leafIds = checked ? [...activeLeafMenuIds.value] : []
+  menuCheckedLeafMap[selectedModuleId.value] = leafIds
+  menuTreeRef.value?.setCheckedKeys(leafIds)
+}
+
+const fetchPermissionConfig = async (roleId) => {
+  configLoading.value = true
+  const res = await post(GET_ROLE_PERMISSION_CONFIG_API.GET_ROLE_PERMISSION_CONFIG, { roleId })
   if (res?.code === 200) {
-    moduleOptions.value = res.data || []
-    const firstValidModule = moduleOptions.value.find(item => !item.disabled)
-    if (firstValidModule) {
-      selectedModuleId.value = firstValidModule.moduleId
-      await fetchRoleMenuTree(currentRoleId.value, firstValidModule.moduleId)
+    moduleList.value = res.data || []
+    moduleList.value.forEach(module => {
+      menuCheckedLeafMap[module.moduleId] = collectCheckedLeafMenuIds(module.menuChildren || [])
+    })
+    const firstModule = moduleList.value[0]
+    if (firstModule) {
+      selectedModuleId.value = firstModule.moduleId
+      defaultCheckedMenuKeys.value = [...(menuCheckedLeafMap[firstModule.moduleId] || [])]
     }
   } else {
-    showMessage(res?.message || t('systembasicmgmt.role.fetchModuleDropdownFail'), Number(res?.code) === 400 ? 'warning' : 'error')
+    showMessage(res?.message || t('systembasicmgmt.role.fetchConfigFail'), Number(res?.code) === 400 ? 'warning' : 'error')
+    configDialogVisible.value = false
   }
+  configLoading.value = false
 }
 
-const handleConfigMenu = async (row) => {
+const handleConfigPermission = async (row) => {
+  resetConfigState()
   currentRoleId.value = row.roleId
   currentRoleName.value = row.roleNameCn || row.roleName || ''
-  await fetchRoleModuleDropdown()
-  menuDialogVisible.value = true
+  configDialogVisible.value = true
+  await fetchPermissionConfig(row.roleId)
 }
 
-const handleModuleChange = async (moduleId) => {
-  if (!moduleId) return
-  await fetchRoleMenuTree(currentRoleId.value, moduleId)
+const handleModuleCheckChange = (module, checked) => {
+  module.isChecked = checked
 }
 
-const saveMenuConfig = async () => {
-  const checkedIds = menuTreeRef.value?.getCheckedKeys() || []
-  const halfCheckedIds = menuTreeRef.value?.getHalfCheckedKeys() || []
-  const res = await post(UPDATE_ROLE_MENU_CONFIG_API.UPDATE_ROLE_MENU_CONFIG, {
-    roleId: currentRoleId.value,
-    moduleId: selectedModuleId.value,
-    SelectedMenuIds: [...checkedIds, ...halfCheckedIds]
+const handleSelectModule = (module) => {
+  if (module.moduleId === selectedModuleId.value) return
+  syncActiveMenuSelection()
+  selectedModuleId.value = module.moduleId
+  defaultCheckedMenuKeys.value = [...(menuCheckedLeafMap[module.moduleId] || [])]
+}
+
+const savePermissionConfig = async () => {
+  syncActiveMenuSelection()
+  const selectedModuleIds = moduleList.value
+    .filter(module => module.isChecked)
+    .map(module => module.moduleId)
+
+  const selectedMenuIds = []
+  moduleList.value.forEach(module => {
+    if (!module.isChecked) return
+    const leafIds = menuCheckedLeafMap[module.moduleId] || []
+    selectedMenuIds.push(...collectSelectedMenuIds(module.menuChildren || [], leafIds))
   })
+
+  configSubmitting.value = true
+  const res = await post(UPDATE_ROLE_PERMISSION_CONFIG_API.UPDATE_ROLE_PERMISSION_CONFIG, {
+    roleId: currentRoleId.value,
+    selectedModuleIds,
+    selectedMenuIds
+  })
+  configSubmitting.value = false
   if (isHandled(res)) {
     // 错误已由 request.js 提示，无需再按成功处理
   } else if (res?.code === 200) {
-    menuDialogVisible.value = false
-    showMessage(res?.message || t('systembasicmgmt.role.menuConfigSuccess'), 'success')
+    configDialogVisible.value = false
+    showMessage(res?.message || t('systembasicmgmt.role.configSaveSuccess'), 'success')
   } else {
-    showMessage(res?.message || t('systembasicmgmt.role.menuConfigFailed'), Number(res?.code) === 400 ? 'warning' : 'error')
+    showMessage(res?.message || t('systembasicmgmt.role.configSaveFailed'), Number(res?.code) === 400 ? 'warning' : 'error')
   }
 }
 
-const handleMenuDialogClose = () => {
-  menuTreeData.value = []
-  defaultCheckedMenus.value = []
-  moduleOptions.value = []
-  selectedModuleId.value = ''
+const handleConfigDialogClose = () => {
+  resetConfigState()
   currentRoleId.value = ''
   currentRoleName.value = ''
-  nextTick(() => menuTreeRef.value?.setCheckedKeys([]))
+  configLoading.value = false
+  configSubmitting.value = false
 }
 
 onMounted(() => {
@@ -606,19 +624,55 @@ onUnmounted(() => {
   font-size: 14px;
 }
 
-.menu-config-container {
+.config-container {
   display: flex;
   gap: 15px;
   height: 400px;
   max-height: 400px;
 }
 
-.module-select-section {
-  flex: 0 0 200px;
+.module-section {
+  flex: 0 0 220px;
   padding: 15px;
   background-color: #fafafa;
   border-radius: 6px;
   border: 1px solid #e4e7ed;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.module-list {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.module-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+}
+
+.module-name {
+  flex: 1;
+  cursor: pointer;
+  color: #606266;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 6px;
+  border-radius: 4px;
+}
+
+.module-name:hover {
+  color: #409eff;
+}
+
+.module-name.is-active {
+  color: #409eff;
+  font-weight: 600;
+  background-color: #ecf5ff;
 }
 
 .menu-tree-section {
@@ -627,20 +681,64 @@ onUnmounted(() => {
   background-color: #fafafa;
   border-radius: 6px;
   border: 1px solid #e4e7ed;
-  overflow-y: auto;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
 }
 
-.menu-tree-section :deep(.el-tree) {
+.menu-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid #409eff;
+}
+
+.menu-section-header .section-title {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.menu-tree-wrapper {
+  position: relative;
   flex: 1;
   overflow-y: auto;
+}
+
+.menu-tree-wrapper.is-disabled .el-tree {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.menu-tree-wrapper :deep(.el-tree) {
   background-color: transparent;
 }
 
-.menu-tree-section :deep(.el-tree-node__content) {
+.menu-tree-wrapper :deep(.el-tree-node__content) {
   height: 32px;
   line-height: 32px;
+}
+
+.menu-disabled-tip {
+  position: absolute;
+  top: 8px;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  text-align: center;
+  font-size: 12px;
+  color: #909399;
+}
+
+.menu-empty-tip {
+  text-align: center;
+  color: #909399;
+  font-size: 13px;
+  padding-top: 12px;
 }
 
 .section-title {
@@ -650,24 +748,5 @@ onUnmounted(() => {
   margin-bottom: 12px;
   padding-bottom: 8px;
   border-bottom: 2px solid #409eff;
-}
-
-.module-tree-container {
-  padding: 15px;
-  background-color: #fafafa;
-  border-radius: 6px;
-  border: 1px solid #e4e7ed;
-  height: 400px;
-  max-height: 400px;
-  overflow-y: auto;
-}
-
-.module-tree-container :deep(.el-tree) {
-  background-color: transparent;
-}
-
-.module-tree-container :deep(.el-tree-node__content) {
-  height: 32px;
-  line-height: 32px;
 }
 </style>

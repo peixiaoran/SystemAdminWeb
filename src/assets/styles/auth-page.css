@@ -25,7 +25,7 @@
 
 .auth-title {
   margin: 0;
-  font-size: 36px;
+  font-size: 32px;
   font-weight: 700;
   line-height: 1.25;
   letter-spacing: 3px;
@@ -34,7 +34,7 @@
 
 .auth-subtitle {
   margin: 12px 0 0;
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.6;
   letter-spacing: 0.5px;
   color: #6b6b6b;
@@ -278,7 +278,7 @@
   }
 
   .auth-title {
-    font-size: 30px;
+    font-size: 27px;
   }
 
   .auth-card {

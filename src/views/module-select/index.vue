@@ -303,11 +303,11 @@ const logout = async () => {
 .username {
   font-size: 14px;
   font-weight: 500;
-  color: var(--el-text-color-primary);
+  color: #111111;
 }
 
 .dropdown-icon {
-  color: var(--el-text-color-secondary);
+  color: #8c8c8c;
   font-size: 12px;
 }
 
@@ -370,33 +370,31 @@ const logout = async () => {
   height: 286px;
   display: flex;
   flex-direction: column;
-  border-radius: calc(var(--el-border-radius-base) + 10px);
+  border-radius: 24px;
   transition:
-    transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-    box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+    transform 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+    box-shadow 0.25s cubic-bezier(0.4, 0, 0.2, 1),
     border-color 0.22s ease;
   cursor: pointer;
   overflow: hidden;
-  background: var(--el-bg-color, #ffffff);
-  border: 1px solid var(--el-border-color-lighter);
-  box-shadow: var(--el-box-shadow-light);
+  background: #ffffff;
+  border: 1px solid #e6e6e6;
+  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.04);
 }
 
 .pmenu-card:hover {
   transform: translateY(-4px);
-  border-color: var(--el-color-primary-light-7);
-  box-shadow:
-    var(--el-box-shadow),
-    0 12px 40px color-mix(in srgb, var(--el-color-primary) 10%, transparent);
+  border-color: #d4d4d4;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.08);
 }
 
 .pmenu-icon {
-  height: 100px;
+  height: 104px;
   display: flex;
   justify-content: center;
   align-items: center;
-  background: var(--el-color-primary-light-9);
-  color: var(--el-color-primary);
+  background: #f4f4f4;
+  color: #111111;
   position: relative;
 }
 
@@ -407,18 +405,13 @@ const logout = async () => {
   left: 0;
   right: 0;
   height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    var(--el-border-color-light),
-    transparent
-  );
+  background: linear-gradient(90deg, transparent, #e6e6e6, transparent);
 }
 
 .pmenu-info {
   flex: 1;
-  padding: 20px 20px 13px 20px;
-  background: var(--el-bg-color, #ffffff);
+  padding: 22px 22px 16px 22px;
+  background: #ffffff;
   text-align: center;
   display: flex;
   flex-direction: column;
@@ -427,9 +420,9 @@ const logout = async () => {
 .pmenu-info h2 {
   font-size: 18px;
   margin: 0 0 12px 0;
-  color: var(--el-text-color-primary);
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  color: #111111;
+  font-weight: 700;
+  letter-spacing: 0.5px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -437,10 +430,11 @@ const logout = async () => {
 
 .pmenu-info p {
   font-size: 13px;
-  color: var(--el-text-color-secondary);
+  color: #6b6b6b;
   margin: 0;
   line-height: 1.55;
-  height: 56px;
+  /* 固定 3 行高度，超出部分以省略号收尾 */
+  height: 61px;
   overflow: hidden;
   display: -webkit-box;
   -webkit-line-clamp: 3;
@@ -499,7 +493,7 @@ const logout = async () => {
   border-radius: 50%;
   background: radial-gradient(
     circle,
-    color-mix(in srgb, var(--el-color-primary) 16%, transparent) 0%,
+    rgba(17, 17, 17, 0.12) 0%,
     transparent 68%
   );
   animation: halo-pulse 2s ease-in-out infinite;
@@ -518,8 +512,8 @@ const logout = async () => {
   background: conic-gradient(
     from 0deg,
     transparent 0%,
-    var(--el-color-primary-light-7) 35%,
-    var(--el-color-primary) 100%
+    #d9d9d9 35%,
+    #111111 100%
   );
   -webkit-mask: radial-gradient(
     farthest-side,
@@ -540,8 +534,8 @@ const logout = async () => {
   background: conic-gradient(
     from 180deg,
     transparent 0%,
-    var(--el-color-primary-light-5) 60%,
-    var(--el-color-primary-light-3) 100%
+    #e6e6e6 60%,
+    #c0c0c0 100%
   );
   -webkit-mask: radial-gradient(
     farthest-side,
@@ -563,7 +557,7 @@ const logout = async () => {
 /* 中心图标：轻微呼吸缩放 */
 .loading-core {
   position: relative;
-  color: var(--el-color-primary);
+  color: #111111;
   animation: core-breathe 2s ease-in-out infinite;
 }
 
@@ -575,7 +569,7 @@ const logout = async () => {
 .loading-text {
   margin: 0;
   font-size: 14px;
-  color: var(--el-text-color-regular);
+  color: #6b6b6b;
   letter-spacing: 0.04em;
 }
 
@@ -590,7 +584,7 @@ const logout = async () => {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--el-color-primary-light-5);
+  background: #d9d9d9;
   animation: dot-wave 1.2s ease-in-out infinite;
 }
 
@@ -605,11 +599,11 @@ const logout = async () => {
 @keyframes dot-wave {
   0%, 60%, 100% {
     transform: translateY(0);
-    background: var(--el-color-primary-light-7);
+    background: #d9d9d9;
   }
   30% {
     transform: translateY(-5px);
-    background: var(--el-color-primary);
+    background: #111111;
   }
 }
 
@@ -660,7 +654,7 @@ const logout = async () => {
     margin-top: 30px;
     padding: 15px;
   }
-  
+
   .pmenu-card {
     height: 268px;
   }
@@ -680,7 +674,7 @@ const logout = async () => {
   
   .pmenu-info p {
     font-size: 12px;
-    height: 44px;
+    height: 38px;
     -webkit-line-clamp: 2;
     line-clamp: 2;
   }
@@ -719,7 +713,7 @@ const logout = async () => {
   
   .pmenu-info p {
     font-size: 11px;
-    height: 39px;
+    height: 35px;
   }
 
   .loading-indicator {
@@ -728,40 +722,40 @@ const logout = async () => {
   }
 }
 
-/* 下拉：主色 hover 与 LanguageSwitcher / 布局侧栏一致 */
+/* 下拉：黑灰色调，与登录页保持一致 */
 :deep(.el-dropdown-menu) {
   padding: 8px;
-  border-radius: calc(var(--el-border-radius-base) + 8px);
-  box-shadow: var(--el-box-shadow-light);
-  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 12px;
+  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.08);
+  border: 1px solid #e6e6e6;
   min-width: 168px;
-  background-color: var(--el-bg-color-overlay, var(--el-fill-color-blank));
+  background-color: #ffffff;
 }
 
 :deep(.el-dropdown-menu__item) {
   padding: 8px 12px;
-  border-radius: var(--el-border-radius-base);
+  border-radius: 8px;
   margin-bottom: 4px;
   font-size: 14px;
-  color: var(--el-text-color-regular);
+  color: #111111;
   display: flex;
   align-items: center;
 }
 
 :deep(.el-dropdown-menu__item:not(.is-disabled):focus),
 :deep(.el-dropdown-menu__item:not(.is-disabled):hover) {
-  background-color: var(--el-color-primary-light-9);
-  color: var(--el-color-primary);
+  background-color: #f4f4f4;
+  color: #111111;
 }
 
 :deep(.el-dropdown-menu__item i) {
   margin-right: 8px;
   font-size: 16px;
-  color: var(--el-text-color-secondary);
+  color: #8c8c8c;
 }
 
 :deep(.el-dropdown-menu__item:not(.is-disabled):hover i) {
-  color: var(--el-color-primary);
+  color: #111111;
 }
 
 :deep(.el-dropdown-menu__item--divided) {

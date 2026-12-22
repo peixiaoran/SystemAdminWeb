@@ -49,6 +49,8 @@ export const clearClientSession = (options = {}) => {
   clearAuthStorage()
   safeStorageRemove('tabs-store')
   safeStorageRemove('pmenu-store')
+  // 菜单展开状态一并重置，下次登录从初始（全部收起）状态开始
+  safeStorageRemove('menu-openeds')
 
   if (keepLanguage && language) {
     safeStorageSet('language', language)

@@ -82,6 +82,7 @@
             <el-form-item :label="$t('systembasicmgmt.module.moduleCode')" prop="moduleCode">
               <el-input v-model="editForm.moduleCode"
                         style="width:100%"
+                        :disabled="editForm.moduleId !== NEW_MODULE_ID"
                         :placeholder="$t('systembasicmgmt.module.pleaseInputModuleCode')" />
             </el-form-item>
             <el-form-item :label="$t('systembasicmgmt.module.moduleNameCn')" prop="moduleNameCn">
@@ -294,6 +295,9 @@ const deleteModule = async (moduleId) => {
     // 错误已由 request.js 提示，无需再按成功处理
   } else if (res?.code === 200) {
     showMessage(res.message, 'success')
+    if (moduleList.value.length === 1 && pagination.pageIndex > 1) {
+      pagination.pageIndex -= 1
+    }
     fetchModulePages()
   } else {
     showMessage(res?.message, Number(res?.code) === 400 ? 'warning' : 'error')

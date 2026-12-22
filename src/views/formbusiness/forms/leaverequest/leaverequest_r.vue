@@ -116,7 +116,12 @@
           <el-col v-if="isStepFieldVisible('LeaveType')" :span="8">
             <el-form-item :label="t('formbusiness.leaverequest.leaveType')" prop="leaveType" class="is-submit-required">
               <el-select v-model="form.leaveType" :placeholder="t('formbusiness.leaverequest.pleaseSelectLeaveType')" :disabled="!isStepFieldEditable('LeaveType')" @change="onSelectChange('leaveType')">
-                <el-option v-for="type in leaveTypeOptions" :key="type.value" :label="type.label" :value="type.value" />
+                <el-option v-for="type in leaveTypeOptions" :key="type.value" :label="type.label" :value="type.value">
+                  <span class="leave-type-option">
+                    <span class="leave-type-option-name">{{ type.name }}</span>
+                    <span v-if="type.suffix" class="leave-type-option-suffix">{{ type.suffix }}</span>
+                  </span>
+                </el-option>
               </el-select>
             </el-form-item>
           </el-col>
@@ -141,10 +146,16 @@
               </div>
             </el-form-item>
           </el-col>
-          <el-col v-if="isAnyStepFieldVisible(['Agent', 'SelectAgent'])" :span="3" class="leave-policy-info-col">
-            <el-tooltip effect="light" placement="right" trigger="click" raw-content popper-class="leave-policy-tooltip" :content="leavePolicyTooltipHtml">
-              <el-icon class="leave-policy-info-icon"><QuestionFilled /></el-icon>
-            </el-tooltip>
+        </el-row>
+
+        <el-row v-if="isStepFieldVisible('LeaveType') && leavePolicy" :gutter="16" class="leave-policy-row">
+          <el-col :span="24">
+            <el-alert type="info" :closable="false" show-icon class="leave-policy-alert">
+              <template #title>{{ leavePolicy.title }}</template>
+              <ul v-if="leavePolicy.rules.length" class="leave-policy-alert-rules">
+                <li v-for="(rule, index) in leavePolicy.rules" :key="index">{{ rule }}</li>
+              </ul>
+            </el-alert>
           </el-col>
         </el-row>
 
@@ -532,7 +543,7 @@ import i18n from '@/i18n'
 import { ElMessage, ElMessageBox, ElNotification } from 'element-plus'
 import zhCn from 'element-plus/dist/locale/zh-cn.mjs'
 import en from 'element-plus/dist/locale/en.mjs'
-import { Upload, Search, Lock, QuestionFilled } from '@element-plus/icons-vue'
+import { Upload, Search, Lock } from '@element-plus/icons-vue'
 import ReviewLogCard from '../components/reviewlogcard.vue'
 import FormSkeleton from '../components/formskeleton.vue'
 import WorkflowDrawer from '../components/workflowdrawer.vue'
@@ -686,15 +697,27 @@ const agentDisplayText = computed(() => buildAgentDisplayValue(form.agentUserNo,
 
 /** 各类假别的匹配关键字（兼容中/英文后端返回值），对应 i18n 下 formbusiness.leaverequest.leavePolicy.<key> */
 const LEAVE_POLICY_KEYWORDS = [
-  { key: 'annual', keywords: ['年休', '年假', 'annual'] },
-  { key: 'sick', keywords: ['病假', 'sick'] },
+  { key: 'annual', keywords: ['特休', '年休', '年假', 'annual'] },
   { key: 'personal', keywords: ['事假', 'personal'] },
+  { key: 'workInjury', keywords: ['公伤病假', '公伤', 'work injury'] },
+  { key: 'sick', keywords: ['病假', 'sick'] },
+  { key: 'menstrual', keywords: ['生理假', 'menstrual'] },
+  { key: 'overseasOuting', keywords: ['国外公出', 'overseas business outing', 'overseas official outing', 'overseas outing'] },
+  { key: 'domesticOuting', keywords: ['国内公出', 'domestic business outing', 'domestic official outing', 'domestic outing'] },
+  { key: 'domesticTrip', keywords: ['国内出差', 'domestic business trip', 'domestic trip'] },
+  { key: 'compensatory', keywords: ['补休', 'compensatory', 'time off in lieu'] },
+  { key: 'shiftAdjust', keywords: ['调休', 'adjusted rest', 'shift adjustment'] },
   { key: 'marriage', keywords: ['婚假', 'marriage', 'wedding'] },
-  { key: 'maternity', keywords: ['产假', 'maternity'] },
+  { key: 'bereavement', keywords: ['丧假', 'bereavement', 'funeral'] },
+  { key: 'bedRest', keywords: ['安胎', 'bed rest', 'pregnancy rest'] },
   { key: 'paternity', keywords: ['陪产', 'paternity'] },
-  { key: 'familyCare', keywords: ['护理假', '家庭照顾', 'family care', 'nursing leave'] },
-  { key: 'breastfeeding', keywords: ['哺乳', 'breastfeed', 'nursing time'] },
-  { key: 'bereavement', keywords: ['丧假', 'bereavement', 'funeral'] }
+  { key: 'prenatalCheckup', keywords: ['产检假', '产检', 'prenatal checkup'] },
+  { key: 'miscarriage3Plus', keywords: ['三个月以上', '3 months or more', 'over 3 months'] },
+  { key: 'miscarriage2To3', keywords: ['二个月以上', '2 months or more'] },
+  { key: 'miscarriageUnder2', keywords: ['未满二个月', '未满2个月', '未满两个月', 'less than 2 months'] },
+  { key: 'maternity', keywords: ['产假', 'maternity'] },
+  { key: 'companyOfficial', keywords: ['公司公假', 'company official'] },
+  { key: 'governmentOfficial', keywords: ['政府公假', 'government official'] }
 ]
 
 function matchLeavePolicyKey (leaveTypeLabel) {
@@ -708,18 +731,27 @@ function matchLeavePolicyKey (leaveTypeLabel) {
 
 const leaveTypeOptions = ref([])
 
-const leavePolicyTooltipHtml = computed(() => {
+function splitLeaveTypeLabel(label) {
+  const text = String(label || '').trim()
+  const matched = text.match(/^([^（(]+)[（(](.+)[）)]$/)
+  if (!matched) return { name: text, suffix: '' }
+  return { name: matched[1].trim(), suffix: matched[2].trim() }
+}
+
+const leavePolicy = computed(() => {
   const currentLabel = leaveTypeOptions.value.find(
     (item) => String(item.value) === String(form.leaveType || '')
   )?.label
   const key = matchLeavePolicyKey(currentLabel)
-  if (!key) {
-    return `<div class="leave-policy-tooltip-content leave-policy-empty">${t('formbusiness.leaverequest.leavePolicy.emptyHint')}</div>`
-  }
+  if (!key) return null
   const title = t(`formbusiness.leaverequest.leavePolicy.${key}.title`)
   const ruleList = tm(`formbusiness.leaverequest.leavePolicy.${key}.rules`)
-  const items = (Array.isArray(ruleList) ? ruleList : []).map((rule) => `<li>${rule}</li>`).join('')
-  return `<div class="leave-policy-tooltip-content"><div class="leave-policy-section"><div class="leave-policy-section-title">${title}</div><ul class="leave-policy-section-rules">${items}</ul></div></div>`
+  const rules = Array.isArray(ruleList) ? ruleList : []
+  if (!rules.length) return null
+  return {
+    title,
+    rules
+  }
 })
 const leaveBalances = ref([])
 const leaveBalanceLoading = ref(false)
@@ -1537,18 +1569,24 @@ async function getLeaveTypeOptions () {
       return
     }
     const list = Array.isArray(res.data) ? res.data : []
-    leaveTypeOptions.value = list.map(item => ({
-      label: item.leaveTypeName ?? item.LeaveTypeName ?? '',
-      value: String(
-        item.leaveTypeCode ??
-          item.LeaveTypeCode ??
-          item.leaveTypeId ??
-          item.LeaveTypeId ??
-          item.leaveType ??
-          item.LeaveType ??
-          ''
-      )
-    }))
+    leaveTypeOptions.value = list.map(item => {
+      const label = item.leaveTypeName ?? item.LeaveTypeName ?? ''
+      const { name, suffix } = splitLeaveTypeLabel(label)
+      return {
+        label,
+        name,
+        suffix,
+        value: String(
+          item.leaveTypeCode ??
+            item.LeaveTypeCode ??
+            item.leaveTypeId ??
+            item.LeaveTypeId ??
+            item.leaveType ??
+            item.LeaveType ??
+            ''
+        )
+      }
+    })
   } catch {}
 }
 
@@ -2604,10 +2642,10 @@ onMounted(async () => {
 .leave-balance-float-card {
   pointer-events: auto;
   padding: 14px 14px 16px;
-  border: 1px solid var(--el-border-color-light);
-  border-radius: 10px;
+  border: 1.5px solid #c0c4cc;
+  border-radius: 12px;
   background: #fff;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.04);
   box-sizing: border-box;
 }
 
@@ -2781,6 +2819,7 @@ onMounted(async () => {
     max-width: none;
     transform: none;
   }
+
 }
 
 .agent-field-control {
@@ -2829,56 +2868,44 @@ onMounted(async () => {
   width: 100%;
 }
 
-.leave-policy-info-col {
-  display: flex;
-  align-items: center;
-  height: 32px;
+.leave-policy-row {
+  margin-bottom: 18px;
 }
 
-.leave-policy-info-icon {
-  flex-shrink: 0;
-  margin-left: 44px;
-  cursor: pointer;
-  color: var(--el-text-color-placeholder);
-  font-size: 16px;
+.leave-policy-alert {
+  border-radius: 8px;
 }
 
-</style>
-
-<style>
-/* el-tooltip 的弹层通过 Teleport 挂到 body 下，且内容是原始 HTML 字符串，不受本组件 scoped 样式约束，因此单独放在非 scoped 块中 */
-.leave-policy-tooltip.el-popper {
-  max-width: 420px;
+.leave-policy-alert :deep(.el-alert__title) {
+  font-size: 13px;
+  font-weight: 600;
+  color: #2b6cb0;
 }
 
-.leave-policy-tooltip-content {
-  max-height: 420px;
-  overflow-y: auto;
+.leave-policy-alert-rules {
+  margin: 2px 0 0;
+  padding-left: 18px;
   font-size: 12px;
   line-height: 1.6;
+  color: #4a5a72;
 }
 
-.leave-policy-empty {
-  color: var(--el-text-color-secondary);
-}
-
-.leave-policy-section + .leave-policy-section {
-  margin-top: 10px;
-}
-
-.leave-policy-section-title {
-  font-weight: 600;
-  color: var(--el-text-color-primary);
-  margin-bottom: 2px;
-}
-
-.leave-policy-section-rules {
-  margin: 0;
-  padding-left: 18px;
-  color: var(--el-text-color-regular);
-}
-
-.leave-policy-section-rules li {
+.leave-policy-alert-rules li {
   margin: 2px 0;
 }
+
+.leave-type-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+}
+
+.leave-type-option-suffix {
+  color: #909399;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
 </style>
