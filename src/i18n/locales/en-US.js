@@ -55,7 +55,7 @@ export default {
     requestTimeoutMessage: 'Request timeout',
     yes: 'Yes',
     no: 'No',
-    automaticApprovalHint: 'This form requires one more manual approval. Click "Approve Again" below to continue.',
+    automaticApprovalHint: 'This form requires one more manual approval. Click "Approve Again" below to continue',
     approveAgain: 'Approve Again',
     refresh: 'Refresh',
     months: {
@@ -353,6 +353,19 @@ export default {
     },
 
     // Workflow Step Page Specific
+    workflowhandover: {
+      pending: 'Pending approvals', assigned: 'Assigned approvers',
+      pendingTip: 'Transfer all current pending approvals owned by the source user. Applicant ownership, completed records and workflow configurations stay unchanged. Tasks held solely as an agent are excluded. The source user need not have left',
+      assignedTip: 'Replace the source in all designated approver configurations. This affects tasks created later, including re-entry after rejection. Existing pending tasks retain their owners. If the replacement is already configured in a step, the entries are merged',
+      source: 'Original approver', target: 'Replacement', preview: 'Preview scope', execute: 'Confirm handover',
+      scope: '{count} items across all pages will be transferred. The replacement must be employed and unfrozen; review permission is not required',
+      formNo: 'Form number', formType: 'Form type', step: 'Workflow step', mode: 'Approval mode',
+      userNo: 'Employee no.', userName: 'User name', department: 'Department', position: 'Position',
+      resigned: 'Resigned', frozen: 'Frozen', Review: 'Single', OrReview: 'Any one', AndReview: 'All',
+      chooseUsers: 'Select two different users for the source and replacement',
+      confirm: 'Transfer all {count} previewed items from "{source}" to "{target}"?',
+      success: '{count} items transferred successfully'
+    },
     workflowstep: {
       ariaFilterLabel: 'Workflow Step Filter',
       formGroupName: 'Form Group',
@@ -396,8 +409,12 @@ export default {
       pleaseSelectDepartment: 'Please select department',
       userNo: 'User No.',
       userName: 'User Name',
+      selectUser: 'Select User',
+      selectedUsers: 'Selected Users',
       searchUser: 'Search User',
-      pleaseSelectUser: 'Please select a user from the table below',
+      singleUserOnly: 'Single review allows only one approver',
+      singleUserReselect: 'Switched to single review. Please select one approver again',
+      pleaseSelectUser: 'Please select assigned approvers',
       userTableDepartment: 'Department',
       userTablePosition: 'Position',
       userTableLabor: 'Labor',
@@ -426,7 +443,7 @@ export default {
       updateFieldPermissionSuccess: 'Field permissions saved successfully',
       updateFieldPermissionFailed: 'Failed to save field permissions',
       overwriteAllStepFieldPermission: 'Overwrite All Steps',
-      overwriteAllFieldPermissionConfirm: 'Overwrite the field permissions of all steps under this form type with the current settings? This cannot be undone.',
+      overwriteAllFieldPermissionConfirm: 'Overwrite the field permissions of all steps under this form type with the current settings? This cannot be undone',
       overwriteAllFieldPermissionSuccess: 'Field permissions overwritten for all steps',
       overwriteAllFieldPermissionFailed: 'Failed to overwrite field permissions for all steps',
     },
@@ -578,7 +595,7 @@ export default {
       submit: 'Edit',
       approval: 'Review',
       invalidate: 'Voided',
-      voidConfirm: 'Void this form? This cannot be undone.',
+      voidConfirm: 'Void this form? This cannot be undone',
       voidSuccess: 'Voided successfully',
       voidFailed: 'Voided failed',
       pleaseSelectFormGroup: 'Please select form group',
@@ -618,7 +635,7 @@ export default {
       getVoidedFormsFailed: 'Failed to get voided forms list',
       getFailed: 'Failed to load data',
       delete: 'Permanently Delete',
-      deleteConfirm: 'Are you sure you want to permanently delete this form? This action cannot be undone.',
+      deleteConfirm: 'Are you sure you want to permanently delete this form? This action cannot be undone',
       deleteSuccess: 'Permanently deleted successfully',
       deleteFailed: 'Failed to permanently delete',
       filterQuery: 'Filter Query',
@@ -733,13 +750,13 @@ export default {
       getBasicFormQueryFailed: 'Failed to get form query data',
       getFailed: 'Failed to get form query data',
       operation: 'Operation',
-      printPdf: 'Generate PDF',
-      printing: 'Generating...',
-      printFailed: 'Failed to generate PDF',
-      batchPrint: 'Batch Generate PDF',
-      batchPrinting: 'Generating...',
-      batchPrintFailed: 'Failed to batch generate PDF',
-      pleaseSelectFormsToPrint: 'Please select forms to generate PDF first',
+      printPdf: 'Export Form',
+      printing: 'Exporting...',
+      printFailed: 'Failed to export form',
+      batchPrint: 'Batch Export Forms',
+      batchPrinting: 'Exporting...',
+      batchPrintFailed: 'Failed to batch export forms',
+      pleaseSelectFormsToPrint: 'Please select forms to export first',
       filterQuery: 'Filter Query',
       clearAll: 'Clear All',
       dateRange: 'Applicant Date',
@@ -770,13 +787,13 @@ export default {
       getGeneralFormQueryFailed: 'Failed to get form query data',
       getFailed: 'Failed to get form query data',
       operation: 'Operation',
-      printPdf: 'Generate PDF',
-      printing: 'Generating...',
-      printFailed: 'Failed to generate PDF',
-      batchPrint: 'Batch Generate PDF',
-      batchPrinting: 'Generating...',
-      batchPrintFailed: 'Failed to batch generate PDF',
-      pleaseSelectFormsToPrint: 'Please select forms to generate PDF first',
+      printPdf: 'Export Form',
+      printing: 'Exporting...',
+      printFailed: 'Failed to export form',
+      batchPrint: 'Batch Export Forms',
+      batchPrinting: 'Exporting...',
+      batchPrintFailed: 'Failed to batch export forms',
+      pleaseSelectFormsToPrint: 'Please select forms to export first',
       filterQuery: 'Filter Query',
       clearAll: 'Clear All',
       dateRange: 'Applicant Date',
@@ -847,22 +864,22 @@ export default {
       saveButton: 'Save',
       submitButton: 'Approval',
       submitConfirmTitle: 'Confirm submit',
-      submitConfirmMessage: 'Submit this form for approval? It will enter the review workflow.',
+      submitConfirmMessage: 'Submit this form for approval? It will enter the review workflow',
       submitSuccess: 'Submitted successfully',
       submitFailed: 'Submit failed',
       validateFailed: 'Leave request validation failed',
       approvalResultTitle: 'Approval Submitted',
-      approvalResultSubTitle: 'The form has been submitted successfully. Please wait for approval.',
-      forbiddenResultSubTitle: 'This action is restricted by workflow rules.',
+      approvalResultSubTitle: 'The form has been submitted successfully. Please wait for approval',
+      forbiddenResultSubTitle: 'This action is restricted by workflow rules',
       forbiddenReviewEyebrow: 'Approval Restricted',
       forbiddenReviewTitle: 'Unable to Review This Leave Request',
-      forbiddenReviewSubTitle: 'You are not an approver of the current step, or this leave request has already been processed. Please refresh the pending list and try again.',
+      forbiddenReviewSubTitle: 'You are not an approver of the current step, or this leave request has already been processed. Please refresh the pending list and try again',
       forbiddenViewEyebrow: 'Access Restricted',
       forbiddenViewTitle: 'Unable to View This Leave Request',
-      forbiddenViewSubTitle: 'You do not have permission to view this leave request. Please check the link or contact the system administrator.',
+      forbiddenViewSubTitle: 'You do not have permission to view this leave request. Please check the link or contact the system administrator',
       badRequestTitle: 'Request Cannot Be Completed',
-      badRequestFallbackMessage: 'No detailed message was returned by the server.',
-      badRequestHint: 'Invalid parameters, wrong form state, or access denied. Verify URL and form type.',
+      badRequestFallbackMessage: 'No detailed message was returned by the server',
+      badRequestHint: 'Invalid parameters, wrong form state, or access denied. Verify URL and form type',
       backToFormPending: 'Pending List',
       viewFormDetail: 'View Form Details',
       attachments: 'Attachments',
@@ -881,7 +898,7 @@ export default {
       attachmentTipNursing: 'Medical or hospitalization proof of care recipient',
       attachmentTipBereavement: 'Death certificate or proof of relationship required',
       leavePolicy: {
-        emptyHint: 'Please select a leave type first to see its rules.',
+        emptyHint: 'Please select a leave type first to see its rules',
         annual: {
           title: 'Annual Leave',
           rules: []
@@ -895,151 +912,151 @@ export default {
         sick: {
           title: 'Sick Leave',
           rules: [
-            'A medical certificate or medical receipt is required for leave of 1 day (inclusive) or more. Leave of less than 1 day does not require supporting documents.',
-            'Non-hospitalized sick leave must not exceed 30 days in total within 1 year.',
-            'Hospitalized sick leave must not exceed 1 year in total within 2 years.',
-            'Non-hospitalized and hospitalized sick leave combined must not exceed 1 year in total within 2 years.',
-            'Half pay for the first 30 days in a year; unpaid beyond 30 days.'
+            'A medical certificate or medical receipt is required for leave of 1 day (inclusive) or more. Leave of less than 1 day does not require supporting documents',
+            'Non-hospitalized sick leave must not exceed 30 days in total within 1 year',
+            'Hospitalized sick leave must not exceed 1 year in total within 2 years',
+            'Non-hospitalized and hospitalized sick leave combined must not exceed 1 year in total within 2 years',
+            'Half pay for the first 30 days in a year; unpaid beyond 30 days'
           ]
         },
         menstrual: {
           title: 'Menstrual Leave',
           rules: [
-            'Available to female employees who have difficulty working due to menstruation, up to 1 day per month.',
-            'Menstrual leave pay is paid at half salary.',
-            'No supporting documents required.'
+            'Available to female employees who have difficulty working due to menstruation, up to 1 day per month',
+            'Menstrual leave pay is paid at half salary',
+            'No supporting documents required'
           ]
         },
         domesticOuting: {
           title: 'Domestic Business Outing (Same-day Round Trip)',
           rules: [
-            'Employees who go out for company assignments and return on the same day may apply for a domestic business outing after approval by their supervisor.'
+            'Employees who go out for company assignments and return on the same day may apply for a domestic business outing after approval by their supervisor'
           ]
         },
         overseasOuting: {
           title: 'Overseas Business Outing (Same-day Round Trip)',
           rules: [
-            'Employees who go out for company assignments and return on the same day may apply for an overseas business outing after approval by their supervisor.'
+            'Employees who go out for company assignments and return on the same day may apply for an overseas business outing after approval by their supervisor'
           ]
         },
         domesticTrip: {
           title: 'Domestic Business Trip (Overnight)',
           rules: [
-            'Employees who need to go out for company assignments and stay overnight may apply for a domestic business trip after approval by their supervisor.'
+            'Employees who need to go out for company assignments and stay overnight may apply for a domestic business trip after approval by their supervisor'
           ]
         },
         compensatory: {
           title: 'Compensatory Leave',
           rules: [
-            'For employees who exchange overtime for compensatory time off.'
+            'For employees who exchange overtime for compensatory time off'
           ]
         },
         shiftAdjust: {
           title: 'Adjusted Rest Leave',
           rules: [
-            'For employees who adjust rest time with company approval.'
+            'For employees who adjust rest time with company approval'
           ]
         },
         marriage: {
           title: 'Marriage Leave',
           rules: [
-            'Must be taken within 3 months starting 10 days before the marriage registration date.',
-            '8 days of leave, to be taken in one continuous period in principle.',
-            'Supporting documents required: household registration transcript, marriage certificate, or supporting documents based on local customs.'
+            'Must be taken within 3 months starting 10 days before the marriage registration date',
+            '8 days of leave, to be taken in one continuous period in principle',
+            'Supporting documents required: household registration transcript, marriage certificate, or supporting documents based on local customs'
           ]
         },
         bereavement: {
           title: 'Bereavement Leave',
           rules: [
-            '8 days for the death of parents, adoptive parents, step-parents, or spouse.',
-            '6 days for the death of grandparents, children, spouse’s parents, or spouse’s adoptive or step-parents.',
-            '3 days for the death of great-grandparents, siblings, or spouse’s grandparents.',
-            'Leave may be taken in separate periods within 100 days from the date of the event (date of death), according to custom.',
-            'Supporting documents required: obituary, death certificate, or supporting documents based on local customs.'
+            '8 days for the death of parents, adoptive parents, step-parents, or spouse',
+            '6 days for the death of grandparents, children, spouse’s parents, or spouse’s adoptive or step-parents',
+            '3 days for the death of great-grandparents, siblings, or spouse’s grandparents',
+            'Leave may be taken in separate periods within 100 days from the date of the event (date of death), according to custom',
+            'Supporting documents required: obituary, death certificate, or supporting documents based on local customs'
           ]
         },
         bedRest: {
           title: 'Pregnancy Bed Rest Leave',
           rules: [
-            'Available to female employees who require bed rest during pregnancy as diagnosed by a physician.',
-            'Pregnancy bed rest leave is treated as sick leave; regardless of whether hospitalization is required, the rest period is calculated as hospitalized sick leave.',
-            'Supporting document required: medical certificate.'
+            'Available to female employees who require bed rest during pregnancy as diagnosed by a physician',
+            'Pregnancy bed rest leave is treated as sick leave; regardless of whether hospitalization is required, the rest period is calculated as hospitalized sick leave',
+            'Supporting document required: medical certificate'
           ]
         },
         prenatalCheckup: {
           title: 'Prenatal Checkup Leave',
           rules: [
-            'Available to female employees with actual prenatal checkup needs during pregnancy, providing 7 days of leave.',
-            'May be taken in separate periods, in units of 0.5 hour per application, with a limit of 1 application per day. Leave is granted during the employee’s pregnancy and may not be reserved until after delivery.',
-            'Supporting document required: prenatal checkup records from the maternal health handbook.'
+            'Available to female employees with actual prenatal checkup needs during pregnancy, providing 7 days of leave',
+            'May be taken in separate periods, in units of 0.5 hour per application, with a limit of 1 application per day. Leave is granted during the employee’s pregnancy and may not be reserved until after delivery',
+            'Supporting document required: prenatal checkup records from the maternal health handbook'
           ]
         },
         paternity: {
           title: 'Paternity Checkup and Paternity Leave',
           rules: [
-            'Available to male employees only.',
-            'Paternity leave: choose 7 days within the 15-day period consisting of the day of the spouse’s delivery and the days before and after it.',
-            'Prenatal checkup accompaniment leave: 7 days to accompany the spouse for prenatal checkups during pregnancy.',
-            'Supporting documents required: maternal health handbook prenatal checkup records (for checkup leave), birth certificate (for paternity leave).'
+            'Available to male employees only',
+            'Paternity leave: choose 7 days within the 15-day period consisting of the day of the spouse’s delivery and the days before and after it',
+            'Prenatal checkup accompaniment leave: 7 days to accompany the spouse for prenatal checkups during pregnancy',
+            'Supporting documents required: maternal health handbook prenatal checkup records (for checkup leave), birth certificate (for paternity leave)'
           ]
         },
         maternity: {
           title: 'Maternity Leave',
           rules: [
-            '56 days of leave before and after childbirth.',
-            'Must be taken in one continuous period; leave is calculated based on consecutive calendar days (including holidays), and work may not resume early.',
-            'Leave must begin no later than the delivery date.',
-            'Employees with 6 months or more of service receive full pay during leave; those with less than 6 months of service receive half pay.',
-            'Supporting document required: birth certificate.'
+            '56 days of leave before and after childbirth',
+            'Must be taken in one continuous period; leave is calculated based on consecutive calendar days (including holidays), and work may not resume early',
+            'Leave must begin no later than the delivery date',
+            'Employees with 6 months or more of service receive full pay during leave; those with less than 6 months of service receive half pay',
+            'Supporting document required: birth certificate'
           ]
         },
         miscarriage3Plus: {
           title: 'Miscarriage Leave (Pregnancy of 3 Months or More)',
           rules: [
-            'May be applied for 28 days starting from the date of the event (date of surgery); it cannot be applied for in advance.',
-            'Must be taken in one continuous period; the miscarriage leave period is calculated on consecutive calendar days (including holidays), and the employee may not return to work early.',
-            'Employees with 6 months or more of service receive full pay during the leave period; those with less than 6 months of service receive half pay.',
-            'Supporting document required: medical certificate.'
+            'May be applied for 28 days starting from the date of the event (date of surgery); it cannot be applied for in advance',
+            'Must be taken in one continuous period; the miscarriage leave period is calculated on consecutive calendar days (including holidays), and the employee may not return to work early',
+            'Employees with 6 months or more of service receive full pay during the leave period; those with less than 6 months of service receive half pay',
+            'Supporting document required: medical certificate'
           ]
         },
         miscarriage2To3: {
           title: 'Miscarriage Leave (Pregnancy of 2 Months or More but Less Than 3 Months)',
           rules: [
-            'May be applied for 28 days starting from the date of the event (date of surgery); it cannot be applied for in advance.',
-            'Must be taken in one continuous period; the miscarriage leave period is calculated on consecutive calendar days (including holidays), and the employee may not return to work early.',
-            'Employees with 6 months or more of service receive full pay during the leave period; those with less than 6 months of service receive half pay.',
-            'Supporting document required: medical certificate.'
+            'May be applied for 28 days starting from the date of the event (date of surgery); it cannot be applied for in advance',
+            'Must be taken in one continuous period; the miscarriage leave period is calculated on consecutive calendar days (including holidays), and the employee may not return to work early',
+            'Employees with 6 months or more of service receive full pay during the leave period; those with less than 6 months of service receive half pay',
+            'Supporting document required: medical certificate'
           ]
         },
         miscarriageUnder2: {
           title: 'Miscarriage Leave (Pregnancy of Less Than 2 Months)',
           rules: [
-            'May be applied for 5 days starting from the date of the event (date of surgery); it cannot be applied for in advance.',
-            'Must be taken in one continuous period; the miscarriage leave period is calculated on consecutive calendar days (including holidays), and the employee may not return to work early.',
-            'If a female employee does not take miscarriage leave and instead applies for sick leave, the portion within 30 days in 1 year is paid at half salary.',
-            'Supporting document required: medical certificate.'
+            'May be applied for 5 days starting from the date of the event (date of surgery); it cannot be applied for in advance',
+            'Must be taken in one continuous period; the miscarriage leave period is calculated on consecutive calendar days (including holidays), and the employee may not return to work early',
+            'If a female employee does not take miscarriage leave and instead applies for sick leave, the portion within 30 days in 1 year is paid at half salary',
+            'Supporting document required: medical certificate'
           ]
         },
         companyOfficial: {
           title: 'Company Official Leave',
           rules: [
-            'Leave granted in accordance with company regulations with approval.'
+            'Leave granted in accordance with company regulations with approval'
           ]
         },
         governmentOfficial: {
           title: 'Government Official Leave',
           rules: [
-            'Leave taken for reasons in accordance with laws and regulations.',
-            'Supporting documents required: relevant supporting documents.'
+            'Leave taken for reasons in accordance with laws and regulations',
+            'Supporting documents required: relevant supporting documents'
           ]
         },
         workInjury: {
           title: 'Work Injury Sick Leave',
           rules: [
-            'Employees who suffer disability, injury, or illness due to occupational accidents are granted work injury sick leave during treatment and recovery. Injuries caused by accidents on the necessary commute between the workplace and home, during business trips, or when traveling between two or more workplaces are also deemed occupational injuries and handled under work injury sick leave rules.',
-            'Employees injured on duty may submit relevant supporting documents and, upon approval, be granted work injury sick leave.',
-            'If the employee has recovered the ability to work but still requires rehabilitation, work injury sick leave continues during the rehabilitation period.',
-            'If the company has doubts about an employee’s work injury sick leave, it may require the employee to undergo a work capacity assessment at a medical institution specializing in occupational injury outpatient services; the employee may not refuse without legitimate reason.'
+            'Employees who suffer disability, injury, or illness due to occupational accidents are granted work injury sick leave during treatment and recovery. Injuries caused by accidents on the necessary commute between the workplace and home, during business trips, or when traveling between two or more workplaces are also deemed occupational injuries and handled under work injury sick leave rules',
+            'Employees injured on duty may submit relevant supporting documents and, upon approval, be granted work injury sick leave',
+            'If the employee has recovered the ability to work but still requires rehabilitation, work injury sick leave continues during the rehabilitation period',
+            'If the company has doubts about an employee’s work injury sick leave, it may require the employee to undergo a work capacity assessment at a medical institution specializing in occupational injury outpatient services; the employee may not refuse without legitimate reason'
           ]
         },
       },
@@ -1081,7 +1098,7 @@ export default {
         rejectReasonRequired: 'Comment is required',
         rejectStepRequired: 'Please select the step to reject to',
         rejectResultTitle: 'Rejected Successfully',
-        rejectResultSubTitle: 'The form has been rejected.',
+        rejectResultSubTitle: 'The form has been rejected',
         rejectFailed: 'Rejection failed'
     },
 
@@ -1127,21 +1144,21 @@ export default {
       saveButton: 'Save',
       submitButton: 'Approval',
       submitConfirmTitle: 'Confirm submit',
-      submitConfirmMessage: 'Submit this form for approval? It will enter the review workflow.',
+      submitConfirmMessage: 'Submit this form for approval? It will enter the review workflow',
       submitFailed: 'Submit failed',
       workflowNeedFormId: 'Please save the form before continuing',
       workflowLoadFailed: 'Failed to load workflow',
       approvalResultTitle: 'Approval Submitted',
-      approvalResultSubTitle: 'The form has been submitted successfully. Please wait for approval.',
-      forbiddenResultSubTitle: 'This action is restricted by workflow rules.',
+      approvalResultSubTitle: 'The form has been submitted successfully. Please wait for approval',
+      forbiddenResultSubTitle: 'This action is restricted by workflow rules',
       forbiddenReviewEyebrow: 'Approval Restricted',
       forbiddenReviewTitle: 'Unable to Review This Leave Cancellation Form',
-      forbiddenReviewSubTitle: 'You are not an approver of the current step, or this leave cancellation has already been processed. Please refresh the pending list and try again.',
+      forbiddenReviewSubTitle: 'You are not an approver of the current step, or this leave cancellation has already been processed. Please refresh the pending list and try again',
       forbiddenViewEyebrow: 'Access Restricted',
       forbiddenViewTitle: 'Unable to View This Leave Cancellation Form',
-      forbiddenViewSubTitle: 'You do not have permission to view this leave cancellation. Please check the link or contact the system administrator.',
-      badRequestFallbackMessage: 'No detailed message was returned by the server.',
-      badRequestHint: 'Invalid parameters, wrong form state, or access denied. Verify URL and form type.',
+      forbiddenViewSubTitle: 'You do not have permission to view this leave cancellation. Please check the link or contact the system administrator',
+      badRequestFallbackMessage: 'No detailed message was returned by the server',
+      badRequestHint: 'Invalid parameters, wrong form state, or access denied. Verify URL and form type',
       backToFormPending: 'Pending List',
       viewFormDetail: 'View Form Details',
       approvalComment: 'Comment',
@@ -1173,7 +1190,7 @@ export default {
       rejectReasonRequired: 'Comment is required',
       rejectStepRequired: 'Please select the step to reject to',
       rejectResultTitle: 'Rejected Successfully',
-      rejectResultSubTitle: 'The form has been rejected.',
+      rejectResultSubTitle: 'The form has been rejected',
       rejectFailed: 'Rejection failed'
     },
 
@@ -1214,8 +1231,8 @@ export default {
       addReviewReorderFailed: 'Failed to save add-review order',
       addReviewDragTip: 'Drag to reorder',
       addReviewDialogTitle: 'Select Add-Review User',
-      addReviewDuplicateUser: 'This user is already in the add-review list. Please select another user.',
-      addReviewApplicantUser: 'The applicant cannot be added as a reviewer. Please select another user.',
+      addReviewDuplicateUser: 'This user is already in the add-review list. Please select another user',
+      addReviewApplicantUser: 'The applicant cannot be added as a reviewer. Please select another user',
       addReviewTagApplicant: 'Applicant',
       addReviewTagAdded: 'Added',
       attachments: 'Attachments',
@@ -1234,16 +1251,16 @@ export default {
       submitFailed: 'Submit failed',
       validateFailed: 'Document circulation validation failed',
       approvalResultTitle: 'Approval Submitted',
-      approvalResultSubTitle: 'The form has been submitted successfully. Please wait for approval.',
-      forbiddenResultSubTitle: 'This action is restricted by workflow rules.',
+      approvalResultSubTitle: 'The form has been submitted successfully. Please wait for approval',
+      forbiddenResultSubTitle: 'This action is restricted by workflow rules',
       forbiddenReviewEyebrow: 'Approval Restricted',
       forbiddenReviewTitle: 'Unable to Review This Document Circulate',
-      forbiddenReviewSubTitle: 'You are not an approver of the current step, or this document circulate has already been processed. Please refresh the pending list and try again.',
+      forbiddenReviewSubTitle: 'You are not an approver of the current step, or this document circulate has already been processed. Please refresh the pending list and try again',
       forbiddenViewEyebrow: 'Access Restricted',
       forbiddenViewTitle: 'Unable to View This Document Circulate',
-      forbiddenViewSubTitle: 'You do not have permission to view this document circulate. Please check the link or contact the system administrator.',
-      badRequestFallbackMessage: 'No detailed message was returned by the server.',
-      badRequestHint: 'Invalid parameters, wrong form state, or access denied. Verify URL and form type.',
+      forbiddenViewSubTitle: 'You do not have permission to view this document circulate. Please check the link or contact the system administrator',
+      badRequestFallbackMessage: 'No detailed message was returned by the server',
+      badRequestHint: 'Invalid parameters, wrong form state, or access denied. Verify URL and form type',
       backToFormPending: 'Pending List',
       viewFormDetail: 'View Form Details',
       approvalComment: 'Comment',
@@ -1278,7 +1295,7 @@ export default {
       rejectReasonRequired: 'Comment is required',
       rejectStepRequired: 'Please select the step to reject to',
       rejectResultTitle: 'Rejected Successfully',
-      rejectResultSubTitle: 'The form has been rejected.',
+      rejectResultSubTitle: 'The form has been rejected',
       rejectFailed: 'Rejection failed'
     },
 
@@ -1318,8 +1335,8 @@ export default {
       addReviewReorderFailed: 'Failed to save add-review order',
       addReviewDragTip: 'Drag to reorder',
       addReviewDialogTitle: 'Select Add-Review User',
-      addReviewDuplicateUser: 'This user is already in the add-review list. Please select another user.',
-      addReviewApplicantUser: 'The applicant cannot be added as a reviewer. Please select another user.',
+      addReviewDuplicateUser: 'This user is already in the add-review list. Please select another user',
+      addReviewApplicantUser: 'The applicant cannot be added as a reviewer. Please select another user',
       addReviewTagApplicant: 'Applicant',
       addReviewTagAdded: 'Added',
       attachments: 'Attachments',
@@ -1338,16 +1355,16 @@ export default {
       submitFailed: 'Submit failed',
       validateFailed: 'Information request validation failed',
       approvalResultTitle: 'Approval Submitted',
-      approvalResultSubTitle: 'The form has been submitted successfully. Please wait for approval.',
-      forbiddenResultSubTitle: 'This action is restricted by workflow rules.',
+      approvalResultSubTitle: 'The form has been submitted successfully. Please wait for approval',
+      forbiddenResultSubTitle: 'This action is restricted by workflow rules',
       forbiddenReviewEyebrow: 'Approval Restricted',
       forbiddenReviewTitle: 'Unable to Review This Information Request',
-      forbiddenReviewSubTitle: 'You are not an approver of the current step, or this request has already been processed. Please refresh the pending list and try again.',
+      forbiddenReviewSubTitle: 'You are not an approver of the current step, or this request has already been processed. Please refresh the pending list and try again',
       forbiddenViewEyebrow: 'Access Restricted',
       forbiddenViewTitle: 'Unable to View This Information Request',
-      forbiddenViewSubTitle: 'You do not have permission to view this request. Please check the link or contact the system administrator.',
-      badRequestFallbackMessage: 'No detailed message was returned by the server.',
-      badRequestHint: 'Invalid parameters, wrong form state, or access denied. Verify URL and form type.',
+      forbiddenViewSubTitle: 'You do not have permission to view this request. Please check the link or contact the system administrator',
+      badRequestFallbackMessage: 'No detailed message was returned by the server',
+      badRequestHint: 'Invalid parameters, wrong form state, or access denied. Verify URL and form type',
       backToFormPending: 'Pending List',
       viewFormDetail: 'View Form Details',
       approvalComment: 'Comment',
@@ -1382,7 +1399,7 @@ export default {
       rejectReasonRequired: 'Comment is required',
       rejectStepRequired: 'Please select the step to reject to',
       rejectResultTitle: 'Rejected Successfully',
-      rejectResultSubTitle: 'The form has been rejected.',
+      rejectResultSubTitle: 'The form has been rejected',
       rejectFailed: 'Rejection failed'
     },
 
@@ -1444,8 +1461,8 @@ export default {
       addReviewReorderFailed: 'Failed to save add-review order',
       addReviewDragTip: 'Drag to reorder',
       addReviewDialogTitle: 'Select Add-Review User',
-      addReviewDuplicateUser: 'This user is already in the add-review list. Please select another user.',
-      addReviewApplicantUser: 'The applicant cannot be added as a reviewer. Please select another user.',
+      addReviewDuplicateUser: 'This user is already in the add-review list. Please select another user',
+      addReviewApplicantUser: 'The applicant cannot be added as a reviewer. Please select another user',
       addReviewTagApplicant: 'Applicant',
       addReviewTagAdded: 'Added',
       attachments: 'Attachments',
@@ -1463,16 +1480,16 @@ export default {
       submitConfirmMessage: 'Submit this form for approval?',
       submitFailed: 'Submit failed',
       approvalResultTitle: 'Approval Submitted',
-      approvalResultSubTitle: 'The form has been submitted successfully. Please wait for approval.',
-      forbiddenResultSubTitle: 'This action is restricted by workflow rules.',
+      approvalResultSubTitle: 'The form has been submitted successfully. Please wait for approval',
+      forbiddenResultSubTitle: 'This action is restricted by workflow rules',
       forbiddenReviewEyebrow: 'Approval Restricted',
       forbiddenReviewTitle: 'Unable to Review This System Account Request',
-      forbiddenReviewSubTitle: 'You are not an approver of the current step, or this request has already been processed. Please refresh the pending list and try again.',
+      forbiddenReviewSubTitle: 'You are not an approver of the current step, or this request has already been processed. Please refresh the pending list and try again',
       forbiddenViewEyebrow: 'Access Restricted',
       forbiddenViewTitle: 'Unable to View This System Account Request',
-      forbiddenViewSubTitle: 'You do not have permission to view this request. Please check the link or contact the system administrator.',
-      badRequestFallbackMessage: 'No detailed message was returned by the server.',
-      badRequestHint: 'Invalid parameters, wrong form state, or access denied. Verify URL and form type.',
+      forbiddenViewSubTitle: 'You do not have permission to view this request. Please check the link or contact the system administrator',
+      badRequestFallbackMessage: 'No detailed message was returned by the server',
+      badRequestHint: 'Invalid parameters, wrong form state, or access denied. Verify URL and form type',
       backToFormPending: 'Pending List',
       viewFormDetail: 'View Form Details',
       approvalComment: 'Comment',
@@ -1507,7 +1524,7 @@ export default {
       rejectReasonRequired: 'Comment is required',
       rejectStepRequired: 'Please select the step to reject to',
       rejectResultTitle: 'Rejected Successfully',
-      rejectResultSubTitle: 'The form has been rejected.',
+      rejectResultSubTitle: 'The form has been rejected',
       rejectFailed: 'Rejection failed'
     },
 
@@ -1524,8 +1541,8 @@ export default {
       destinationSite: 'Destination',
       pleaseSelectDestinationSite: 'Please select the destination site',
       destinationSiteSameAsDeparture: 'Destination site cannot be the same as the departure site',
-      siteAllowanceDesc: 'Daily overseas trip allowance (USD) from the selected departure site to each destination. The farther apart, the higher the daily allowance.',
-      siteAllowanceEmpty: 'Please select a departure site first to see its allowance.',
+      siteAllowanceDesc: 'Daily overseas trip allowance (USD) from the selected departure site to each destination. The farther apart, the higher the daily allowance',
+      siteAllowanceEmpty: 'Please select a departure site first to see its allowance',
       siteAllowanceDestLabel: 'Destination',
       siteAllowanceAmountLabel: 'Daily Allowance (USD)',
       siteAllowanceNames: {
@@ -1563,8 +1580,8 @@ export default {
       addReviewReorderFailed: 'Failed to save add-review order',
       addReviewDragTip: 'Drag to reorder',
       addReviewDialogTitle: 'Select Add-Review User',
-      addReviewDuplicateUser: 'This user is already in the add-review list. Please select another user.',
-      addReviewApplicantUser: 'The applicant cannot be added as a reviewer. Please select another user.',
+      addReviewDuplicateUser: 'This user is already in the add-review list. Please select another user',
+      addReviewApplicantUser: 'The applicant cannot be added as a reviewer. Please select another user',
       addReviewTagApplicant: 'Applicant',
       addReviewTagAdded: 'Added',
       attachments: 'Attachments',
@@ -1583,16 +1600,16 @@ export default {
       submitFailed: 'Submit failed',
       validateFailed: 'Overseas trip application validation failed',
       approvalResultTitle: 'Approval Submitted',
-      approvalResultSubTitle: 'The form has been submitted successfully. Please wait for approval.',
-      forbiddenResultSubTitle: 'This action is restricted by workflow rules.',
+      approvalResultSubTitle: 'The form has been submitted successfully. Please wait for approval',
+      forbiddenResultSubTitle: 'This action is restricted by workflow rules',
       forbiddenReviewEyebrow: 'Approval Restricted',
       forbiddenReviewTitle: 'Unable to Review This Overseas Trip Application',
-      forbiddenReviewSubTitle: 'You are not an approver of the current step, or this application has already been processed. Please refresh the pending list and try again.',
+      forbiddenReviewSubTitle: 'You are not an approver of the current step, or this application has already been processed. Please refresh the pending list and try again',
       forbiddenViewEyebrow: 'Access Restricted',
       forbiddenViewTitle: 'Unable to View This Overseas Trip Application',
-      forbiddenViewSubTitle: 'You do not have permission to view this application. Please check the link or contact the system administrator.',
-      badRequestFallbackMessage: 'No detailed message was returned by the server.',
-      badRequestHint: 'Invalid parameters, wrong form state, or access denied. Verify URL and form type.',
+      forbiddenViewSubTitle: 'You do not have permission to view this application. Please check the link or contact the system administrator',
+      badRequestFallbackMessage: 'No detailed message was returned by the server',
+      badRequestHint: 'Invalid parameters, wrong form state, or access denied. Verify URL and form type',
       backToFormPending: 'Pending List',
       viewFormDetail: 'View Form Details',
       approvalComment: 'Comment',
@@ -1627,7 +1644,7 @@ export default {
       rejectReasonRequired: 'Comment is required',
       rejectStepRequired: 'Please select the step to reject to',
       rejectResultTitle: 'Rejected Successfully',
-      rejectResultSubTitle: 'The form has been rejected.',
+      rejectResultSubTitle: 'The form has been rejected',
       rejectFailed: 'Rejection failed'
     },
 
@@ -1676,14 +1693,14 @@ export default {
     denied: 'Denied',
     eyebrow403: 'Access Restricted',
     title403: 'Access Restricted',
-    desc403: 'Your account does not have permission to access this resource. You can return to module selection or contact an administrator.',
-    desc403Line1: 'Sorry, you do not have permission to access this page.',
-    desc403Line2: 'This may be due to your account role restrictions, or the page has been set to private.',
+    desc403: 'Your account does not have permission to access this resource. You can return to module selection or contact an administrator',
+    desc403Line1: 'Sorry, you do not have permission to access this page',
+    desc403Line2: 'This may be due to your account role restrictions, or the page has been set to private',
     eyebrow404: 'Page Not Found',
     title404: 'Lost in the Digital Universe',
-    desc404: 'The address you visited does not exist or has been moved. Return to module selection and open the feature again.',
-    desc404Line1: 'Sorry, the page you are looking for seems to no longer exist or has been moved.',
-    desc404Line2: 'Like a meteor in the universe, it has disappeared into the vast sea of stars.',
+    desc404: 'The address you visited does not exist or has been moved. Return to module selection and open the feature again',
+    desc404Line1: 'Sorry, the page you are looking for seems to no longer exist or has been moved',
+    desc404Line2: 'Like a meteor in the universe, it has disappeared into the vast sea of stars',
     backToPrev: 'Go Back',
     backToModuleSelect: 'Module Selection',
     backToOrigin: 'Return Back',
@@ -1761,34 +1778,34 @@ export default {
   privacy: {
     noticePrefix: 'By continuing, you agree to our ',
     linkText: 'Privacy Policy',
-    noticeSuffix: '.',
+    noticeSuffix: '',
     title: 'Privacy Policy',
     updatedAt: 'Last updated: December 18, 2026',
-    intro: 'We value your personal information and account security. This Privacy Policy explains how this system collects, uses, stores and protects your information when you sign in and use the system.',
+    intro: 'We value your personal information and account security. This Privacy Policy explains how this system collects, uses, stores and protects your information when you sign in and use the system',
     sections: {
       collection: {
         title: '1. Information We Collect',
-        body: 'To provide authentication and business functions, the system collects your account and identity information (such as employee number, name, department, position and work email), sign-in and security information (such as sign-in time, IP address, browser and device information, password and account status), and business data you voluntarily enter or upload while using the system.'
+        body: 'To provide authentication and business functions, the system collects your account and identity information (such as employee number, name, department, position and work email), sign-in and security information (such as sign-in time, IP address, browser and device information, password and account status), and business data you voluntarily enter or upload while using the system'
       },
       usage: {
         title: '2. How We Use Information',
-        body: 'The above information is used only for identity verification, permission checks, approval workflows, notifications, system operation and security auditing, and is not used for any unrelated purpose.'
+        body: 'The above information is used only for identity verification, permission checks, approval workflows, notifications, system operation and security auditing, and is not used for any unrelated purpose'
       },
       storage: {
         title: '3. Storage and Protection',
-        body: 'Your information is stored on the company\'s internal servers and databases. We protect it with encryption in transit, access control, operation logs and other measures, and retain it only for as long as necessary for the purposes described above.'
+        body: 'Your information is stored on the company\'s internal servers and databases. We protect it with encryption in transit, access control, operation logs and other measures, and retain it only for as long as necessary for the purposes described above'
       },
       sharing: {
         title: '4. Sharing of Information',
-        body: 'Except as required by laws and regulations or for internal management needs, we do not provide your personal information to third parties. Business notification emails are sent only to recipients related to the business.'
+        body: 'Except as required by laws and regulations or for internal management needs, we do not provide your personal information to third parties. Business notification emails are sent only to recipients related to the business'
       },
       rights: {
         title: '5. Your Rights',
-        body: 'You can view and correct part of your profile on the personal information page after signing in, or contact the system administrator to request correction or deletion of personal information or deactivation of your account.'
+        body: 'You can view and correct part of your profile on the personal information page after signing in, or contact the system administrator to request correction or deletion of personal information or deactivation of your account'
       },
       contact: {
         title: '6. Policy Updates and Contact Us',
-        body: 'This policy may be updated as system features or regulations change, and updates will be published on this page. If you have any questions about this policy, please contact the system administrator or the company IT department.'
+        body: 'This policy may be updated as system features or regulations change, and updates will be published on this page. If you have any questions about this policy, please contact the system administrator or the company IT department'
       }
     }
   },
@@ -1856,6 +1873,7 @@ export default {
     formTypeField: 'Form Field',
     formworkflow: 'Form Workflow',
     workflowstep: 'Workflow Step',
+    workflowhandover: 'Approval Handover',
     workflowrule: 'Workflow Rule',
     workflowrulestep: 'Wf Rule Step',
     formoperate: 'Form Operation',
@@ -1953,6 +1971,10 @@ export default {
     
     // User Information Management
     userInfo: {
+      reviewHandoverTitle: 'Departure handover',
+      reviewHandoverTip: 'This user has {count} items to hand over: current pending approvals, proxy duties on pending leave requests and part-time assignments. Only unexpired duties as a proxy are inherited. Existing recipient relationships and their periods are kept unchanged. New relationships start at handover or their original future start. All relationships involving the departing user, including those with the recipient, are removed. Matching primary or part-time roles are not duplicated. The recipient must be employed, unfrozen and have no current proxy other than the departing user. Inherited arrangements must not create leave or proxy conflicts',
+      pleaseSelectReviewReplacement: 'Please select a handover recipient',
+      confirmReviewHandover: 'Transfer and save departure',
       ariaFilterLabel: 'User search form',
       ariaEditLabel: 'User edit form',
       title: 'User Information Management',
@@ -2046,6 +2068,7 @@ export default {
     
     // User Agent Management
     userAgent: {
+      relationRuleTip: 'A user may act for multiple people at the same time, but may have only one proxy. Proxy chains and mutual delegation are not allowed',
       ariaFilterLabel: 'User agent search form',
       ariaAgentTimeLabel: 'Agent period form',
       ariaUserSelectLabel: 'Agent selection search form',
@@ -2075,8 +2098,8 @@ export default {
       pleaseSelectStartTime: 'Please select start time',
       pleaseSelectEndTime: 'Please select end time',
       confirmDeleteAgent: 'Are you sure you want to delete agent {name}?',
-      startTimeCannotLaterThanEndTime: 'Start time cannot be later than end time',
-      endTimeCannotEarlierThanStartTime: 'End time cannot be earlier than start time',
+      startTimeCannotLaterThanEndTime: 'Start time must be before end time',
+      endTimeCannotEarlierThanStartTime: 'End time must be after start time',
       // User agent page specific fields
       userNo: 'No.',
       userName: 'User Name',
@@ -2482,7 +2505,7 @@ export default {
       day: 'Day',
       week: 'Week',
       month: 'Month',
-      placeholder: 'Resource trend chart will be displayed here.'
+      placeholder: 'Resource trend chart will be displayed here'
     },
     systemInfo: {
       title: 'System Information',
@@ -2688,6 +2711,8 @@ export default {
       }
     },
     userPartTime: {
+      timeInvalid: 'Please select a valid date and time',
+      timeOrderInvalid: 'Start time must be before end time',
       ariaFilterLabel: 'Part-time search form',
       ariaEditLabel: 'Part-time edit form',
       ariaUserSelectLabel: 'Part-time user selection search form',
@@ -2819,7 +2844,7 @@ export default {
       exportFileName: 'Company Number Info',
       dragFileHint: 'Drag file here, or click to upload',
       startImport: 'Start Import',
-      fileChangedError: 'The selected file has been modified or is no longer readable. Please reselect the file and try again.',
+      fileChangedError: 'The selected file has been modified or is no longer readable. Please reselect the file and try again',
       filterQuery: 'Filter Query',
       clearAll: 'Clear All'
     },
@@ -2859,7 +2884,7 @@ export default {
       exportFileName: 'Customer Number Info',
       dragFileHint: 'Drag file here, or click to upload',
       startImport: 'Start Import',
-      fileChangedError: 'The selected file has been modified or is no longer readable. Please reselect the file and try again.',
+      fileChangedError: 'The selected file has been modified or is no longer readable. Please reselect the file and try again',
       filterQuery: 'Filter Query',
       clearAll: 'Clear All'
     },
@@ -2894,7 +2919,7 @@ export default {
       exportFileName: 'No. Mapping Info',
       dragFileHint: 'Drag file here, or click to upload',
       startImport: 'Start Import',
-      fileChangedError: 'The selected file has been modified or is unreadable. Please reselect the file and upload again.'
+      fileChangedError: 'The selected file has been modified or is unreadable. Please reselect the file and upload again'
     },
     salesuser: {
       ariaFilterLabel: 'Sales User Filter Form',

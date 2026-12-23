@@ -274,7 +274,7 @@
 <script setup>
 import { reactive, ref, computed, onMounted } from 'vue'
 import i18n from '@/i18n'
-import { ElMessage, ElNotification } from 'element-plus'
+import { ElMessage, reportError } from '@/utils/message'
 import zhCn from 'element-plus/dist/locale/zh-cn.mjs'
 import en from 'element-plus/dist/locale/en.mjs'
 import { Lock, Calendar } from '@element-plus/icons-vue'
@@ -395,8 +395,11 @@ const categoryOptions = ref([])
 async function loadCategoryOptions () {
   try {
     const res = await post(GET_IT_CATEGORY_DROP_API, {})
-    categoryOptions.value = res && res.code === 200 && Array.isArray(res.data) ? res.data : []
-  } catch {
+
+    categoryOptions.value = Array.isArray(res.data) ? res.data : []
+  } catch (error) {
+    reportError(error)
+
     categoryOptions.value = []
   }
 }
@@ -428,29 +431,20 @@ async function fetchFullReviewFlow () {
       headers: { 'Content-Type': 'multipart/form-data' },
       silentForbiddenError: false
     })
-    if (isForbiddenCode(res?.code)) {
-      showForbiddenResult()
-      workflowDrawerVisible.value = false
-      return
-    }
-    if (!res || res.code !== 200) {
-      workflowDrawerVisible.value = false
-      if (isBadRequestResponse(res)) {
-        showBadRequestResult(res?.message)
-      } else {
-        const message = res?.message || t('formbusiness.informationrequest.workflowLoadFailed')
-        showResultNotice(message, Number(res?.code) === 400 ? 'warning' : 'error')
-      }
-      return
-    }
+
     const data = res.data || {}
     workflowOverview.formId = data.formId || ''
     workflowOverview.rejectCount = Number(data.rejectCount) || 0
     workflowOverview.stepReviewList = Array.isArray(data.stepReviewList)
       ? data.stepReviewList
       : (Array.isArray(data.stepReviewFlowList) ? data.stepReviewFlowList : [])
-  } catch {
-    showResultNotice(t('formbusiness.informationrequest.workflowLoadFailed'), 'error')
+  } catch (error) {
+    if (error.code === 403) showForbiddenResult()
+    if (error.code === 400) showBadRequestResult(error.message)
+
+    workflowDrawerVisible.value = false
+
+    reportError(error, t('formbusiness.informationrequest.workflowLoadFailed'))
   } finally {
     workflowDrawerLoading.value = false
   }
@@ -506,23 +500,6 @@ function isAddReviewVisible () {
 }
 
 /** 业务 API code 状态码提示：统一走右上角通知，与编辑页保持一致 */
-function showResultNotice (message, type = 'error') {
-  const text = typeof message === 'string' ? message.trim() : ''
-  ElNotification({
-    title: '',
-    message: text || t('common.operationFailed'),
-    type,
-    position: 'top-right'
-  })
-}
-
-function isForbiddenCode (code) {
-  return String(code) === '403'
-}
-
-function isBadRequestResponse (res) {
-  return Number(res?.code) === 400
-}
 
 function showForbiddenResult () {
   resultState.variant = 'forbidden'
@@ -572,7 +549,7 @@ async function ensureFormbusinessModuleSelected () {
   }
   try {
     const res = await post(MODULE_API.GET_MODULES)
-    if (!res || res.code !== 200) return false
+
     const list = Array.isArray(res.data) ? res.data : []
     const matched = list.find((m) => {
       const seg = String(m?.path || '').split('/').filter(Boolean)[0]
@@ -592,7 +569,9 @@ async function ensureFormbusinessModuleSelected () {
       nameEn
     )
     return !!matched.moduleId
-  } catch {
+  } catch (error) {
+    reportError(error)
+
     return false
   }
 }
@@ -669,22 +648,12 @@ async function getInformationRequestDetail (formId) {
         silentForbiddenError: false
       }
     )
-    if (!res) return
-    if (isForbiddenCode(res.code)) {
-      showForbiddenResult()
-      return
-    }
-    if (res.code !== 200) {
-      if (isBadRequestResponse(res)) {
-        showBadRequestResult(res?.message)
-      } else {
-        showResultNotice(res.message, Number(res?.code) === 400 ? 'warning' : 'error')
-      }
-      return
-    }
+
     bindFormData(res.data || {})
-  } catch {
-    // ignore
+  } catch (error) {
+    if (error.code === 403) showForbiddenResult()
+    if (error.code === 400) showBadRequestResult(error.message)
+    reportError(error)
   }
 }
 
@@ -755,21 +724,16 @@ async function resolveTokenFormId (tokenValue) {
       silentForbiddenError: false,
       useServerAuthMessage: true
     })
-    if (isForbiddenCode(res?.code)) {
-      showForbiddenResult()
-      return ''
-    }
-    if (!res || res.code !== 200) {
-      if (isBadRequestResponse(res)) {
-        showBadRequestResult(res?.message)
-      }
-      return ''
-    }
+
     const data = res.data || {}
     const loginNo = data.loginNo ?? data.userNo ?? data.LoginNo ?? data.UserNo
     if (loginNo) userStore.loginNo = String(loginNo)
     return data.formId != null ? String(data.formId) : ''
-  } catch {
+  } catch (error) {
+    if (error.code === 403) showForbiddenResult()
+    if (error.code === 400) showBadRequestResult(error.message)
+    reportError(error)
+
     return ''
   }
 }
@@ -796,8 +760,8 @@ onMounted(async () => {
       form.formId = String(routeFormId)
       await getInformationRequestDetail(form.formId)
     }
-  } catch {
-    ElMessage.error(t('formbusiness.messages.loadError'))
+  } catch (error) {
+    reportError(error, t('formbusiness.messages.loadError'))
   } finally {
     loading.value = false
   }

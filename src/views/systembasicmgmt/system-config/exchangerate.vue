@@ -151,9 +151,10 @@
 
 <script setup>
 import { ref, reactive, onMounted, onUnmounted, nextTick } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessageBox } from 'element-plus'
+import { ElMessage, reportError } from '@/utils/message'
 import { useI18n } from 'vue-i18n'
-import { post, isHandled } from '@/utils/request'
+import { post } from '@/utils/request'
 import { emptyToNull } from '@/utils/payload'
 import {
   GET_EXCHANGE_RATE_PAGES_API,
@@ -229,14 +230,11 @@ const getFirstEnabledCurrencyCode = () => {
 
 const fetchCurrencyDropdown = async () => {
   const res = await post(GET_CURRENCY_DROPDOWN_API.GET_CURRENCY_DROPDOWN)
-  if (res?.code === 200) {
-    currencyOptions.value = res.data || []
-    const firstCurrencyCode = getFirstEnabledCurrencyCode()
-    if (firstCurrencyCode) {
-      filters.currencyCode = firstCurrencyCode
-    }
-  } else {
-    showMessage(res?.message, Number(res?.code) === 400 ? 'warning' : 'error')
+
+  currencyOptions.value = res.data || []
+  const firstCurrencyCode = getFirstEnabledCurrencyCode()
+  if (firstCurrencyCode) {
+    filters.currencyCode = firstCurrencyCode
   }
 }
 
@@ -249,14 +247,11 @@ const fetchExchangeRatePages = async () => {
       currencyCode: filters.currencyCode || '',
       yearMonth: filters.yearMonth || ''
     })
-    if (res?.code === 200) {
-      exchangeRateList.value = res.data || []
-      pagination.totalCount = res.totalCount || 0
-    } else {
-      showMessage(res?.message || t('systembasicmgmt.exchangeRate.getExchangeRatePagesFailed'), Number(res?.code) === 400 ? 'warning' : 'error')
-    }
-  } catch {
-    showMessage(t('systembasicmgmt.exchangeRate.getExchangeRatePagesFailed'))
+
+    exchangeRateList.value = res.data || []
+    pagination.totalCount = res.totalCount || 0
+  } catch (error) {
+    reportError(error, t('systembasicmgmt.exchangeRate.getExchangeRatePagesFailed'))
   } finally {
     loading.value = false
   }
@@ -272,48 +267,39 @@ const buildSubmitParams = () => emptyToNull({
 
 const insertExchangeRate = async () => {
   submitLoading.value = true
-  const res = await post(INSERT_EXCHANGE_RATE_API.INSERT_EXCHANGE_RATE, buildSubmitParams())
-  if (isHandled(res)) {
-    // 错误已由 request.js 提示，无需再按成功处理
-  } else if (res?.code === 200) {
+  try {
+    const res = await post(INSERT_EXCHANGE_RATE_API.INSERT_EXCHANGE_RATE, buildSubmitParams())
+
     showMessage(res.message, 'success')
     dialogVisible.value = false
     fetchExchangeRatePages()
-  } else {
-    showMessage(res?.message, Number(res?.code) === 400 ? 'warning' : 'error')
+  } finally {
+    submitLoading.value = false
   }
-  submitLoading.value = false
 }
 
 const updateExchangeRate = async () => {
   submitLoading.value = true
-  const res = await post(UPDATE_EXCHANGE_RATE_API.UPDATE_EXCHANGE_RATE, buildSubmitParams())
-  if (isHandled(res)) {
-    // 错误已由 request.js 提示，无需再按成功处理
-  } else if (res?.code === 200) {
+  try {
+    const res = await post(UPDATE_EXCHANGE_RATE_API.UPDATE_EXCHANGE_RATE, buildSubmitParams())
+
     showMessage(res.message, 'success')
     dialogVisible.value = false
     fetchExchangeRatePages()
-  } else {
-    showMessage(res?.message, Number(res?.code) === 400 ? 'warning' : 'error')
+  } finally {
+    submitLoading.value = false
   }
-  submitLoading.value = false
 }
 
 const deleteExchangeRate = async (exchangeRateId) => {
   const res = await post(DELETE_EXCHANGE_RATE_API.DELETE_EXCHANGE_RATE, { exchangeRateId })
-  if (isHandled(res)) {
-    // 错误已由 request.js 提示，无需再按成功处理
-  } else if (res?.code === 200) {
-    showMessage(res.message, 'success')
-    // 删除的是当前页最后一条时回到上一页，避免停留在空页
-    if (exchangeRateList.value.length === 1 && pagination.pageIndex > 1) {
-      pagination.pageIndex--
-    }
-    fetchExchangeRatePages()
-  } else {
-    showMessage(res?.message, Number(res?.code) === 400 ? 'warning' : 'error')
+
+  showMessage(res.message, 'success')
+  // 删除的是当前页最后一条时回到上一页，避免停留在空页
+  if (exchangeRateList.value.length === 1 && pagination.pageIndex > 1) {
+    pagination.pageIndex--
   }
+  fetchExchangeRatePages()
 }
 
 const scheduleSearch = () => {

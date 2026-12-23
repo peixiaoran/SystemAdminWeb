@@ -262,7 +262,7 @@
         <el-pagination
           v-model:current-page="pagination.pageIndex"
           v-model:page-size="pagination.pageSize"
-          :page-sizes="[10, 20, 50, 100]"
+          :page-sizes="[10, 15, 20, 50, 100]"
           :total="pagination.totalCount"
           layout="total, sizes, prev, pager, next, jumper"
           @size-change="handleSizeChange"
@@ -276,7 +276,7 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ElMessage, reportError } from '@/utils/message'
 import { Filter } from '@element-plus/icons-vue'
 import service, { post } from '@/utils/request'
 import { useI18n } from 'vue-i18n'
@@ -310,22 +310,6 @@ const showMessage = (message, type = 'error') => {
   ElMessage({ message, type, plain: true, showClose: true })
 }
 
-/**
- * 下载类接口（responseType: 'blob'）失败时，axios 对非 2xx 状态码会直接 reject，
- * 此时 error.response.data 仍是 Blob，不读取的话只能看到 axios 泛化的
- * "Request failed with status code xxx"，看不到后端真实的失败原因（如具体校验信息）。
- */
-const resolveBlobErrorMessage = async (error, fallbackKey) => {
-  const data = error?.response?.data
-  if (data instanceof Blob) {
-    try {
-      const json = JSON.parse(await data.text())
-      if (json?.message) return json.message
-    } catch {}
-  }
-  return error?.message || t(fallbackKey)
-}
-
 const appliedKeyword = ref('')
 
 const normalizeStatus = (row) => String(row?.formStatus ?? '').trim().toLowerCase()
@@ -340,7 +324,7 @@ const getFormStatusTagType = (row) => {
   if (s === 'approved') return 'success'
   if (s === 'underreview') return 'warning'
   if (s === 'rejected') return 'danger'
-  if (s === 'voided') return 'info'
+  if (s === 'voided') return 'danger'
   return 'primary'
 }
 
@@ -390,7 +374,7 @@ const searchForm = reactive(defaultSearchForm())
 
 const pagination = reactive({
   pageIndex: 1,
-  pageSize: 10,
+  pageSize: 15,
   totalCount: 0
 })
 
@@ -400,13 +384,11 @@ const normalizeFilterValue = (value) =>
 const getFormGroupOptions = async () => {
   try {
     const res = await post(GET_FORMGROUP_DROPDOWN_API, {})
-    if (res?.code === 200) {
-      formGroupOptions.value = res.data || []
-      return
-    }
-    showMessage(res?.message || t('formbusiness.reviewhistory.getFormGroupFailed'), Number(res?.code) === 400 ? 'warning' : 'error')
-  } catch {
-    showMessage(t('formbusiness.reviewhistory.getFormGroupFailed'))
+
+    formGroupOptions.value = res.data || []
+    return
+  } catch (error) {
+    reportError(error, t('formbusiness.reviewhistory.getFormGroupFailed'))
   }
 }
 
@@ -416,13 +398,11 @@ const getFormTypeOptions = async () => {
   if (isUnsetFilter(searchForm.formGroupId)) return
   try {
     const res = await post(GET_FORMTYPE_DROPDOWN_API, buildFormData({ formGroupId: String(searchForm.formGroupId) }), FORM_DATA_OPTIONS)
-    if (res?.code === 200) {
-      formTypeOptions.value = res.data || []
-      return
-    }
-    showMessage(res?.message || t('formbusiness.reviewhistory.getFormTypeFailed'), Number(res?.code) === 400 ? 'warning' : 'error')
-  } catch {
-    showMessage(t('formbusiness.reviewhistory.getFormTypeFailed'))
+
+    formTypeOptions.value = res.data || []
+    return
+  } catch (error) {
+    reportError(error, t('formbusiness.reviewhistory.getFormTypeFailed'))
   }
 }
 
@@ -443,18 +423,15 @@ const getFormList = async () => {
       totalCount: String(pagination.totalCount || 0)
     }
     const res = await post(GET_REVIEW_HISTORY_PAGE_API, params)
-    if (res?.code === 200) {
-      formList.value = res.data || []
-      pagination.totalCount = Number(res.totalCount || 0)
-      selectedRows.value = []
-      appliedKeyword.value = params.keyword
-      return
-    }
+
+    formList.value = res.data || []
+    pagination.totalCount = Number(res.totalCount || 0)
+    selectedRows.value = []
+    appliedKeyword.value = params.keyword
+    return
+  } catch (error) {
     formList.value = []
-    showMessage(res?.message || t('formbusiness.reviewhistory.getReviewHistoryFailed'), Number(res?.code) === 400 ? 'warning' : 'error')
-  } catch {
-    formList.value = []
-    showMessage(t('formbusiness.reviewhistory.getReviewHistoryFailed'))
+    reportError(error, t('formbusiness.reviewhistory.getReviewHistoryFailed'))
   } finally {
     loading.value = false
   }
@@ -549,15 +526,16 @@ const loadFormPendingReviewers = async (row) => {
       buildFormData({ formId }),
       FORM_DATA_OPTIONS
     )
+
     if (seq !== reviewersRequestSeq) return
-    if (res?.code === 200) {
-      const list = Array.isArray(res.data) ? res.data : []
-      reviewersCache.set(formId, list)
-      formPendingReviewersList.value = list
-      return
-    }
-    formPendingReviewersError.value = res?.message || t('formbusiness.formpending.getFormPendingReviewersFailed')
-  } catch {
+
+    const list = Array.isArray(res.data) ? res.data : []
+    reviewersCache.set(formId, list)
+    formPendingReviewersList.value = list
+    return
+  } catch (error) {
+    reportError(error)
+
     if (seq !== reviewersRequestSeq) return
     formPendingReviewersError.value = t('formbusiness.formpending.getFormPendingReviewersFailed')
   } finally {
@@ -606,7 +584,7 @@ const handlePrintForm = async (row) => {
     document.body.removeChild(link)
     window.URL.revokeObjectURL(url)
   } catch (error) {
-    showMessage(await resolveBlobErrorMessage(error, 'formbusiness.reviewhistory.printFailed'))
+    reportError(error)
   } finally {
     printingFormIds.value.delete(row.formId)
   }
@@ -660,7 +638,7 @@ const handleExportExcel = async () => {
     document.body.removeChild(link)
     window.URL.revokeObjectURL(url)
   } catch (error) {
-    showMessage(await resolveBlobErrorMessage(error, 'formbusiness.reviewhistory.exportFailed'))
+    reportError(error)
   } finally {
     exporting.value = false
   }
@@ -708,7 +686,7 @@ const handleBatchPrintForm = async () => {
     formTableRef.value?.clearSelection()
     selectedRows.value = []
   } catch (error) {
-    showMessage(await resolveBlobErrorMessage(error, 'formbusiness.reviewhistory.batchPrintFailed'))
+    reportError(error)
   } finally {
     batchPrinting.value = false
   }

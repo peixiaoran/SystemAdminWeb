@@ -127,8 +127,8 @@
 <script setup>
 import { ref, reactive, onMounted, computed, nextTick, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
-import { post, isHandled } from '@/utils/request'
+import { ElMessage, reportError } from '@/utils/message'
+import { post } from '@/utils/request'
 import { UNLOCK_SEND_API, UNLOCK_API } from '@/config/api/login/api'
 import { useI18n } from 'vue-i18n'
 import AuthPrivacyNotice from '@/components/AuthPrivacyNotice.vue'
@@ -263,43 +263,25 @@ const handleSendCode = () => {
     UNLOCK_SEND_API.UNLOCK_SEND,
     new URLSearchParams({ userNo: String(unlockForm.userNo ?? '').trim() }),
     {
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      allowLoginBusinessCodes: true
     }
   )
     .then(res => {
-          // 网络故障/HTTP 状态码错误已在 request.js 内部提示过，直接返回
-          if (isHandled(res)) {
-            return
-          }
+      ElMessage({
+        message: res.message,
+        type: 'success',
+        plain: true,
+        showClose: true,
+      })
+      // 禁用用户名输入框
+      userNoDisabled.value = true
+      startCountdown()
+    })
+    .catch(error => {
 
-          if (res.code === 200) {
-            ElMessage({
-              message: res.message,
-              type: 'success',
-              plain: true,
-              showClose: true,
-            })
-            // 禁用用户名输入框
-            userNoDisabled.value = true
-            startCountdown()
-          } else {
-            const isWarning = Number(res?.code) === 400
-            ElMessage({
-              message: res.message,
-              type: isWarning ? 'warning' : 'error',
-              plain: true,
-              showClose: true,
-            })
-          }
-        })
-        .catch(error => {
-          ElMessage({
-            message: error.message || t('unlock.sendCodeFailed'),
-            type: 'error',
-            plain: true,
-            showClose: true,
-          })
-        })
+      reportError(error, error.message || t('unlock.sendCodeFailed'))
+    })
     .finally(() => {
       sendCodeLoading.value = false
     })
@@ -330,37 +312,19 @@ const handleUnlock = () => {
         userNo: unlockForm.userNo,
         passWord: unlockForm.password,
         verificationCode: unlockForm.verificationCode
-      })
+      }, { allowLoginBusinessCodes: true })
         .then(res => {
-          // 网络故障/HTTP 状态码错误已在 request.js 内部提示过，直接返回
-          if (isHandled(res)) {
-            return
-          }
-
-          if (res.code === 200) {
-            ElMessage({
-              message: res.message,
-              type: 'success',
-              plain: true,
-              showClose: true,
-            })
-            router.push('/login')
-          } else {
-            ElMessage({
-              message: res.message,
-              type: Number(res?.code) === 400 ? 'warning' : 'error',
-              plain: true,
-              showClose: true,
-            })
-          }
-        })
-        .catch(error => {
           ElMessage({
-            message: error.message || t('unlock.unlockRequestFailed'),
-            type: 'error',
+            message: res.message,
+            type: 'success',
             plain: true,
             showClose: true,
           })
+          router.push('/login')
+        })
+        .catch(error => {
+
+          reportError(error, error.message || t('unlock.unlockRequestFailed'))
         })
         .finally(() => {
           unlockLoading.value = false

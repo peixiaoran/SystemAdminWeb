@@ -26,6 +26,11 @@ export const UPDATE_USER_API = {
   UPDATE_USER: 'SystemBasicMgmt/SystemBasicData/UserInfo/UpdateUserInfo'
 }
 
+export const REVIEW_HANDOVER_API = {
+  COUNT: 'SystemBasicMgmt/SystemBasicData/UserInfo/GetReviewHandoverCount',
+  USERS: 'SystemBasicMgmt/SystemBasicData/UserInfo/GetReviewHandoverUserPage'
+}
+
 // 用户实体API
 export const GET_USER_ENTITY_API = {
   GET_USER_ENTITY: 'SystemBasicMgmt/SystemBasicData/UserInfo/GetUserInfoEntity'

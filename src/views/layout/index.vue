@@ -9,7 +9,7 @@
         </div>
         <img src="/favicon.svg" alt="Logo" class="logo-mini" v-else />
       </div>
-      
+
       <!-- 菜单组件 -->
       <el-menu
         v-if="menuList.length > 0"
@@ -53,7 +53,7 @@
         </template>
       </el-menu>
     </el-aside>
-    
+
     <!-- 主要内容区 -->
     <el-container class="main-container">
       <!-- 顶部导航栏 -->
@@ -63,13 +63,13 @@
             <el-icon v-if="isCollapse"><Expand /></el-icon>
             <el-icon v-else><Fold /></el-icon>
           </div>
-          
+
           <el-breadcrumb separator="/">
             <el-breadcrumb-item>{{ $t('common.home') }}</el-breadcrumb-item>
             <el-breadcrumb-item v-if="currentSystemName">{{ currentSystemName }}</el-breadcrumb-item>
           </el-breadcrumb>
         </div>
-        
+
         <div class="right-menu">
           <!-- 返回首页按钮，使用SVG -->
           <div class="home-button" @click="returnToModuleSelect">
@@ -79,7 +79,7 @@
             </svg>
             <span>{{ $t('common.backToHome') }}</span>
           </div>
-          
+
           <!-- 语言切换下拉菜单 -->
           <el-dropdown trigger="click" class="language-dropdown">
             <div class="language-selector">
@@ -96,7 +96,7 @@
               </el-dropdown-menu>
             </template>
           </el-dropdown>
-          
+
           <el-dropdown trigger="click">
             <div class="avatar-wrapper">
               <el-avatar
@@ -119,13 +119,13 @@
           </el-dropdown>
         </div>
       </el-header>
-      
+
       <!-- 标签栏 -->
       <div class="tags-view-container">
-        <el-tabs 
-          v-model="activeTabName" 
-          type="card" 
-          @tab-click="handleTabClick" 
+        <el-tabs
+          v-model="activeTabName"
+          type="card"
+          @tab-click="handleTabClick"
           @tab-remove="removeTab"
         >
           <el-tab-pane
@@ -143,7 +143,7 @@
             </template>
           </el-tab-pane>
         </el-tabs>
-        
+
         <!-- 右键菜单 -->
         <div v-show="contextMenuVisible" ref="contextMenuRef" :style="contextMenuStyle" class="context-menu">
           <div class="context-menu-item" @click="refreshSelectedTag">
@@ -173,14 +173,14 @@
           </div>
         </div>
       </div>
-      
+
       <!-- 主要内容区域  -->
       <el-main class="main-content">
         <router-view v-slot="{ Component, route }">
           <transition name="page-slide" mode="out-in">
             <keep-alive :include="keepAliveIncludes">
-              <component 
-                :is="getComponentName(Component, route.path)" 
+              <component
+                :is="getComponentName(Component, route.path)"
                 :key="getViewKey(route.path)"
                 class="router-view-component" />
             </keep-alive>
@@ -194,7 +194,7 @@
 <script setup>
 import { ref, reactive, onMounted, onBeforeUnmount, nextTick, watch, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ElMessage, reportError } from '@/utils/message'
 import { post } from '@/utils/request'
 import { MENU_API } from '@/config/api/modulemenu/menu'
 import { MODULE_API } from '@/config/api/modulemenu/menu'
@@ -317,7 +317,7 @@ watch(() => locale.value, () => {
 
 const currentLanguageLabel = computed(() => {
   const languageMap = {
-    'zh-CN': '中文简体', 
+    'zh-CN': '中文简体',
     'en-US': 'English'
   }
   return languageMap[locale.value] || languageMap[localStorage.getItem('language')] || '中文简体'
@@ -341,6 +341,7 @@ const ensureCurrentModuleNames = async () => {
 
   try {
     const res = await post(MODULE_API.GET_MODULES)
+
     const list = Array.isArray(res?.data) ? res.data : []
     const matched = list.find((x) => String(x?.moduleId) === String(moduleId))
     if (!matched) return
@@ -356,7 +357,8 @@ const ensureCurrentModuleNames = async () => {
       nameEn
     )
   } catch (e) {
-    // ignore
+    reportError(e)
+
     void e
   }
 }
@@ -366,11 +368,11 @@ const handleLanguageChange = (lang) => {
   if (locale.value === lang) {
     return
   }
-  
+
   // 设置新语言
   locale.value = lang
   localStorage.setItem('language', lang)
-  
+
   // 企业标准：语言切换后整页刷新，确保所有组件/路由/缓存文本完全按新语言重新渲染
   // 注意：不再使用 `?_logout=...`，保持 URL 干净；hash 路由会保留当前页面位置
   setTimeout(() => {
@@ -440,15 +442,15 @@ const purgeTabByPath = (path) => {
 // 格式化路径辅助函数
 const getFormattedPath = (path) => {
   if (!path) return '';
-  
+
   // 移除.vue后缀
   let formattedPath = path.endsWith('.vue') ? path.replace('.vue', '') : path;
-  
+
   // 确保路径以/开头
   if (!formattedPath.startsWith('/')) {
     formattedPath = '/' + formattedPath;
   }
-  
+
   return formattedPath;
 }
 
@@ -464,37 +466,37 @@ const isMenuActive = (menuPath) => {
 // 处理菜单选择
 const handleMenuSelect = (index) => {
   activeMenu.value = index;
-  
+
   // 检查点击的菜单路径是否对应一个标签
   const isPathInTabs = visitedTabs.value.some(tab => tab.path === index);
-  
+
   if (isPathInTabs) {
     // 如果菜单路径已存在标签，更新活动标签
     activeTabName.value = index;
-    
+
     // 保存当前活动标签到本地存储
     saveTabsToStorage();
   } else {
     // 如果不存在对应标签，尝试获取路由信息
     const matchedRoute = router.resolve(index);
-    
+
     // 检查是否是有效路由且没有noTag标记
     if (matchedRoute && matchedRoute.matched && matchedRoute.matched.length > 0) {
       if (isNotFoundRoute(matchedRoute)) {
         return;
       }
       const hasNoTagMark = matchedRoute.meta && matchedRoute.meta.noTag;
-      
+
       // 如果路由不应该有标签，则不处理
       if (hasNoTagMark) {
         return;
       }
-      
+
       // 获取路由标题和图标
       const routeTitleKey = matchedRoute.meta?.title || '未命名页面';
       const routeTitle = routeTitleKey.startsWith('route.') ? t(routeTitleKey) : routeTitleKey;
       const routeIcon = matchedRoute.meta?.icon || 'Document';
-      
+
       // 添加新标签
       visitedTabs.value.push({
         title: routeTitle,
@@ -503,16 +505,16 @@ const handleMenuSelect = (index) => {
         icon: routeIcon,
         name: index.replace(/\//g, '-')
       });
-      
+
       // 添加到缓存列表
       const componentName = index.replace(/\//g, '-');
       if (!cachedTabs.value.includes(componentName)) {
         cachedTabs.value.push(componentName);
       }
-      
+
       // 更新活动标签
       activeTabName.value = index;
-      
+
       // 保存标签状态
       saveTabsToStorage();
     }
@@ -549,15 +551,15 @@ const saveTabsToStorage = (immediate = false) => {
 watch(() => route.path, (newPath, oldPath) => {
   // 如果路径没有变化，直接返回
   if (newPath === oldPath) return
-  
+
   // 始终更新激活的菜单项
   activeMenu.value = newPath
-  
+
   // 处理特殊路径：模块选择或首页 - 提前返回避免后续计算
   if (newPath === pmenuStore.pmenuIndexPath || newPath === '/' || newPath === '/module-select' || newPath === '/login') {
     return;
   }
-  
+
   const matchedRoute = router.resolve(newPath)
   if (!matchedRoute || isNotFoundRoute(matchedRoute)) {
     activeTabName.value = ''
@@ -577,22 +579,22 @@ watch(() => route.path, (newPath, oldPath) => {
     // 不新增标签；activeTabName 保持现状（或由其它逻辑设置），避免出现“幽灵标签”
     return
   }
-  
+
   // 使用防抖优化菜单展开操作
   if (menuExpandTimer) clearTimeout(menuExpandTimer)
   menuExpandTimer = setTimeout(() => {
     openMenuForPath(newPath)
   }, 50) // 50ms防抖延迟
-  
+
   // 检查新路径是否在现有标签中 - 使用findIndex优化
   const existingTabIndex = visitedTabs.value.findIndex(tab => tab.path === newPath);
-  
+
   // 如果新路径在标签中，直接更新活动标签
   if (existingTabIndex !== -1) {
     activeTabName.value = newPath;
     return;
   }
-  
+
   // 如果新路径不在标签中，但是不是由刷新引起的路由变化（oldPath存在），尝试添加新标签
   if (oldPath && oldPath !== '/' && oldPath !== '/login') {
     if (matchedRoute?.name) {
@@ -601,7 +603,7 @@ watch(() => route.path, (newPath, oldPath) => {
       const routeTitle = routeTitleKey.startsWith('route.') ? t(routeTitleKey) : routeTitleKey
       const routeIcon = matchedRoute.meta?.icon || 'Document'
       const tabName = newPath.replace(/\//g, '-')
-      
+
       // 批量更新状态，减少响应式触发次数
       visitedTabs.value.push({
         title: routeTitle,
@@ -610,13 +612,13 @@ watch(() => route.path, (newPath, oldPath) => {
         icon: routeIcon,
         name: tabName
       })
-      
+
       if (!cachedTabs.value.includes(tabName)) {
         cachedTabs.value.push(tabName)
       }
-      
+
       activeTabName.value = newPath
-      
+
       // 保存标签状态
       saveTabsToStorage()
     }
@@ -687,14 +689,12 @@ const fetchMenuData = async () => {
     const res = await post(MENU_API.GET_MENU, params, {
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
     })
-    
-    if (res && res.code === 200) {
-      // 处理菜单数据，将其与路由数据对应起来
-      menuList.value = processMenuData(res.data || [])
-    } else {
-      // 静默处理错误
-    }
-  } catch {
+
+    // 处理菜单数据，将其与路由数据对应起来
+    menuList.value = processMenuData(res.data || [])
+  } catch (error) {
+    reportError(error)
+
     // 静默处理错误
   }
 }
@@ -713,15 +713,15 @@ const cleanIconName = (iconName) => {
 const processMenuData = (menuData) => {
   // 获取当前路由器中的所有路由
   const routes = router.getRoutes()
-  
+
   // 处理菜单数据，确保menuIcon属性存在
   return menuData.map(menu => {
     // 尝试查找匹配的路由，优先匹配name
-    const matchedRoute = routes.find(route => 
-      route.name === menu.menuId || 
+    const matchedRoute = routes.find(route =>
+      route.name === menu.menuId ||
       route.path === getFormattedPath(menu.path)
     )
-    
+
     // 如果找到匹配的路由，使用路由的meta信息补充菜单数据
     if (matchedRoute && matchedRoute.meta) {
       const rawIcon = menu.menuIcon || matchedRoute.meta.icon || 'Document'
@@ -732,12 +732,12 @@ const processMenuData = (menuData) => {
       const rawIcon = menu.menuIcon || 'Document'
       menu.menuIcon = cleanIconName(rawIcon)
     }
-    
+
     // 如果有子菜单，递归处理
     if (menu.menuChildList && menu.menuChildList.length > 0) {
       menu.menuChildList = processMenuData(menu.menuChildList)
     }
-    
+
     return menu
   })
 }
@@ -775,7 +775,7 @@ const handleMenuClick = (menu) => {
 // 添加标签
 const addTab = (menu) => {
   const { menuName, path, menuIcon } = menu
-  
+
   if (!path) {
     ElMessage.warning('菜单路径未定义')
     return
@@ -786,7 +786,7 @@ const addTab = (menu) => {
   try {
     // 获取匹配的路由
     const matchedRoute = router.resolve(formattedPath)
-    
+
     // 如果路由不存在，显示警告并返回
     if (!matchedRoute || !matchedRoute.matched || matchedRoute.matched.length === 0) {
       return
@@ -794,10 +794,10 @@ const addTab = (menu) => {
     if (isNotFoundRoute(matchedRoute)) {
       return
     }
-    
+
     // 检查路由是否有noTag标记
     const hasNoTagMark = matchedRoute.meta && matchedRoute.meta.noTag
-    
+
     // 如果路由有noTag标记，则不添加标签
     if (hasNoTagMark) {
       activeTabName.value = formattedPath
@@ -808,19 +808,19 @@ const addTab = (menu) => {
       }
       return
     }
-    
+
     // 如果路由有重定向，且重定向到空路径，则不添加标签，也不跳转
     if (matchedRoute.redirectedFrom === '') {
       return
     }
-    
+
     // 优先使用路由标题，如果没有则使用菜单名称
     const routeTitleKey = matchedRoute.meta?.title || ''
     // 优先使用路由标题，支持国际化
     const routeTitle = routeTitleKey ? (routeTitleKey.startsWith('route.') ? t(routeTitleKey) : routeTitleKey) : menuName
     const rawIcon = matchedRoute.meta?.icon || menuIcon || 'Document'
     const routeIcon = cleanIconName(rawIcon)
-    
+
     // 检查是否已存在相同路径的标签
     const existingTabIndex = visitedTabs.value.findIndex(tab => tab.path === formattedPath)
     if (existingTabIndex === -1) {
@@ -832,9 +832,9 @@ const addTab = (menu) => {
         icon: routeIcon,
         name: formattedPath.replace(/\//g, '-')
       }
-      
+
       visitedTabs.value.push(newTab)
-      
+
       // 添加到缓存列表
       const componentName = formattedPath.replace(/\//g, '-')
       if (!cachedTabs.value.includes(componentName)) {
@@ -844,14 +844,14 @@ const addTab = (menu) => {
       // 如果标签已存在，更新标题（可能是因为语言变化）
       visitedTabs.value[existingTabIndex].title = routeTitle
     }
-    
+
     // 设置当前活动标签和菜单
     activeTabName.value = formattedPath
     activeMenu.value = formattedPath
-    
+
     // 批量更新后保存标签状态
     saveTabsToStorage()
-    
+
     // 只有当路径与当前路由不同时才进行跳转，避免不必要的刷新
     if (route.path !== formattedPath) {
       router.push(formattedPath)
@@ -864,15 +864,15 @@ const addTab = (menu) => {
 // 处理标签点击 - 优化性能
 const handleTabClick = (tab) => {
   const path = tab.props.name;
-  
+
   // 如果点击的是当前活动标签，直接返回
   if (activeTabName.value === path) {
     return
   }
-  
+
   activeMenu.value = path;
   activeTabName.value = path;
-  
+
   // 保存当前活动标签
   saveTabsToStorage()
 
@@ -965,12 +965,12 @@ const closeSelectedTag = () => {
 // 关闭其他标签
 const closeOthersTags = () => {
   if (!tagRightClicked.value) return
-  
+
   const { path } = tagRightClicked.value
-  
+
   visitedTabs.value = visitedTabs.value.filter(tab => tab.path === path)
   cachedTabs.value = cachedTabs.value.filter(name => name === path.replace(/\//g, '-'))
-  
+
   // 跳转到当前选中的标签
   activeTabName.value = path
   saveTabsToStorage(true)
@@ -1028,14 +1028,14 @@ const restoreTabsFromStorage = () => {
         activeTabName.value = filteredVisited.some(tab => tab.path === restoredActive)
           ? restoredActive
           : (filteredVisited[filteredVisited.length - 1]?.path || '')
-        
+
         // 更新标签标题（考虑语言切换的情况）
         visitedTabs.value.forEach((tab, index) => {
           if (tab.titleKey && tab.titleKey.startsWith('route.')) {
             visitedTabs.value[index].title = t(tab.titleKey)
           }
         })
-        
+
         return true
       }
     }
@@ -1055,39 +1055,39 @@ onBeforeUnmount(() => {
 
 // 在组件挂载后执行
 onMounted(async () => {
-  
+
   // 获取当前路径
   const currentPath = route.path
-  
+
   // 尝试从本地存储恢复标签状态
   const hasRestoredTabs = restoreTabsFromStorage()
-  
+
   // 获取菜单数据
   await fetchMenuData()
   // 菜单渲染前先恢复/计算展开项，避免语言切换刷新后菜单收起
   openMenuForPath(activeMenu.value)
   // 启动时补齐当前模块中英文名，避免只存了当前语言导致面包屑不随语言切换
   await ensureCurrentModuleNames()
-  
+
   // 处理初始路由
   if (currentPath === '/' || currentPath === '/module-select' || currentPath === '/login') {
     // 对于根路径或模块选择页，不进行特殊处理
   } else {
     // 检查当前路径是否在标签中
     const isCurrentPathInTabs = visitedTabs.value.some(tab => tab.path === currentPath)
-    
+
     // 获取匹配的路由
     const matchedRoute = router.resolve(currentPath)
-    
+
     if (!matchedRoute || isNotFoundRoute(matchedRoute)) {
       activeTabName.value = ''
       activeMenu.value = ''
       return
     }
-    
+
     // 检查是否有noTag标记
     const hasNoTagMark = matchedRoute && matchedRoute.meta && matchedRoute.meta.noTag
-    
+
     // 如果路由有noTag标记，则不添加标签，只设置活动菜单
     if (hasNoTagMark) {
       if (currentPath === '/403') {
@@ -1101,7 +1101,7 @@ onMounted(async () => {
       activeMenu.value = currentPath
       return
     }
-    
+
     // 如果已经恢复了标签状态
     if (hasRestoredTabs) {
       // 如果当前路径在已恢复的标签中，设置为活动标签
@@ -1121,7 +1121,7 @@ onMounted(async () => {
             const routeTitleKey = matchedRoute.meta?.title || '未命名页面'
             const routeTitle = routeTitleKey.startsWith('route.') ? t(routeTitleKey) : routeTitleKey
             const routeIcon = matchedRoute.meta?.icon || 'Document'
-            
+
             visitedTabs.value.push({
               title: routeTitle,
               titleKey: routeTitleKey,
@@ -1129,11 +1129,11 @@ onMounted(async () => {
               icon: routeIcon,
               name: currentPath.replace(/\//g, '-')
             })
-            
+
             if (!cachedTabs.value.includes(currentPath.replace(/\//g, '-'))) {
               cachedTabs.value.push(currentPath.replace(/\//g, '-'))
             }
-            
+
             activeTabName.value = currentPath
             activeMenu.value = currentPath
             saveTabsToStorage()
@@ -1148,7 +1148,7 @@ onMounted(async () => {
           const routeTitleKey = matchedRoute.meta?.title || '未命名页面'
           const routeTitle = routeTitleKey.startsWith('route.') ? t(routeTitleKey) : routeTitleKey
           const routeIcon = matchedRoute.meta?.icon || 'Document'
-          
+
           visitedTabs.value.push({
             title: routeTitle,
             titleKey: routeTitleKey,
@@ -1156,20 +1156,20 @@ onMounted(async () => {
             icon: routeIcon,
             name: currentPath.replace(/\//g, '-')
           })
-          
+
           if (!cachedTabs.value.includes(currentPath.replace(/\//g, '-'))) {
             cachedTabs.value.push(currentPath.replace(/\//g, '-'))
           }
-          
+
           saveTabsToStorage()
         }
-        
+
         activeTabName.value = currentPath
         activeMenu.value = currentPath
       }
     }
   }
-  
+
   // 确保在初始化时展开对应的菜单
   nextTick(() => {
     openMenuForPath(activeMenu.value)
@@ -1370,8 +1370,8 @@ const openMenuForPath = (path) => {
 }
 
 .el-menu-vertical:deep(.el-menu--inline .el-menu-item) {
-  height: 36px;
-  line-height: 36px;
+  height: 38px;
+  line-height: 38px;
   padding-left: 36px !important;
   margin: 4px 0;
   border-radius: 6px;
@@ -1815,12 +1815,12 @@ const openMenuForPath = (path) => {
   .main-content {
     padding: 10px; /* 在高分辨率下使用统一内边距 */
   }
-  
+
   .main-content :deep(.router-view-component) {
     max-height: none; /* 移除最大高度限制 */
     margin-bottom: 0; /* 移除底部间距 */
   }
-  
+
   .el-main {
     padding: 10px !important; /* 高分辨率下减小内边距 */
   }
@@ -1890,7 +1890,7 @@ const openMenuForPath = (path) => {
     max-width: 90% !important;
     margin: 0 !important;
   }
-  
+
   :deep(.el-dialog__body) {
     max-height: calc(100vh - 150px) !important;
   }
@@ -1979,8 +1979,8 @@ body > .el-dialog__wrapper .el-dialog {
 
 /* 调整二级菜单项样式 */
 :deep(.el-menu--collapse .el-menu.el-menu--popup .el-menu-item) {
-  height: 32px !important; /* 降低高度 */
-  line-height: 32px !important; /* 调整行高 */
+  height: 38px !important;
+  line-height: 38px !important;
   padding: 0 16px !important; /* 简化内边距 */
   margin: 3px 10px !important; /* 增加上下间距 */
   border-radius: 8px !important; /* 增加圆角 */
@@ -2039,8 +2039,8 @@ body > .el-dialog__wrapper .el-dialog {
 
 :deep(.el-menu.el-menu--popup .el-menu-item),
 :deep(.el-popper[data-popper-placement] .el-menu.el-menu--popup .el-menu-item) {
-  height: 32px !important;
-  line-height: 32px !important;
+  height: 38px !important;
+  line-height: 38px !important;
   padding: 0 16px !important;
   margin: 3px 10px !important;
   border-radius: 8px !important;
@@ -2068,4 +2068,3 @@ body > .el-dialog__wrapper .el-dialog {
   font-size: 14px !important;
 }
 </style>
-

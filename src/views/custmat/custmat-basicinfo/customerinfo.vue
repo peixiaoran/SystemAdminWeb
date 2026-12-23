@@ -125,9 +125,10 @@
 
 <script setup>
 import { ref, reactive, onMounted, onUnmounted, nextTick } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessageBox } from 'element-plus'
+import { ElMessage, reportError } from '@/utils/message'
 import { useI18n } from 'vue-i18n'
-import { post, isHandled } from '@/utils/request'
+import { post } from '@/utils/request'
 import { emptyToNull } from '@/utils/payload'
 import {
   GET_CUSTOMER_LIST_API,
@@ -190,9 +191,6 @@ const showMessage = (message, type = 'error') => {
 }
 
 /** 业务码失败提示：400 视为告警，其余视为错误 */
-const showApiError = (res, fallbackKey) => {
-  showMessage(res?.message || t(fallbackKey), Number(res?.code) === 400 ? 'warning' : 'error')
-}
 
 const fetchCustomerList = async () => {
   loading.value = true
@@ -205,20 +203,12 @@ const fetchCustomerList = async () => {
       totalCount: pagination.totalCount
     })
 
-    if (isHandled(res)) {
-      customerList.value = []
-      return
-    }
+    customerList.value = res.data || []
+    pagination.totalCount = res.totalCount || 0
+  } catch (error) {
+    customerList.value = []
 
-    if (res?.code === 200) {
-      customerList.value = res.data || []
-      pagination.totalCount = res.totalCount || 0
-    } else {
-      showApiError(res, 'custmat.customer.getFailed')
-      customerList.value = []
-    }
-  } catch {
-    showMessage(t('custmat.customer.getFailed'))
+    reportError(error, t('custmat.customer.getFailed'))
     customerList.value = []
   } finally {
     loading.value = false
@@ -280,25 +270,17 @@ const handleEdit = async (row) => {
       FORM_URLENCODED
     )
 
-    if (isHandled(res)) {
-      dialogVisible.value = false
-      return
-    }
+    Object.assign(editForm, {
+      customerId: res.data.customerId,
+      customerCode: res.data.customerCode,
+      customerNameCn: res.data.customerNameCn,
+      customerNameEn: res.data.customerNameEn,
+      description: res.data.description
+    })
+  } catch (error) {
+    dialogVisible.value = false
 
-    if (res?.code === 200) {
-      Object.assign(editForm, {
-        customerId: res.data.customerId,
-        customerCode: res.data.customerCode,
-        customerNameCn: res.data.customerNameCn,
-        customerNameEn: res.data.customerNameEn,
-        description: res.data.description
-      })
-    } else {
-      showApiError(res, 'custmat.customer.getFailed')
-      dialogVisible.value = false
-    }
-  } catch {
-    showMessage(t('custmat.customer.getFailed'))
+    reportError(error, t('custmat.customer.getFailed'))
     dialogVisible.value = false
   } finally {
     dialogLoading.value = false
@@ -324,16 +306,10 @@ const handleDelete = async (row) => {
       FORM_URLENCODED
     )
 
-    if (isHandled(res)) return
-
-    if (res?.code === 200) {
-      showMessage(res.message, 'success')
-      fetchCustomerList()
-    } else {
-      showApiError(res, 'custmat.customer.operationFailed')
-    }
-  } catch {
-    showMessage(t('custmat.customer.operationFailed'))
+    showMessage(res.message, 'success')
+    fetchCustomerList()
+  } catch (error) {
+    reportError(error, t('custmat.customer.operationFailed'))
   }
 }
 
@@ -353,17 +329,11 @@ const handleSave = async () => {
       description: editForm.description
     }, formRules, ['customerId']))
 
-    if (isHandled(res)) return
-
-    if (res?.code === 200) {
-      showMessage(res.message, 'success')
-      dialogVisible.value = false
-      fetchCustomerList()
-    } else {
-      showApiError(res, 'custmat.customer.operationFailed')
-    }
-  } catch {
-    showMessage(t('custmat.customer.operationFailed'))
+    showMessage(res.message, 'success')
+    dialogVisible.value = false
+    fetchCustomerList()
+  } catch (error) {
+    reportError(error, t('custmat.customer.operationFailed'))
   } finally {
     submitLoading.value = false
   }

@@ -130,9 +130,10 @@
                                 style="width: 210px"
                                 :clearable="false"
                                 :placeholder="$t('systembasicmgmt.userPartTime.pleaseSelectStartTime')"
-                                :disabled-date="(date) => editForm.endTime && date > new Date(editForm.endTime)"
+                                :disabled-date="date => editForm.endTime && formatDateTime(date).slice(0, 10) > editForm.endTime.slice(0, 10)"
                                 format="YYYY-MM-DD HH:mm:ss"
-                                value-format="YYYY-MM-DD HH:mm:ss" />
+                                value-format="YYYY-MM-DD HH:mm:ss"
+                                @change="handleTimeChange" />
               </el-form-item>
               <el-form-item :label="$t('systembasicmgmt.userPartTime.endTime')" prop="endTime">
                 <el-date-picker v-model="editForm.endTime"
@@ -140,14 +141,15 @@
                                 style="width: 210px"
                                 :clearable="false"
                                 :placeholder="$t('systembasicmgmt.userPartTime.pleaseSelectEndTime')"
-                                :disabled-date="(date) => editForm.startTime && date < new Date(editForm.startTime)"
+                                :disabled-date="date => editForm.startTime && formatDateTime(date).slice(0, 10) < editForm.startTime.slice(0, 10)"
                                 format="YYYY-MM-DD HH:mm:ss"
-                                value-format="YYYY-MM-DD HH:mm:ss" />
+                                value-format="YYYY-MM-DD HH:mm:ss"
+                                @change="handleTimeChange" />
               </el-form-item>
             </div>
           </el-form>
 
-          <el-divider style="margin: 25px 0 8px" />
+          <el-divider style="margin: 0" />
 
           <el-form :inline="true"
                    :model="userSelectFilters"
@@ -238,11 +240,12 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted, onUnmounted, nextTick } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessageBox } from 'element-plus'
+import { ElMessage, reportError } from '@/utils/message'
 import zhCn from 'element-plus/dist/locale/zh-cn.mjs'
 import en from 'element-plus/dist/locale/en.mjs'
 import { useI18n } from 'vue-i18n'
-import { post, isHandled } from '@/utils/request'
+import { post } from '@/utils/request'
 import {
   GET_USER_PARTTIME_PAGES_API,
   GET_USER_PARTTIMEENTITY_API,
@@ -308,6 +311,30 @@ const editForm = reactive({
   laborName: ''
 })
 
+const originalTimes = { startTime: null, endTime: null }
+
+const validateTime = (rule, value, callback) => {
+  if (!value) return callback()
+  if (!toDateTimePayload(value)) {
+    return callback(new Error(t('systembasicmgmt.userPartTime.timeInvalid')))
+  }
+  const start = getTimePayload('startTime')
+  const end = getTimePayload('endTime')
+  const comparable = payload => {
+    const [seconds, fraction = ''] = payload.split('.')
+    return `${seconds}.${fraction.padEnd(7, '0')}`
+  }
+  if (start && end && comparable(start) >= comparable(end)) {
+    return callback(new Error(t('systembasicmgmt.userPartTime.timeOrderInvalid')))
+  }
+  callback()
+}
+
+const handleTimeChange = async () => {
+  await nextTick()
+  await editFormRef.value?.validateField(['startTime', 'endTime']).catch(() => false)
+}
+
 const formRules = {
   partTimeDeptId: [
     { required: true, message: () => t('systembasicmgmt.userPartTime.partTimeDepartmentRequired'), trigger: 'change' }
@@ -316,10 +343,12 @@ const formRules = {
     { required: true, message: () => t('systembasicmgmt.userPartTime.partTimePositionRequired'), trigger: 'change' }
   ],
   startTime: [
-    { required: true, message: () => t('systembasicmgmt.userPartTime.startTimeRequired'), trigger: 'change' }
+    { required: true, message: () => t('systembasicmgmt.userPartTime.startTimeRequired'), trigger: 'change' },
+    { validator: validateTime, trigger: 'change' }
   ],
   endTime: [
-    { required: true, message: () => t('systembasicmgmt.userPartTime.endTimeRequired'), trigger: 'change' }
+    { required: true, message: () => t('systembasicmgmt.userPartTime.endTimeRequired'), trigger: 'change' },
+    { validator: validateTime, trigger: 'change' }
   ]
 }
 
@@ -341,31 +370,50 @@ const showMessage = (message, type = 'error') => {
   ElMessage({ message, type, plain: true, showClose: true })
 }
 
-const formatDateTime = (val) => {
-  if (!val) return ''
-  const d = new Date(val)
-  if (isNaN(d.getTime())) return val
-  const pad = (n) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
+const parseDateTime = (val) => {
+  if (val instanceof Date) return Number.isNaN(val.getTime()) ? null : val
+  if (typeof val !== 'string' || !val.trim()) return null
+  const text = val.trim().replace(' ', 'T')
+  const parts = text.match(/^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2})(\.\d{1,7})?)?(Z|[+-]\d{2}:\d{2})?)?$/)
+  if (!parts) return null
+  const [, year, month, day, hour = '00', minute = '00', second = '00'] = parts
+  const calendar = new Date(0)
+  calendar.setUTCFullYear(Number(year), Number(month) - 1, Number(day))
+  calendar.setUTCHours(Number(hour), Number(minute), Number(second), 0)
+  if (Number(year) < 1 || calendar.getUTCFullYear() !== Number(year) ||
+      calendar.getUTCMonth() + 1 !== Number(month) || calendar.getUTCDate() !== Number(day) ||
+      calendar.getUTCHours() !== Number(hour) || calendar.getUTCMinutes() !== Number(minute) ||
+      calendar.getUTCSeconds() !== Number(second)) return null
+  const date = new Date(parts[4] ? text : `${text}T00:00:00`)
+  return Number.isNaN(date.getTime()) ? null : date
 }
 
-/** 统一提交 DateTime：优先保留本地字符串，仅规范为 ISO 本地时间格式 */
-const toDateTimePayload = (val) => {
-  if (!val) return null
-  if (typeof val === 'string') {
-    const normalized = val.trim().replace(' ', 'T')
-    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(normalized)) {
-      return `${normalized}:00`
-    }
-    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(normalized)) {
-      return normalized
-    }
+const formatDateTime = (val) => {
+  const d = parseDateTime(val)
+  if (!d) return ''
+  if (typeof val === 'string' && !/(Z|[+-]\d{2}:\d{2})$/.test(val.trim())) {
+    const [date, time = '00:00:00'] = val.trim().replace(' ', 'T').split('T')
+    const seconds = time.split('.')[0]
+    return `${date} ${seconds.length === 5 ? `${seconds}:00` : seconds}`
   }
+  const pad = n => String(n).padStart(2, '0')
+  return `${String(d.getFullYear()).padStart(4, '0')}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
+}
 
-  const d = new Date(val)
-  if (isNaN(d.getTime())) return val
-  const pad = (n) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
+// 提交本地时间，保留接口返回的小数秒。
+const toDateTimePayload = (val) => {
+  const formatted = formatDateTime(val)
+  if (!formatted) return null
+  const fraction = typeof val === 'string'
+    ? val.trim().match(/\.\d{1,7}(?=Z|[+-]\d{2}:\d{2}$|$)/)?.[0] || ''
+    : val.getMilliseconds() ? `.${String(val.getMilliseconds()).padStart(3, '0')}` : ''
+  return formatted.replace(' ', 'T') + fraction
+}
+
+const getTimePayload = (field) => {
+  const original = originalTimes[field]
+  return isEdit.value && original && editForm[field] === formatDateTime(original)
+    ? original : toDateTimePayload(editForm[field])
 }
 
 const getIsReviewText = (val) => {
@@ -415,11 +463,7 @@ const clearFormValidate = () => {
 const fetchDepartmentDropdown = async () => {
   try {
     const res = await post(GET_DEPARTMENT_DROPDOWN_API.GET_DEPARTMENT_DROPDOWN, {})
-    if (res?.code !== 200) {
-      departmentOptions.value = []
-      showMessage(res?.message)
-      return
-    }
+
     // 验证数据结构并过滤无效数据（递归验证部门树结构）
     const validateDepartment = (dept) => {
       if (!dept || dept.departmentId === undefined || dept.departmentId === null ||
@@ -432,27 +476,23 @@ const fetchDepartmentDropdown = async () => {
       return true
     }
     departmentOptions.value = (Array.isArray(res.data) ? res.data : []).filter(validateDepartment)
-  } catch {
+  } catch (error) {
     departmentOptions.value = []
-    showMessage(t('systembasicmgmt.userPartTime.getDepartmentFailed'))
+    reportError(error, t('systembasicmgmt.userPartTime.getDepartmentFailed'))
   }
 }
 
 const fetchPositionDropdown = async () => {
   try {
     const res = await post(GET_POSITION_DROPDOWN_API.GET_POSITION_DROPDOWN, {})
-    if (res?.code !== 200) {
-      positionOptions.value = []
-      showMessage(res?.message)
-      return
-    }
+
     positionOptions.value = (Array.isArray(res.data) ? res.data : []).filter(item =>
       item && item.positionId !== undefined && item.positionId !== null &&
       item.positionName !== undefined && item.positionName !== null
     )
-  } catch {
+  } catch (error) {
     positionOptions.value = []
-    showMessage(t('systembasicmgmt.userPartTime.getPositionFailed'))
+    reportError(error, t('systembasicmgmt.userPartTime.getPositionFailed'))
   }
 }
 
@@ -466,16 +506,12 @@ const fetchUserPartTimePages = async () => {
       pageSize: pagination.pageSize,
       totalCount: pagination.totalCount
     })
-    if (res?.code === 200) {
-      userPartTimeList.value = (res.data || []).map(normalizeRow)
-      pagination.totalCount = res.totalCount || 0
-    } else {
-      userPartTimeList.value = []
-      showMessage(res?.message)
-    }
-  } catch {
+
+    userPartTimeList.value = (res.data || []).map(normalizeRow)
+    pagination.totalCount = res.totalCount || 0
+  } catch (error) {
     userPartTimeList.value = []
-    showMessage(t('systembasicmgmt.userPartTime.getFailed'))
+    reportError(error, t('systembasicmgmt.userPartTime.getFailed'))
   } finally {
     loading.value = false
   }
@@ -491,16 +527,12 @@ const fetchUserSelectList = async () => {
       pageSize: userSelectPagination.pageSize,
       totalCount: userSelectPagination.totalCount
     })
-    if (res?.code === 200) {
-      userSelectList.value = (res.data || []).map(normalizeRow)
-      userSelectPagination.totalCount = res.totalCount || 0
-    } else {
-      userSelectList.value = []
-      showMessage(res?.message)
-    }
-  } catch {
+
+    userSelectList.value = (res.data || []).map(normalizeRow)
+    userSelectPagination.totalCount = res.totalCount || 0
+  } catch (error) {
     userSelectList.value = []
-    showMessage(t('systembasicmgmt.userPartTime.getUserFailed'))
+    reportError(error, t('systembasicmgmt.userPartTime.getUserFailed'))
   } finally {
     userSelectLoading.value = false
   }
@@ -523,6 +555,7 @@ const scheduleUserSelectSearch = () => {
 }
 
 const resetEditForm = () => {
+  Object.assign(originalTimes, { startTime: null, endTime: null })
   Object.assign(editForm, {
     userId: '',
     old_UserId: '',
@@ -595,85 +628,96 @@ const handleAdd = async () => {
   isEdit.value = false
   dialogVisible.value = true
   dialogLoading.value = true
+  try {
   // resetEditForm 把上一次残留的真实值改回空字符串，会让 el-select/el-tree-select
   // 判定为“值变化”而触发 change 校验，必须立即清掉，不能等下面的异步请求都完成后再清，
   // 否则请求耗时较久或遮罩过渡有延迟时，用户会看到一瞬间的必填红字
-  clearFormValidate()
+    clearFormValidate()
 
-  await fetchDepartmentDropdown()
-  await fetchPositionDropdown()
+    await fetchDepartmentDropdown()
+    await fetchPositionDropdown()
 
-  const firstEnabledDept = findFirstEnabledDepartment(departmentOptions.value)
-  if (firstEnabledDept) {
-    editForm.partTimeDeptId = firstEnabledDept
+    const firstEnabledDept = findFirstEnabledDepartment(departmentOptions.value)
+    if (firstEnabledDept) {
+      editForm.partTimeDeptId = firstEnabledDept
+    }
+    editForm.partTimePositionId = getFirstEnabledPositionId()
+
+    await nextTick()
+    // 下拉数据与默认值都就绪后再清一次校验、收起遮罩，兜底异步赋值过程中可能触发的校验
+    clearFormValidate()
+
+    await fetchUserSelectList()
+  } finally {
+    dialogLoading.value = false
   }
-  editForm.partTimePositionId = getFirstEnabledPositionId()
-
-  await nextTick()
-  // 下拉数据与默认值都就绪后再清一次校验、收起遮罩，兜底异步赋值过程中可能触发的校验
-  clearFormValidate()
-  dialogLoading.value = false
-  await fetchUserSelectList()
 }
 
 const handleEdit = async (row) => {
   isEdit.value = true
   dialogVisible.value = true
   dialogLoading.value = true
-  // 同 handleAdd：立即清一次校验，避免表单里残留上一次会话的校验错误状态
-  clearFormValidate()
   try {
-    await fetchDepartmentDropdown()
-    await fetchPositionDropdown()
-
-    const res = await post(GET_USER_PARTTIMEENTITY_API.GET_USER_PARTTIMEENTITY, {
-      userId: row.userId,
-      old_PartTimeDeptId: row.partTimeDeptId,
-      old_PartTimePositionId: row.partTimePositionId
-    })
-    if (!(res?.code === 200 && res.data)) {
-      showMessage(res?.message)
-      dialogVisible.value = false
-      return
-    }
-
-    const data = res.data
-    Object.assign(editForm, {
-      userId: data.userId ? String(data.userId) : '',
-      old_UserId: data.userId,
-      old_PartTimeDeptId: data.partTimeDeptId,
-      old_PartTimePositionId: data.partTimePositionId,
-      partTimeDeptId: data.partTimeDeptId,
-      partTimePositionId: data.partTimePositionId,
-      // 处理时间格式，确保与日期选择器兼容
-      startTime: data.startTime ? new Date(data.startTime).toISOString().slice(0, 19).replace('T', ' ') : '',
-      endTime: data.endTime ? new Date(data.endTime).toISOString().slice(0, 19).replace('T', ' ') : '',
-      userNo: row.userNo,
-      userName: row.userName,
-      departmentName: row.departmentName,
-      positionName: row.positionName,
-      laborName: row.laborName
-    })
-
-    if (!editForm.partTimeDeptId) {
-      editForm.partTimeDeptId = findFirstEnabledDepartment(departmentOptions.value) ?? ''
-    }
-    if (!editForm.partTimePositionId) {
-      editForm.partTimePositionId = getFirstEnabledPositionId()
-    }
-
-    // 自动填充当前编辑用户的工号、姓名到筛选条件
-    Object.assign(userSelectFilters, { userNo: row.userNo, userName: row.userName })
-    Object.assign(userSelectPagination, { pageIndex: 1, pageSize: 10, totalCount: 0 })
-
-    await nextTick()
-    // 数据就绪后再清校验、收起遮罩，避免请求期间短暂显示必填红字
+  // 同 handleAdd：立即清一次校验，避免表单里残留上一次会话的校验错误状态
     clearFormValidate()
-    dialogLoading.value = false
-    await fetchUserSelectList()
-  } catch {
-    showMessage(t('systembasicmgmt.userPartTime.getPartTimeDetailFailed'))
-    dialogVisible.value = false
+    try {
+      await fetchDepartmentDropdown()
+      await fetchPositionDropdown()
+
+      const res = await post(GET_USER_PARTTIMEENTITY_API.GET_USER_PARTTIMEENTITY, {
+        userId: row.userId,
+        old_PartTimeDeptId: row.partTimeDeptId,
+        old_PartTimePositionId: row.partTimePositionId
+      })
+
+      if (!res.data) {
+        showMessage(res?.message)
+        dialogVisible.value = false
+        return
+      }
+
+      const data = res.data
+      Object.assign(originalTimes, {
+        startTime: toDateTimePayload(data.startTime),
+        endTime: toDateTimePayload(data.endTime)
+      })
+      Object.assign(editForm, {
+        userId: data.userId ? String(data.userId) : '',
+        old_UserId: data.userId,
+        old_PartTimeDeptId: data.partTimeDeptId,
+        old_PartTimePositionId: data.partTimePositionId,
+        partTimeDeptId: data.partTimeDeptId,
+        partTimePositionId: data.partTimePositionId,
+        startTime: formatDateTime(originalTimes.startTime),
+        endTime: formatDateTime(originalTimes.endTime),
+        userNo: row.userNo,
+        userName: row.userName,
+        departmentName: row.departmentName,
+        positionName: row.positionName,
+        laborName: row.laborName
+      })
+
+      if (!editForm.partTimeDeptId) {
+        editForm.partTimeDeptId = findFirstEnabledDepartment(departmentOptions.value) ?? ''
+      }
+      if (!editForm.partTimePositionId) {
+        editForm.partTimePositionId = getFirstEnabledPositionId()
+      }
+
+      // 自动填充当前编辑用户的工号、姓名到筛选条件
+      Object.assign(userSelectFilters, { userNo: row.userNo, userName: row.userName })
+      Object.assign(userSelectPagination, { pageIndex: 1, pageSize: 10, totalCount: 0 })
+
+      await nextTick()
+      // 数据就绪后再清校验、收起遮罩，避免请求期间短暂显示必填红字
+      clearFormValidate()
+
+      await fetchUserSelectList()
+    } catch (error) {
+      reportError(error, t('systembasicmgmt.userPartTime.getPartTimeDetailFailed'))
+      dialogVisible.value = false
+    }
+  } finally {
     dialogLoading.value = false
   }
 }
@@ -689,19 +733,14 @@ const handleDelete = async (row) => {
     return
   }
 
-  const res = await post(DELETE_USER_PARTTIME_API.DELETE_USER_PARTTIME, {
+  await post(DELETE_USER_PARTTIME_API.DELETE_USER_PARTTIME, {
     Old_UserId: row.userId,
     old_PartTimeDeptId: row.partTimeDeptId,
     old_PartTimePositionId: row.partTimePositionId
   })
-  if (isHandled(res)) {
-    // 错误已由 request.js 提示，无需再按成功处理
-  } else if (res?.code === 200) {
-    showMessage(t('systembasicmgmt.userPartTime.deletePartTimeSuccess'), 'success')
-    await fetchUserPartTimePages()
-  } else {
-    showMessage(res?.message || t('systembasicmgmt.userPartTime.deletePartTimeFailed'))
-  }
+
+  showMessage(t('systembasicmgmt.userPartTime.deletePartTimeSuccess'), 'success')
+  await fetchUserPartTimePages()
 }
 
 const handleSave = async () => {
@@ -714,32 +753,31 @@ const handleSave = async () => {
   if (!valid) return
 
   submitLoading.value = true
-  const userId = String(editForm.userId)
-  const baseParams = {
-    userId,
-    partTimeDeptId: editForm.partTimeDeptId,
-    partTimePositionId: editForm.partTimePositionId,
-    startTime: toDateTimePayload(editForm.startTime),
-    endTime: toDateTimePayload(editForm.endTime)
-  }
+  try {
+    const userId = String(editForm.userId)
+    const baseParams = {
+      userId,
+      partTimeDeptId: editForm.partTimeDeptId,
+      partTimePositionId: editForm.partTimePositionId,
+      startTime: getTimePayload('startTime'),
+      endTime: getTimePayload('endTime')
+    }
 
-  const res = isEdit.value
-    ? await post(UPDATE_USER_PARTTIME_API.UPDATE_USER_PARTTIME, {
-      ...baseParams,
-      Old_UserId: editForm.old_UserId,
-      old_PartTimeDeptId: editForm.old_PartTimeDeptId,
-      old_PartTimePositionId: editForm.old_PartTimePositionId
-    })
-    : await post(INSERT_USER_PARTTIME_API.INSERT_USER_PARTTIME, baseParams)
+    const res = isEdit.value
+      ? await post(UPDATE_USER_PARTTIME_API.UPDATE_USER_PARTTIME, {
+        ...baseParams,
+        Old_UserId: editForm.old_UserId,
+        old_PartTimeDeptId: editForm.old_PartTimeDeptId,
+        old_PartTimePositionId: editForm.old_PartTimePositionId
+      })
+      : await post(INSERT_USER_PARTTIME_API.INSERT_USER_PARTTIME, baseParams)
 
-  if (res?.code === 200) {
     showMessage(res.message, 'success')
     dialogVisible.value = false
     await fetchUserPartTimePages()
-  } else {
-    showMessage(res?.message)
+  } finally {
+    submitLoading.value = false
   }
-  submitLoading.value = false
 }
 
 const handleDialogClose = () => {
@@ -778,7 +816,7 @@ onUnmounted(() => {
 }
 
 .parttime-dialog-body {
-  height: 540px;
+  height: 510px;
   display: flex;
   flex-direction: column;
 }
@@ -794,7 +832,7 @@ onUnmounted(() => {
 }
 
 .parttime-form {
-  padding: 12px 16px 0 0;
+  padding: 12px 16px 16px 0;
 }
 
 .parttime-form-row {
@@ -808,6 +846,10 @@ onUnmounted(() => {
 .parttime-form-row .el-form-item {
   margin-bottom: 0;
 }
+.dialog-footer-row {
+  padding-top: 0;
+}
+
 </style>
 
 <!-- 部门树下拉项加高、加宽（下拉挂载到 body，需单独样式） -->

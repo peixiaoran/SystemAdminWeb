@@ -160,9 +160,10 @@
 
 <script setup>
 import { ref, reactive, onMounted, onUnmounted, nextTick } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessageBox } from 'element-plus'
+import { ElMessage, reportError } from '@/utils/message'
 import { useI18n } from 'vue-i18n'
-import { post, isHandled } from '@/utils/request'
+import { post } from '@/utils/request'
 import { emptyToNull } from '@/utils/payload'
 import {
   GET_PMENU_PAGES_API,
@@ -255,6 +256,7 @@ const getFirstEnabledModuleId = () => {
 
 const fetchModuleDropdown = async () => {
   const res = await post(GET_MODULE_DROP_API.GET_MODULE_DROP)
+
   moduleOptions.value = res?.data || []
 }
 
@@ -266,10 +268,11 @@ const fetchPMenuPages = async () => {
       pageIndex: pagination.pageIndex,
       pageSize: pagination.pageSize
     })
+
     pmenuList.value = res?.data || []
     pagination.totalCount = res?.totalCount || 0
-  } catch {
-    showMessage(t('systembasicmgmt.getDataFailed'))
+  } catch (error) {
+    reportError(error, t('systembasicmgmt.getDataFailed'))
   } finally {
     loading.value = false
   }
@@ -280,7 +283,7 @@ const fetchPMenuEntity = async (menuId) => {
     const formData = new FormData()
     formData.append('menuId', menuId)
     const res = await post(GET_PMENU_ENTITY_API.GET_PMENU_ENTITY, formData)
-    if (res?.code !== 200) return
+
     const data = res.data
     Object.assign(editForm, {
       menuId: data.menuId,
@@ -297,41 +300,37 @@ const fetchPMenuEntity = async (menuId) => {
       redirect: data.redirect,
       remark: data.remark
     })
-  } catch {
-    showMessage(t('systembasicmgmt.getEntityFailed'))
+  } catch (error) {
+    reportError(error, t('systembasicmgmt.getEntityFailed'))
   }
 }
 
 const insertPMenu = async () => {
   submitLoading.value = true
-  const res = await post(INSERT_PMENU_API.INSERT_PMENU, emptyToNull({ ...editForm }, formRules, ['menuId']))
-  if (isHandled(res)) {
-    // 错误已由 request.js 提示，无需再按成功处理
-  } else if (res?.code === 200) {
+  try {
+    const res = await post(INSERT_PMENU_API.INSERT_PMENU, emptyToNull({ ...editForm }, formRules, ['menuId']))
+
     showMessage(res.message, 'success')
     resetEditForm()
     dialogVisible.value = false
     fetchPMenuPages()
-  } else {
-    showMessage(res?.message, Number(res?.code) === 400 ? 'warning' : 'error')
+  } finally {
+    submitLoading.value = false
   }
-  submitLoading.value = false
 }
 
 const updatePMenu = async () => {
   submitLoading.value = true
-  const res = await post(UPDATE_PMENU_API.UPDATE_PMENU, emptyToNull({ ...editForm }, formRules, ['menuId']))
-  if (isHandled(res)) {
-    // 错误已由 request.js 提示，无需再按成功处理
-  } else if (res?.code === 200) {
+  try {
+    const res = await post(UPDATE_PMENU_API.UPDATE_PMENU, emptyToNull({ ...editForm }, formRules, ['menuId']))
+
     showMessage(res.message, 'success')
     resetEditForm()
     dialogVisible.value = false
     fetchPMenuPages()
-  } else {
-    showMessage(res?.message, Number(res?.code) === 400 ? 'warning' : 'error')
+  } finally {
+    submitLoading.value = false
   }
-  submitLoading.value = false
 }
 
 const deletePMenu = async (menuId) => {
@@ -342,17 +341,12 @@ const deletePMenu = async (menuId) => {
   const formData = new FormData()
   formData.append('menuId', menuId)
   const res = await post(DELETE_PMENU_API.DELETE_PMENU, formData)
-  if (isHandled(res)) {
-    // 错误已由 request.js 提示，无需再按成功处理
-  } else if (res?.code === 200) {
-    showMessage(res.message, 'success')
-    if (pmenuList.value.length === 1 && pagination.pageIndex > 1) {
-      pagination.pageIndex -= 1
-    }
-    fetchPMenuPages()
-  } else {
-    showMessage(res?.message, Number(res?.code) === 400 ? 'warning' : 'error')
+
+  showMessage(res.message, 'success')
+  if (pmenuList.value.length === 1 && pagination.pageIndex > 1) {
+    pagination.pageIndex -= 1
   }
+  fetchPMenuPages()
 }
 
 const scheduleSearch = () => {
@@ -407,13 +401,17 @@ const handleAdd = async () => {
   dialogTitle.value = t('systembasicmgmt.pmenu.addPMenu')
   dialogVisible.value = true
   dialogLoading.value = true
-  await fetchModuleDropdown()
-  editForm.moduleId = getFirstEnabledModuleId()
-  // 下拉数据与回填值都就绪后再清校验、收起遮罩，避免请求期间短暂显示必填红字
-  nextTick(() => {
-    editFormRef.value?.clearValidate()
+  try {
+    await fetchModuleDropdown()
+    editForm.moduleId = getFirstEnabledModuleId()
+    // 下拉数据与回填值都就绪后再清校验、收起遮罩，避免请求期间短暂显示必填红字
+    nextTick(() => {
+      editFormRef.value?.clearValidate()
+      dialogLoading.value = false
+    })
+  } finally {
     dialogLoading.value = false
-  })
+  }
 }
 
 const handleEdit = async (row) => {
@@ -421,13 +419,17 @@ const handleEdit = async (row) => {
   dialogTitle.value = t('systembasicmgmt.pmenu.editPMenu')
   dialogVisible.value = true
   dialogLoading.value = true
-  await fetchModuleDropdown()
-  await fetchPMenuEntity(row.menuId)
-  // 下拉数据与回填值都就绪后再清校验、收起遮罩，避免请求期间短暂显示必填红字
-  nextTick(() => {
-    editFormRef.value?.clearValidate()
+  try {
+    await fetchModuleDropdown()
+    await fetchPMenuEntity(row.menuId)
+    // 下拉数据与回填值都就绪后再清校验、收起遮罩，避免请求期间短暂显示必填红字
+    nextTick(() => {
+      editFormRef.value?.clearValidate()
+      dialogLoading.value = false
+    })
+  } finally {
     dialogLoading.value = false
-  })
+  }
 }
 
 const handleDelete = async (row) => {
@@ -464,8 +466,8 @@ onMounted(async () => {
   try {
     await fetchModuleDropdown()
     filters.moduleId = getFirstEnabledModuleId()
-  } catch {
-    showMessage(t('systembasicmgmt.getModuleDataFailed'))
+  } catch (error) {
+    reportError(error, t('systembasicmgmt.getModuleDataFailed'))
   }
   fetchPMenuPages()
 })

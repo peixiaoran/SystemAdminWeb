@@ -109,7 +109,7 @@
 
 <script setup>
 import { ref, reactive, onMounted, onUnmounted } from 'vue'
-import { ElMessage } from 'element-plus'
+
 import { useI18n } from 'vue-i18n'
 import { post } from '@/utils/request'
 import { GET_USER_LOGIN_LOG_PAGES_API } from '@/config/api/systembasicmgmt/system-config/userloginlog'
@@ -166,21 +166,21 @@ const getLoginTypeTagType = (loginType) => LOGIN_TYPE_TAG_TYPES[loginType] ?? 'i
 
 const fetchUserLoginLogPages = async () => {
   loading.value = true
-  const res = await post(GET_USER_LOGIN_LOG_PAGES_API.GET_USER_LOGIN_LOG_PAGES, {
-    userNo: filters.userNo,
-    ip: filters.ip,
-    startTime: filters.startTime,
-    endTime: filters.endTime,
-    pageIndex: pagination.pageIndex,
-    pageSize: pagination.pageSize
-  })
-  if (res?.code === 200) {
+  try {
+    const res = await post(GET_USER_LOGIN_LOG_PAGES_API.GET_USER_LOGIN_LOG_PAGES, {
+      userNo: filters.userNo,
+      ip: filters.ip,
+      startTime: filters.startTime,
+      endTime: filters.endTime,
+      pageIndex: pagination.pageIndex,
+      pageSize: pagination.pageSize
+    })
+
     userLoginLogList.value = res.data || []
     pagination.totalCount = res.totalCount || 0
-  } else if (res) {
-    ElMessage({ message: res.message, type: Number(res?.code) === 400 ? 'warning' : 'error', plain: true, showClose: true })
+  } finally {
+    loading.value = false
   }
-  loading.value = false
 }
 
 const handleSearch = () => {

@@ -1,6 +1,8 @@
 <template>
   <div class="conventional-table-container">
     <el-card class="conventional-card">
+      <el-alert :title="$t('systembasicmgmt.userAgent.relationRuleTip')" type="info"
+                :closable="false" show-icon style="margin-bottom: 16px" />
       <el-form :inline="true" :model="filters" class="conventional-filter-form" role="search" :aria-label="$t('systembasicmgmt.userAgent.ariaFilterLabel')">
         <el-form-item :label="$t('systembasicmgmt.userAgent.userNo')">
           <el-input v-model="filters.userNo"
@@ -163,7 +165,7 @@
           </div>
         </el-form>
 
-        <el-divider style="margin: 25px 0 8px" />
+        <el-divider style="margin: 0" />
 
         <el-form :inline="true"
                  :model="userSelectFilters"
@@ -232,7 +234,7 @@
             <el-button @click="userSelectDialogVisible = false">{{ $t('common.cancel') }}</el-button>
             <el-button type="primary"
                        @click="handleConfirmUserSelect"
-                       :disabled="!selectedUserId"
+                       :disabled="!selectedUserId || userSelectLoading || !hasValidAgentTimeRange()"
                        :loading="confirmLoading">
               {{ $t('common.confirm') }}
             </el-button>
@@ -283,9 +285,10 @@
 
 <script setup>
 import { ref, reactive, onMounted, onUnmounted, nextTick } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessageBox } from 'element-plus'
+import { ElMessage, reportError } from '@/utils/message'
 import { useI18n } from 'vue-i18n'
-import { post, isHandled } from '@/utils/request'
+import { post } from '@/utils/request'
 import {
   GET_USER_PAGES_API,
   GET_USER_AGENT_API,
@@ -399,23 +402,23 @@ const clearAgentTimeValidate = () => {
 
 const fetchUserPages = async () => {
   loading.value = true
-  const res = await post(GET_USER_PAGES_API.GET_USER_PAGES, {
-    userNo: filters.userNo,
-    userName: filters.userName,
-    pageIndex: pagination.pageIndex,
-    pageSize: pagination.pageSize,
-    totalCount: pagination.totalCount
-  })
-  if (res?.code === 200) {
+  try {
+    const res = await post(GET_USER_PAGES_API.GET_USER_PAGES, {
+      userNo: filters.userNo,
+      userName: filters.userName,
+      pageIndex: pagination.pageIndex,
+      pageSize: pagination.pageSize,
+      totalCount: pagination.totalCount
+    })
+
     userList.value = (res.data || []).map((row) => {
       const review = row.isReview ?? row.isApproval ?? row.IsApproval
       return { ...row, isReview: review === '1' || review === 1 ? '1' : '0' }
     })
     pagination.totalCount = res.totalCount || 0
-  } else {
-    showMessage(res?.message)
+  } finally {
+    loading.value = false
   }
-  loading.value = false
 }
 
 const fetchUserAgentList = async (substituteUserId) => {
@@ -424,45 +427,79 @@ const fetchUserAgentList = async (substituteUserId) => {
     const formData = new FormData()
     formData.append('substituteUserId', substituteUserId)
     const res = await post(GET_USER_AGENT_API.GET_USER_AGENT, formData)
-    if (res?.code === 200) {
-      agentList.value = res.data || []
-    } else {
-      agentList.value = []
-      showMessage(res?.message)
-    }
-  } catch {
+
+    agentList.value = res.data || []
+  } catch (error) {
     agentList.value = []
-    showMessage(t('systembasicmgmt.userAgent.getFailed'))
+    reportError(error, t('systembasicmgmt.userAgent.getFailed'))
   } finally {
     agentLoading.value = false
   }
 }
 
-const fetchUserSelectList = async () => {
+let userSelectRequestId = 0
+let selectionToValidate = ''
+
+const hasValidAgentTimeRange = () => {
+  if (!agentTimeRange.startTime || !agentTimeRange.endTime) return false
+  const start = new Date(agentTimeRange.startTime).getTime()
+  const end = new Date(agentTimeRange.endTime).getTime()
+  return Number.isFinite(start) && Number.isFinite(end) && start < end
+}
+
+const fetchUserSelectList = async (validateSelection = false) => {
+  const requestId = ++userSelectRequestId
+  if (!hasValidAgentTimeRange()) {
+    userSelectList.value = []
+    userSelectPagination.totalCount = 0
+    selectedUserId.value = ''
+    selectionToValidate = ''
+    userSelectLoading.value = false
+    return
+  }
+  validateSelection = validateSelection || !!selectionToValidate
+  const selectedId = selectedUserId.value || selectionToValidate
+  const period = {
+    startTime: toDateTimePayload(agentTimeRange.startTime),
+    endTime: toDateTimePayload(agentTimeRange.endTime),
+    substituteUserId: currentUserId.value
+  }
+  if (validateSelection) {
+    selectionToValidate = selectedId
+    selectedUserId.value = ''
+    userSelectList.value = []
+  }
   userSelectLoading.value = true
   try {
     const res = await post(GET_USER_VIEW_API.GET_USER_VIEW, {
+      ...period,
       userNo: userSelectFilters.userNo,
       userName: userSelectFilters.userName,
       pageIndex: userSelectPagination.pageIndex,
-      pageSize: userSelectPagination.pageSize,
-      totalCount: userSelectPagination.totalCount,
-      SubstituteUserId: currentUserId.value
+      pageSize: userSelectPagination.pageSize
     })
-    if (res?.code === 200) {
-      userSelectList.value = res.data || []
-      userSelectPagination.totalCount = res.totalCount || 0
-    } else {
-      userSelectList.value = []
-      userSelectPagination.totalCount = 0
-      showMessage(res?.message)
+    if (requestId !== userSelectRequestId) return
+    if (validateSelection && selectedId) {
+      const selected = await post(GET_USER_VIEW_API.GET_USER_VIEW, {
+        ...period, userId: selectedId, pageIndex: 1, pageSize: 1
+      })
+      if (requestId !== userSelectRequestId) return
+      selectedUserId.value = selected.data?.some(row => String(row.userId) === String(selectedId)) ? selectedId : ''
+      selectionToValidate = ''
     }
-  } catch {
+    userSelectList.value = res.data || []
+    userSelectPagination.totalCount = res.totalCount || 0
+  } catch (error) {
+    if (requestId !== userSelectRequestId) return
     userSelectList.value = []
     userSelectPagination.totalCount = 0
-    showMessage(t('systembasicmgmt.userAgent.getFailed'))
+    if (validateSelection) {
+      selectedUserId.value = ''
+      selectionToValidate = ''
+    }
+    reportError(error, t('systembasicmgmt.userAgent.getFailed'))
   } finally {
-    userSelectLoading.value = false
+    if (requestId === userSelectRequestId) userSelectLoading.value = false
   }
 }
 
@@ -470,15 +507,11 @@ const fetchProactiveAgentList = async (userId) => {
   proactiveAgentLoading.value = true
   try {
     const res = await post(GET_USER_AGENT_API.GET_USER_PRO_AGENT, { userId })
-    if (res?.code === 200) {
-      proactiveAgentList.value = res.data || []
-    } else {
-      proactiveAgentList.value = []
-      showMessage(res?.message)
-    }
-  } catch {
+
+    proactiveAgentList.value = res.data || []
+  } catch (error) {
     proactiveAgentList.value = []
-    showMessage(t('systembasicmgmt.userAgent.getFailed'))
+    reportError(error, t('systembasicmgmt.userAgent.getFailed'))
   } finally {
     proactiveAgentLoading.value = false
   }
@@ -531,6 +564,8 @@ const handleViewProactiveAgent = async (row) => {
 }
 
 const handleAddAgentForUser = async (row) => {
+  ++userSelectRequestId
+  selectionToValidate = ''
   currentUserId.value = row.userId
   currentUserInfo.value = row
   selectedUserId.value = ''
@@ -558,6 +593,12 @@ const handleProactiveAgentDialogClosed = () => {
 }
 
 const handleUserSelectDialogClosed = () => {
+  ++userSelectRequestId
+  selectionToValidate = ''
+  if (userSelectSearchTimer) clearTimeout(userSelectSearchTimer)
+  userSelectList.value = []
+  userSelectPagination.totalCount = 0
+  userSelectLoading.value = false
   currentUserInfo.value = {}
   currentUserId.value = ''
   selectedUserId.value = ''
@@ -578,19 +619,17 @@ const handleDeleteAgent = async (index) => {
     return
   }
 
-  const formData = new FormData()
-  formData.append('agentUserId', agent.agentUserId)
-  const res = await post(GET_USER_AGENT_DELETE_API.GET_USER_AGENT_DELETE, formData)
-  if (isHandled(res)) {
-    // 错误已由 request.js 提示，无需再按成功处理
-  } else if (res?.code === 200) {
-    showMessage(res.message, 'success')
-    await fetchUserAgentList(currentUserId.value)
-    agentDialogVisible.value = false
-    await fetchUserPages()
-  } else {
-    showMessage(res?.message)
-  }
+  const res = await post(GET_USER_AGENT_DELETE_API.GET_USER_AGENT_DELETE, {
+    substituteUserId: agent.substituteUserId,
+    agentUserId: agent.agentUserId,
+    startTime: agent.startTime,
+    endTime: agent.endTime
+  })
+
+  showMessage(res.message, 'success')
+  await fetchUserAgentList(currentUserId.value)
+  agentDialogVisible.value = false
+  await fetchUserPages()
 }
 
 const handleUserSelectSearch = () => scheduleUserSelectSearch()
@@ -614,21 +653,30 @@ const handleUserSelectRowClick = (row) => {
   selectedUserId.value = row?.userId ? String(row.userId) : ''
 }
 
+const refreshAgentTimeRange = () => {
+  if (userSelectSearchTimer) clearTimeout(userSelectSearchTimer)
+  userSelectPagination.pageIndex = 1
+  return fetchUserSelectList(true)
+}
+
 const handleStartTimeChange = (value) => {
-  if (value && agentTimeRange.endTime && new Date(value) > new Date(agentTimeRange.endTime)) {
+  if (value && agentTimeRange.endTime && new Date(value) >= new Date(agentTimeRange.endTime)) {
     showMessage(t('systembasicmgmt.userAgent.startTimeCannotLaterThanEndTime'), 'warning')
     agentTimeRange.startTime = ''
   }
+  return refreshAgentTimeRange()
 }
 
 const handleEndTimeChange = (value) => {
-  if (value && agentTimeRange.startTime && new Date(value) < new Date(agentTimeRange.startTime)) {
+  if (value && agentTimeRange.startTime && new Date(value) <= new Date(agentTimeRange.startTime)) {
     showMessage(t('systembasicmgmt.userAgent.endTimeCannotEarlierThanStartTime'), 'warning')
     agentTimeRange.endTime = ''
   }
+  return refreshAgentTimeRange()
 }
 
 const handleConfirmUserSelect = async () => {
+  if (userSelectLoading.value || !hasValidAgentTimeRange()) return
   if (!selectedUserId.value) {
     showMessage(t('systembasicmgmt.userAgent.pleaseSelectUser'), 'warning')
     return
@@ -638,32 +686,29 @@ const handleConfirmUserSelect = async () => {
   if (!valid) return
 
   confirmLoading.value = true
-  const startTime = toDateTimePayload(agentTimeRange.startTime)
-  const endTime = toDateTimePayload(agentTimeRange.endTime)
+  try {
+    const startTime = toDateTimePayload(agentTimeRange.startTime)
+    const endTime = toDateTimePayload(agentTimeRange.endTime)
 
-  const res = await post(GET_USER_AGENT_INSERT_API.GET_USER_AGENT_INSERT, {
-    agentUserId: selectedUserId.value,
-    substituteUserId: currentUserId.value,
-    startTime,
-    endTime
-  })
-  if (res?.code !== 200) {
-    showMessage(res?.message)
+    await post(GET_USER_AGENT_INSERT_API.GET_USER_AGENT_INSERT, {
+      agentUserId: selectedUserId.value,
+      substituteUserId: currentUserId.value,
+      startTime,
+      endTime
+    })
+
+    showMessage(t('common.saveSuccess'), 'success')
+    userSelectDialogVisible.value = false
+
+    selectedUserId.value = ''
+    Object.assign(agentTimeRange, { startTime: '', endTime: '' })
+
+    await fetchUserAgentList(currentUserId.value)
+    currentUserInfo.value = {}
+    await fetchUserPages()
+  } finally {
     confirmLoading.value = false
-    return
   }
-
-  showMessage(t('common.saveSuccess'), 'success')
-  userSelectDialogVisible.value = false
-
-  selectedUserId.value = ''
-  Object.assign(agentTimeRange, { startTime: '', endTime: '' })
-
-  await fetchUserAgentList(currentUserId.value)
-  currentUserInfo.value = {}
-  await fetchUserPages()
-
-  confirmLoading.value = false
 }
 
 onMounted(async () => {
@@ -700,7 +745,7 @@ onUnmounted(() => {
 }
 
 .user-select-body {
-  height: 540px;
+  height: 510px;
   display: flex;
   flex-direction: column;
 }
@@ -715,8 +760,12 @@ onUnmounted(() => {
   height: 100%;
 }
 
+.dialog-footer-row {
+  padding-top: 0;
+}
+
 .agent-time-form {
-  padding: 12px 16px 0 0;
+  padding: 12px 16px 16px 0;
 }
 
 .agent-time-form-row {

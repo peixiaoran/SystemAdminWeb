@@ -209,9 +209,10 @@
 
 <script setup>
 import { ref, reactive, onMounted, nextTick } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessageBox } from 'element-plus'
+import { ElMessage, reportError } from '@/utils/message'
 import { useI18n } from 'vue-i18n'
-import { post, postBlob, isHandled } from '@/utils/request'
+import { post, postBlob } from '@/utils/request'
 import { emptyToNull } from '@/utils/payload'
 import {
   GET_NUMBER_ASSIGN_PAGE_API,
@@ -334,38 +335,24 @@ const resetBatchForm = () => {
 const fetchSalesUserOptions = async () => {
   try {
     const res = await post(GET_SALES_USER_DROP_API.GET_SALES_USER_DROP, {})
-    if (isHandled(res)) {
-      salesUserOptions.value = []
-      return
-    }
-    if (res?.code === 200) {
-      salesUserOptions.value = res.data || []
-    } else {
-      salesUserOptions.value = []
-      showApiError(res, 'custmat.numberassign.getSalesUserFailed')
-    }
-  } catch {
+
+    salesUserOptions.value = res.data || []
+  } catch (error) {
     salesUserOptions.value = []
-    showMessage(t('custmat.numberassign.getSalesUserFailed'))
+
+    reportError(error, t('custmat.numberassign.getSalesUserFailed'))
   }
 }
 
 const fetchCustomerOptions = async () => {
   try {
     const res = await post(GET_CUSTOMER_DROP_API.GET_CUSTOMER_DROP, {})
-    if (isHandled(res)) {
-      customerOptions.value = []
-      return
-    }
-    if (res?.code === 200) {
-      customerOptions.value = res.data || []
-    } else {
-      customerOptions.value = []
-      showApiError(res, 'custmat.numberassign.getCustomerFailed')
-    }
-  } catch {
+
+    customerOptions.value = res.data || []
+  } catch (error) {
     customerOptions.value = []
-    showMessage(t('custmat.numberassign.getCustomerFailed'))
+
+    reportError(error, t('custmat.numberassign.getCustomerFailed'))
   }
 }
 
@@ -384,20 +371,12 @@ const fetchNumberAssignList = async () => {
   try {
     const res = await post(GET_NUMBER_ASSIGN_PAGE_API.GET_NUMBER_ASSIGN_PAGE, buildQueryParams())
 
-    if (isHandled(res)) {
-      numberAssignList.value = []
-      return
-    }
+    numberAssignList.value = res.data || []
+    pagination.totalCount = res.totalCount || 0
+  } catch (error) {
+    numberAssignList.value = []
 
-    if (res?.code === 200) {
-      numberAssignList.value = res.data || []
-      pagination.totalCount = res.totalCount || 0
-    } else {
-      showApiError(res, 'custmat.numberassign.getFailed')
-      numberAssignList.value = []
-    }
-  } catch {
-    showMessage(t('custmat.numberassign.getFailed'))
+    reportError(error, t('custmat.numberassign.getFailed'))
     numberAssignList.value = []
   } finally {
     loading.value = false
@@ -418,8 +397,11 @@ const handleSearchPartNumber = (keyword) => {
         new URLSearchParams({ keyword }),
         FORM_URLENCODED
       )
-      partNumberOptions.value = res?.code === 200 ? (res.data || []) : []
-    } catch {
+
+      partNumberOptions.value = res.data || []
+    } catch (error) {
+      reportError(error)
+
       partNumberOptions.value = []
     } finally {
       partNumberLoading.value = false
@@ -448,16 +430,14 @@ const handleShowPartNumberDetail = async (partNumber) => {
       FORM_URLENCODED
     )
 
-    if (isHandled(res)) return
-
-    if (res?.code === 200 && res.data) {
+    if (res.data) {
       partNumberDetail.value = res.data
       partNumberDetailFor.value = partNumber
     } else {
       showApiError(res, 'custmat.numberassign.getPartNumberDetailFailed')
     }
-  } catch {
-    showMessage(t('custmat.numberassign.getPartNumberDetailFailed'))
+  } catch (error) {
+    reportError(error, t('custmat.numberassign.getPartNumberDetailFailed'))
   } finally {
     partNumberDetailLoading.value = false
   }
@@ -502,7 +482,7 @@ const handleExport = async () => {
     await assertDownloadableBlob(res?.data, 'custmat.numberassign.exportFailed')
     downloadBlob(res.data, `${t('custmat.numberassign.exportFileName')}.xlsx`)
   } catch (error) {
-    showMessage(error?.message || t('custmat.numberassign.exportFailed'))
+    reportError(error, error?.message || t('custmat.numberassign.exportFailed'))
   } finally {
     exportLoading.value = false
   }
@@ -531,26 +511,32 @@ const handleAdd = async () => {
   isEdit.value = false
   dialogVisible.value = true
   dialogLoading.value = true
+  try {
 
-  if (salesUserOptions.value.length === 0) await fetchSalesUserOptions()
-  if (!editForm.salesUserId && salesUserOptions.value.length) editForm.salesUserId = salesUserOptions.value[0].salesUserId
+    if (salesUserOptions.value.length === 0) await fetchSalesUserOptions()
+    if (!editForm.salesUserId && salesUserOptions.value.length) editForm.salesUserId = salesUserOptions.value[0].salesUserId
 
-  await nextTick()
-  editFormRef.value?.clearValidate()
-  dialogLoading.value = false
+    await nextTick()
+    editFormRef.value?.clearValidate()
+  } finally {
+    dialogLoading.value = false
+  }
 }
 
 const handleBatchUpsert = async () => {
   resetBatchForm()
   batchDialogVisible.value = true
   batchDialogLoading.value = true
+  try {
 
-  if (customerOptions.value.length === 0) await fetchCustomerOptions()
-  if (salesUserOptions.value.length === 0) await fetchSalesUserOptions()
+    if (customerOptions.value.length === 0) await fetchCustomerOptions()
+    if (salesUserOptions.value.length === 0) await fetchSalesUserOptions()
 
-  await nextTick()
-  batchFormRef.value?.clearValidate()
-  batchDialogLoading.value = false
+    await nextTick()
+    batchFormRef.value?.clearValidate()
+  } finally {
+    batchDialogLoading.value = false
+  }
 }
 
 const handleBatchSave = async () => {
@@ -565,17 +551,11 @@ const handleBatchSave = async () => {
       updateMode: batchForm.updateMode
     }, batchFormRules))
 
-    if (isHandled(res)) return
-
-    if (res?.code === 200) {
-      showMessage(res.message || t('custmat.numberassign.batchUpsertSuccess'), 'success')
-      batchDialogVisible.value = false
-      handleSearch()
-    } else {
-      showApiError(res, 'custmat.numberassign.operationFailed')
-    }
-  } catch {
-    showMessage(t('custmat.numberassign.operationFailed'))
+    showMessage(res.message || t('custmat.numberassign.batchUpsertSuccess'), 'success')
+    batchDialogVisible.value = false
+    handleSearch()
+  } catch (error) {
+    reportError(error, t('custmat.numberassign.operationFailed'))
   } finally {
     batchSubmitLoading.value = false
   }
@@ -601,12 +581,7 @@ const handleEdit = async (row) => {
       FORM_URLENCODED
     )
 
-    if (isHandled(res)) {
-      dialogVisible.value = false
-      return
-    }
-
-    if (res?.code === 200 && res.data) {
+    if (res.data) {
       const data = Array.isArray(res.data) ? res.data[0] : res.data
       Object.assign(editForm, {
         partNumberId: data.partNumber,
@@ -620,8 +595,10 @@ const handleEdit = async (row) => {
       showApiError(res, 'custmat.numberassign.getNumberAssignDetailFailed')
       dialogVisible.value = false
     }
-  } catch {
-    showMessage(t('custmat.numberassign.getNumberAssignDetailFailed'))
+  } catch (error) {
+    dialogVisible.value = false
+
+    reportError(error, t('custmat.numberassign.getNumberAssignDetailFailed'))
     dialogVisible.value = false
   } finally {
     dialogLoading.value = false
@@ -647,16 +624,10 @@ const handleDelete = async (row) => {
       FORM_URLENCODED
     )
 
-    if (isHandled(res)) return
-
-    if (res?.code === 200) {
-      showMessage(res.message || t('custmat.numberassign.deleteNumberAssignSuccess'), 'success')
-      fetchNumberAssignList()
-    } else {
-      showApiError(res, 'custmat.numberassign.operationFailed')
-    }
-  } catch {
-    showMessage(t('custmat.numberassign.operationFailed'))
+    showMessage(res.message || t('custmat.numberassign.deleteNumberAssignSuccess'), 'success')
+    fetchNumberAssignList()
+  } catch (error) {
+    reportError(error, t('custmat.numberassign.operationFailed'))
   }
 }
 
@@ -676,17 +647,11 @@ const handleSave = async () => {
       salesUserId: editForm.salesUserId
     }, formRules))
 
-    if (isHandled(res)) return
-
-    if (res?.code === 200) {
-      showMessage(res.message || (isEdit.value ? t('custmat.numberassign.editNumberAssignSuccess') : t('custmat.numberassign.addNumberAssignSuccess')), 'success')
-      dialogVisible.value = false
-      handleSearch()
-    } else {
-      showApiError(res, 'custmat.numberassign.operationFailed')
-    }
-  } catch {
-    showMessage(t('custmat.numberassign.operationFailed'))
+    showMessage(res.message || (isEdit.value ? t('custmat.numberassign.editNumberAssignSuccess') : t('custmat.numberassign.addNumberAssignSuccess')), 'success')
+    dialogVisible.value = false
+    handleSearch()
+  } catch (error) {
+    reportError(error, t('custmat.numberassign.operationFailed'))
   } finally {
     submitLoading.value = false
   }

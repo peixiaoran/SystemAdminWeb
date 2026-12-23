@@ -70,10 +70,10 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
-import { ElMessage } from 'element-plus'
+import { reportError } from '@/utils/message'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { post, isHandled } from '@/utils/request'
+import { post } from '@/utils/request'
 import { GET_FORE_WEEKLY_DETAIL_PAGE_API } from '@/config/api/custmat/rolling-forecast/foweeklydetail'
 
 /** 预测版本状态码：编制中 / 已解锁 */
@@ -98,14 +98,7 @@ const filters = reactive({
   versionCode: ''
 })
 
-const showMessage = (message, type = 'error') => {
-  ElMessage({ message, type, plain: true, showClose: true })
-}
-
 /** 业务码失败提示：400 视为告警，其余视为错误 */
-const showApiError = (res, fallbackKey) => {
-  showMessage(res?.message || t(fallbackKey), Number(res?.code) === 400 ? 'warning' : 'error')
-}
 
 /** isLatest 为 1（或字符串 "1"）时展示最新标识 */
 const isLatestVersion = (val) => Number(val) === 1
@@ -153,20 +146,12 @@ const fetchForeWeeklyDetailList = async () => {
   try {
     const res = await post(GET_FORE_WEEKLY_DETAIL_PAGE_API.GET_FORE_WEEKLY_DETAIL_PAGE, buildQueryParams())
 
-    if (isHandled(res)) {
-      foWeeklyDetailList.value = []
-      return
-    }
+    foWeeklyDetailList.value = res.data || []
+    pagination.totalCount = res.totalCount || 0
+  } catch (error) {
+    foWeeklyDetailList.value = []
 
-    if (res?.code === 200) {
-      foWeeklyDetailList.value = res.data || []
-      pagination.totalCount = res.totalCount || 0
-    } else {
-      showApiError(res, 'custmat.foweeklydetail.getFailed')
-      foWeeklyDetailList.value = []
-    }
-  } catch {
-    showMessage(t('custmat.foweeklydetail.getFailed'))
+    reportError(error, t('custmat.foweeklydetail.getFailed'))
     foWeeklyDetailList.value = []
   } finally {
     loading.value = false

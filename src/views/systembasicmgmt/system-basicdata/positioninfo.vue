@@ -86,15 +86,12 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
-import { ElMessage } from 'element-plus'
-import { useI18n } from 'vue-i18n'
+
 import { post } from '@/utils/request'
 import {
   GET_USER_POSITION_LIST_API,
   GET_USER_POSITION_ENTITY_API
 } from '@/config/api/systembasicmgmt/system-basicdata/positioninfo'
-
-const { t } = useI18n()
 
 const loading = ref(false)
 const dialogLoading = ref(false)
@@ -116,42 +113,32 @@ const resetEditForm = () => {
   })
 }
 
-const showMessage = (message, type = 'error') => {
-  ElMessage({ message, type, plain: true, showClose: true })
-}
-
 /** 401/403 由全局拦截器统一处理，这里不再重复提示 */
-const showApiError = (res, fallbackKey = 'systembasicmgmt.positionInfo.getFailed') => {
-  if (res?.code === 401 || res?.code === 403) return
-  showMessage(res?.message || t(fallbackKey), Number(res?.code) === 400 ? 'warning' : 'error')
-}
 
 const fetchPositionList = async () => {
   loading.value = true
-  const res = await post(GET_USER_POSITION_LIST_API.GET_USER_POSITION_LIST, {})
-  if (res?.code === 200) {
+  try {
+    const res = await post(GET_USER_POSITION_LIST_API.GET_USER_POSITION_LIST, {})
+
     positionList.value = res.data || []
-  } else {
-    showApiError(res)
-    positionList.value = []
+  } finally {
+    loading.value = false
   }
-  loading.value = false
 }
 
 const handleEdit = async (row) => {
   resetEditForm()
   dialogLoading.value = true
-  dialogVisible.value = true
-  const formData = new FormData()
-  formData.append('positionId', row.positionId)
-  const res = await post(GET_USER_POSITION_ENTITY_API.GET_USER_POSITION_ENTITY, formData)
-  if (res?.code === 200) {
+  try {
+    dialogVisible.value = true
+    const formData = new FormData()
+    formData.append('positionId', row.positionId)
+    const res = await post(GET_USER_POSITION_ENTITY_API.GET_USER_POSITION_ENTITY, formData)
+
     Object.assign(editForm, res.data)
-  } else {
-    showApiError(res)
-    dialogVisible.value = false
+  } finally {
+    dialogLoading.value = false
   }
-  dialogLoading.value = false
 }
 
 onMounted(() => {

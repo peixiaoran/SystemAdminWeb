@@ -3,7 +3,7 @@
       <el-config-provider :locale="elementPlusLocale">
       <!-- Skeleton 骨架屏：分区、内边距、标签列宽与下方真实表单对应 -->
       <FormSkeleton v-if="loading && !resultState.visible" readonly />
-      
+
       <el-card
         v-else-if="resultState.visible"
         class="leave-form-card result-card"
@@ -43,16 +43,16 @@
           </template>
         </el-result>
       </el-card>
-  
+
       <template v-else>
       <el-card class="leave-form-card" shadow="never">
         <div class="form-title-row">
           <h2 class="form-title">{{ t('formbusiness.leaverequest.formTitle') }}</h2>
         </div>
         <el-divider style="margin: 22px 0;"></el-divider>
-  
+
         <el-form ref="formRef" :model="form" :rules="rules" label-width="100px" class="leave-form" :validate-on-rule-change="false">
-  
+
           <el-row v-if="isAnyStepFieldVisible(['FormNo', 'ApplyDate'])" :gutter="16" class="basic-info-row" style="justify-content: flex-start;">
             <el-col v-if="isStepFieldVisible('FormNo')" :span="8">
               <el-form-item :label="t('formbusiness.leaverequest.formNo')" prop="formNo">
@@ -205,7 +205,7 @@
               </el-form-item>
             </el-col>
           </el-row>
-  
+
           <el-row v-if="isStepFieldVisible('LeaveReason')" :gutter="16">
             <el-col :span="24">
               <el-form-item :label="t('formbusiness.leaverequest.leaveReason')" prop="reason">
@@ -213,7 +213,7 @@
               </el-form-item>
             </el-col>
           </el-row>
-  
+
           <el-row v-if="isStepFieldVisible('Upload') || uploadedAttachments.length > 0" :gutter="16" class="attachment-row">
             <el-col :span="24">
               <el-form-item :label="t('formbusiness.leaverequest.attachments')">
@@ -253,7 +253,7 @@
               </el-form-item>
             </el-col>
           </el-row>
-  
+
           <el-divider class="approval-divider"></el-divider>
 
           <el-row v-if="isStepFieldVisible('Comments')" :gutter="16" class="approval-comment-row">
@@ -269,7 +269,7 @@
               </el-form-item>
             </el-col>
           </el-row>
-  
+
           <el-row :gutter="16">
             <el-col :span="24">
               <el-form-item class="form-actions-form-item">
@@ -298,7 +298,7 @@
           </el-row>
         </el-form>
       </el-card>
-  
+
       <ReviewLogCard :records="reviewRecordList" i18n-prefix="formbusiness.leaverequest" />
 
       </template>
@@ -373,7 +373,7 @@
           </div>
         </div>
       </aside>
-  
+
       <WorkflowDrawer
         :visible="workflowDrawerVisible"
         @update:visible="workflowDrawerVisible = $event"
@@ -384,11 +384,11 @@
       </el-config-provider>
     </div>
   </template>
-  
-  <script setup>
+
+<script setup>
   import { reactive, ref, computed, onMounted } from 'vue'
   import i18n from '@/i18n'
-  import { ElMessage } from 'element-plus'
+  import { ElMessage, reportError } from '@/utils/message'
   import zhCn from 'element-plus/dist/locale/zh-cn.mjs'
   import en from 'element-plus/dist/locale/en.mjs'
   import { Lock, Search, Calendar } from '@element-plus/icons-vue'
@@ -400,7 +400,7 @@
   import { INIT_LEAVEREQUEST_API, GET_LEAVEREQUEST_DETAIL_API, GET_LEAVEREQUEST_DROPDOWN_API, GET_LEAVE_BALANCES_API, GET_FULL_REVIEW_FLOW_API, GET_FORM_NOTIFY_TOKEN_API } from '@/config/api/formbusiness/forms/leaverequest'
   import { MODULE_API } from '@/config/api/modulemenu/menu'
   import { calculateLeaveHoursForYear } from '@/utils/leaveHours'
-import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
+  import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
   import { useRoute, useRouter } from 'vue-router'
   import { useUserStore } from '@/stores/user'
   import { usePMenuStore } from '@/stores/pmenu'
@@ -410,9 +410,9 @@ import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
   import '@/assets/styles/keywordHighlight.css'
 
   const { t, tm, locale } = i18n.global
-  
+
   const elementPlusLocale = computed(() => (locale.value === 'en-US' ? en : zhCn))
-  
+
   const formRef = ref(null)
   const route = useRoute()
   const router = useRouter()
@@ -435,7 +435,7 @@ import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
     rejectCount: 0,
     stepReviewList: []
   })
-  
+
   const resultState = reactive({
     visible: false,
     variant: 'standard',
@@ -445,7 +445,7 @@ import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
     subTitleKey: 'formbusiness.leaverequest.approvalResultSubTitle'
   })
   const approvalComment = ref('')
-  
+
   const reviewRecordList = ref([])
   const stepFieldPermissionMap = ref({})
 
@@ -454,9 +454,9 @@ import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
   const leaveBalances = ref([])
   const leaveBalanceLoading = ref(false)
   let leaveBalanceRequestId = 0
-  
+
   const currentFormTypeId = ref('')
-  
+
   const form = reactive({
     formId: '',
     formNo: '',
@@ -652,7 +652,6 @@ import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
     }
     callback()
   }
-  
 
   function normalizeDateTime (val) {
     if (!val) return ''
@@ -695,7 +694,7 @@ import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
     const S = pad(d.getSeconds())
     return `${Y}-${M}-${D} ${H}:${m}:${S}`
   }
-  
+
   function toISO (str) {
     return typeof str === 'string' ? str.replace(' ', 'T') : str
   }
@@ -715,11 +714,11 @@ import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
       applicantDeptId: data.applicantDeptId || '',
       leaveType: resolveLeaveTypeFromData(data),
       reason:
-        data.leaveReason ??
-        data.LeaveReason ??
-        data.Reason ??
-        data.reason ??
-        '',
+            data.leaveReason ??
+            data.LeaveReason ??
+            data.Reason ??
+            data.reason ??
+            '',
       leaveTimeRange: resolveLeaveTimeRangeFromData(data),
       days: resolveLeaveHoursFromData(data),
       ...resolveAgentFromData(data)
@@ -752,9 +751,9 @@ import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
     }
     applyStepFieldPermissions(
       data.stepFieldPermission ??
-        data.stepFieldPermissionList ??
-        data.StepFieldPermissionList ??
-        data.StepFieldPermission
+            data.stepFieldPermissionList ??
+            data.StepFieldPermissionList ??
+            data.StepFieldPermission
     )
     fetchLeaveBalances()
   }
@@ -896,10 +895,10 @@ import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
     ].filter(Boolean)
     if (candidates.some((text) =>
       text.includes('annual') ||
-      text.includes('yearleave') ||
-      text.includes('annualleave') ||
-      text.includes('年假') ||
-      text.includes('年休')
+          text.includes('yearleave') ||
+          text.includes('annualleave') ||
+          text.includes('年假') ||
+          text.includes('年休')
     )) return 'annual'
     if (candidates.some((text) => text.includes('sick') || text.includes('病假'))) return 'sick'
     return ''
@@ -939,37 +938,28 @@ import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
         headers: { 'Content-Type': 'multipart/form-data' },
         silentForbiddenError: false
       })
+
       if (requestId !== leaveBalanceRequestId) return
-      if (isForbiddenCode(res?.code)) {
-        showForbiddenResult()
-        leaveBalances.value = []
-        return
-      }
-      if (!res || res.code !== 200) {
-        leaveBalances.value = []
-        if (isBadRequestResponse(res)) {
-          showBadRequestResult(res?.message)
-        } else if (res?.message) {
-          if (Number(res?.code) === 400) { ElMessage.warning(res.message) } else { ElMessage.error(res.message) }
-        }
-        return
-      }
+
       const list = Array.isArray(res.data) ? res.data : []
       leaveBalances.value = list
         .map(normalizeLeaveBalanceItem)
         .filter((item) => item.year)
         .sort((a, b) => a.year - b.year)
-    } catch {
+    } catch (error) {
+      if (error.code === 403) showForbiddenResult()
+      if (error.code === 400) showBadRequestResult(error.message)
+
       if (requestId !== leaveBalanceRequestId) return
       leaveBalances.value = []
-      ElMessage.error(t('formbusiness.leaverequest.getLeaveBalanceFailed'))
+      reportError(error, t('formbusiness.leaverequest.getLeaveBalanceFailed'))
     } finally {
       if (requestId === leaveBalanceRequestId) {
         leaveBalanceLoading.value = false
       }
     }
   }
-  
+
   function normalizeSelectCode (val) {
     if (val === undefined || val === null || val === '') return undefined
     if (val === -1 || String(val) === '-1') return undefined
@@ -991,33 +981,33 @@ import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
   function resolveLeaveTypeFromData (data) {
     return normalizeSelectCode(
       data.leaveType ??
-        data.LeaveType ??
-        data.leaveTypeCode ??
-        data.LeaveTypeCode ??
-        data.leaveTypeId ??
-        data.LeaveTypeId ??
-        null
+            data.LeaveType ??
+            data.leaveTypeCode ??
+            data.LeaveTypeCode ??
+            data.leaveTypeId ??
+            data.LeaveTypeId ??
+            null
     ) ?? ''
   }
 
   function resolveLeaveTimeRangeFromData (data) {
     const start = normalizeDateTime(
       data.startDateTime ??
-        data.StartDateTime ??
-        data.leaveStartTime ??
-        data.LeaveStartTime ??
-        data.startTime ??
-        data.starttime ??
-        null
+            data.StartDateTime ??
+            data.leaveStartTime ??
+            data.LeaveStartTime ??
+            data.startTime ??
+            data.starttime ??
+            null
     )
     const end = normalizeDateTime(
       data.endDateTime ??
-        data.EndDateTime ??
-        data.leaveEndTime ??
-        data.LeaveEndTime ??
-        data.endTime ??
-        data.endtime ??
-        null
+            data.EndDateTime ??
+            data.leaveEndTime ??
+            data.LeaveEndTime ??
+            data.endTime ??
+            data.endtime ??
+            null
     )
     if (!start || !end) return []
     return [start, end]
@@ -1026,12 +1016,12 @@ import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
   function resolveLeaveHoursFromData (data) {
     return normalizeLeaveHoursValue(
       data.leaveHours ??
-        data.LeaveHours ??
-        data.leaveDays ??
-        data.LeaveDays ??
-        data.days ??
-        data.Days ??
-        null
+            data.LeaveHours ??
+            data.leaveDays ??
+            data.LeaveDays ??
+            data.days ??
+            data.Days ??
+            null
     )
   }
 
@@ -1063,15 +1053,7 @@ import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
       agentUserName
     }
   }
-  
-  function isForbiddenCode(code) {
-    return String(code) === '403'
-  }
-  
-  function isBadRequestResponse (res) {
-    return Number(res?.code) === 400 || String(res?.code) === '400'
-  }
-  
+
   function showForbiddenResult () {
     resultState.variant = 'forbidden'
     resultState.detailMessage = ''
@@ -1080,7 +1062,7 @@ import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
     resultState.titleKey = 'formbusiness.leaverequest.forbiddenViewTitle'
     resultState.subTitleKey = 'formbusiness.leaverequest.forbiddenViewSubTitle'
   }
-  
+
   function showBadRequestResult (message) {
     const msg = typeof message === 'string' ? message.trim() : ''
     resultState.variant = 'badRequest'
@@ -1090,7 +1072,7 @@ import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
     resultState.titleKey = ''
     resultState.subTitleKey = ''
   }
-  
+
   const FORM_PENDING_REFRESH_MSG = 'FORM_PENDING_REFRESH'
 
   function notifyOpenerRefreshFormPending () {
@@ -1101,7 +1083,7 @@ import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
       /* opener 跨域或不可用时忽略 */
     }
   }
-  
+
   const FORM_PENDING_ROUTE_PATH = '/formbusiness/form-operate/formpending'
   const FORMBUSINESS_MODULE_PATH = 'formbusiness'
 
@@ -1112,17 +1094,17 @@ import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
       return !!window.opener
     }
   }
-  
+
   async function ensureFormbusinessModuleSelected () {
     if (
       pmenuStore.currentModuleId &&
-      pmenuStore.currentModulePath === FORMBUSINESS_MODULE_PATH
+          pmenuStore.currentModulePath === FORMBUSINESS_MODULE_PATH
     ) {
       return true
     }
     try {
       const res = await post(MODULE_API.GET_MODULES)
-      if (!res || res.code !== 200) return false
+
       const list = Array.isArray(res.data) ? res.data : []
       const matched = list.find((m) => {
         const seg = String(m?.path || '').split('/').filter(Boolean)[0]
@@ -1130,19 +1112,19 @@ import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
       })
       if (!matched) return false
       const nameCn =
-        matched.moduleNameCn ||
-        matched.ModuleNameCn ||
-        matched.moduleNameCh ||
-        matched.ModuleNameCh ||
-        matched.moduleName ||
-        matched.ModuleName ||
-        ''
+            matched.moduleNameCn ||
+            matched.ModuleNameCn ||
+            matched.moduleNameCh ||
+            matched.ModuleNameCh ||
+            matched.moduleName ||
+            matched.ModuleName ||
+            ''
       const nameEn =
-        matched.moduleNameEn ||
-        matched.ModuleNameEn ||
-        matched.moduleName ||
-        matched.ModuleName ||
-        ''
+            matched.moduleNameEn ||
+            matched.ModuleNameEn ||
+            matched.moduleName ||
+            matched.ModuleName ||
+            ''
       pmenuStore.setCurrentPMenu(
         String(matched.moduleId || ''),
         nameCn || nameEn || FORMBUSINESS_MODULE_PATH,
@@ -1151,11 +1133,13 @@ import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
         nameEn
       )
       return !!matched.moduleId
-    } catch {
+    } catch (error) {
+      reportError(error)
+
       return false
     }
   }
-  
+
   async function closeCurrentPage () {
     if (isPopupWindow()) {
       notifyOpenerRefreshFormPending()
@@ -1169,29 +1153,20 @@ import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
       router.push('/module-select')
     }
   }
-  
+
   /** InitLeaveRequest：返回完整实体则直接 bind，旧版仅返回 formId 时再拉详情 */
   async function initLeaveRequest () {
     try {
       const formData = new window.FormData()
       formData.append('formTypeId', currentFormTypeId.value || '')
-  
+
       const res = await post(INIT_LEAVEREQUEST_API, formData, {
         headers: {
           'Content-Type': 'multipart/form-data'
         },
         silentForbiddenError: false
       })
-      if (isForbiddenCode(res?.code)) {
-        showForbiddenResult()
-        return
-      }
-      if (!res || res.code !== 200) {
-        if (isBadRequestResponse(res)) {
-          showBadRequestResult(res?.message)
-        }
-        return
-      }
+
       const raw = res.data
       if (raw == null) {
         return
@@ -1200,7 +1175,7 @@ import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
         bindFormData(raw)
         return
       }
-  
+
       const newFormId = String(raw)
       form.formId = newFormId
       const now = new Date()
@@ -1210,11 +1185,13 @@ import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
       const formatDateTime = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
       form.leaveTimeRange = [formatDateTime(start), formatDateTime(end)]
       await getLeaveRequestDetail(newFormId)
-    } catch {
-      // ignore
+    } catch (error) {
+      if (error.code === 403) showForbiddenResult()
+      if (error.code === 400) showBadRequestResult(error.message)
+      reportError(error)
     }
   }
-  
+
   async function getLeaveRequestDetail (id) {
     try {
       const formData = new window.FormData()
@@ -1224,53 +1201,36 @@ import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
         headers: { 'Content-Type': 'multipart/form-data' },
         silentForbiddenError: false
       })
-      if (!res) return
-      if (isForbiddenCode(res.code)) {
-        showForbiddenResult()
-        return
-      }
-      if (res.code !== 200) {
-        if (isBadRequestResponse(res)) {
-          showBadRequestResult(res?.message)
-        } else {
-          if (Number(res?.code) === 400) { ElMessage.warning(res.message) } else { ElMessage.error(res.message) }
-        }
-        return
-      }
+
       const data = res.data || {}
       bindFormData(data)
-    } catch {
-      // ignore
+    } catch (error) {
+      if (error.code === 403) showForbiddenResult()
+      if (error.code === 400) showBadRequestResult(error.message)
+      reportError(error)
     }
   }
-  
+
   async function getLeaveTypeOptions () {
     try {
       const res = await post(GET_LEAVEREQUEST_DROPDOWN_API, {})
-      if (!res) return
-      if (res.code !== 200) {
-        if (isBadRequestResponse(res)) {
-          showBadRequestResult(res?.message)
-        } else {
-          if (Number(res?.code) === 400) { ElMessage.warning(res.message) } else { ElMessage.error(res.message) }
-        }
-        return
-      }
+
       const list = Array.isArray(res.data) ? res.data : []
       leaveTypeOptions.value = list.map(item => ({
         label: item.leaveTypeName ?? item.LeaveTypeName ?? '',
         value: String(
           item.leaveTypeCode ??
-            item.LeaveTypeCode ??
-            item.leaveTypeId ??
-            item.LeaveTypeId ??
-            item.leaveType ??
-            item.LeaveType ??
-            ''
+                item.LeaveTypeCode ??
+                item.leaveTypeId ??
+                item.LeaveTypeId ??
+                item.leaveType ??
+                item.LeaveType ??
+                ''
         )
       }))
-    } catch {
-      // ignore
+    } catch (error) {
+      if (error.code === 400) showBadRequestResult(error.message)
+      reportError(error)
     }
   }
 
@@ -1286,33 +1246,25 @@ import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
         headers: { 'Content-Type': 'multipart/form-data' },
         silentForbiddenError: false
       })
-      if (isForbiddenCode(res?.code)) {
-        showForbiddenResult()
-        workflowDrawerVisible.value = false
-        return
-      }
-      if (!res || res.code !== 200) {
-        workflowDrawerVisible.value = false
-        if (isBadRequestResponse(res)) {
-          showBadRequestResult(res?.message)
-        } else {
-          if (Number(res?.code) === 400) { ElMessage.warning(res?.message || t('formbusiness.leaverequest.workflowLoadFailed')) } else { ElMessage.error(res?.message || t('formbusiness.leaverequest.workflowLoadFailed')) }
-        }
-        return
-      }
+
       const data = res.data || {}
       workflowOverview.formId = data.formId || ''
       workflowOverview.rejectCount = Number(data.rejectCount) || 0
       workflowOverview.stepReviewList = Array.isArray(data.stepReviewList)
         ? data.stepReviewList
         : (Array.isArray(data.stepReviewFlowList) ? data.stepReviewFlowList : [])
-    } catch {
-      ElMessage.error(t('formbusiness.leaverequest.workflowLoadFailed'))
+    } catch (error) {
+      if (error.code === 403) showForbiddenResult()
+      if (error.code === 400) showBadRequestResult(error.message)
+
+      workflowDrawerVisible.value = false
+
+      reportError(error, t('formbusiness.leaverequest.workflowLoadFailed'))
     } finally {
       workflowDrawerLoading.value = false
     }
   }
-  
+
   function openWorkflowDrawer () {
     if (!form.formId) {
       ElMessage.warning(t('formbusiness.leaverequest.workflowNeedFormId'))
@@ -1321,7 +1273,7 @@ import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
     workflowDrawerVisible.value = true
     fetchFullReviewFlow()
   }
-  
+
   function getCurrentLeaveTypeOption() {
     const current = leaveTypeOptions.value.find(item => String(item.value) === String(form.leaveType || ''))
     return current || null
@@ -1340,20 +1292,20 @@ import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
     if (size < 1024) return `${size} KB`
     return `${(size / 1024).toFixed(2)} MB`
   }
-  
+
   function getAttachmentName (row) {
     return row?.attachmentName ?? row?.fileName ?? ''
   }
-  
+
   function getAttachmentPath (row) {
     return row?.attachmentPath ?? row?.filePath ?? ''
   }
-  
+
   function getAttachmentSizeKb (row) {
     const v = row?.attachmentSize ?? row?.fileSize
     return v
   }
-  
+
   const downloadingKeys = reactive(new Set())
 
   function getAttachmentKey (row) {
@@ -1372,14 +1324,14 @@ import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
       downloadingKeys.delete(key)
     }
   }
-  
+
   async function syncRouteLanguage () {
     const lang = persistRouteLanguage(
       normalizeRouteLang(route.query.lang ?? route.query.Lang ?? getLocationQueryParam('lang', 'Lang'))
     )
     if (!lang) return
     if (locale.value !== lang) locale.value = lang
-  
+
     if (route.query.lang != null || route.query.Lang != null) {
       const restQuery = { ...route.query }
       delete restQuery.lang
@@ -1391,7 +1343,7 @@ import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
       }
     }
   }
-  
+
   async function resolveTokenFormId (tokenValue) {
     try {
       const formData = new window.FormData()
@@ -1401,26 +1353,18 @@ import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
         silentForbiddenError: false,
         useServerAuthMessage: true
       })
-      if (isForbiddenCode(res?.code)) {
-        showForbiddenResult()
-        return null
-      }
-      if (!res || res.code !== 200) {
-        if (isBadRequestResponse(res)) {
-          showBadRequestResult(res?.message)
-        } else {
-          if (Number(res?.code) === 400) { ElMessage.warning(res?.message || t('formbusiness.messages.loadError')) } else { ElMessage.error(res?.message || t('formbusiness.messages.loadError')) }
-        }
-        return null
-      }
+
       const data = res.data || {}
       return data.formId ? String(data.formId) : null
-    } catch {
-      ElMessage.error(t('formbusiness.messages.loadError'))
+    } catch (error) {
+      if (error.code === 403) showForbiddenResult()
+      if (error.code === 400) showBadRequestResult(error.message)
+
+      reportError(error, t('formbusiness.messages.loadError'))
       return null
     }
   }
-  
+
   onMounted(async () => {
     try {
       await syncRouteLanguage()
@@ -1428,7 +1372,7 @@ import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
       searchKeyword.value = resolveRouteKeyword(route)
 
       currentFormTypeId.value = String(route.query.formTypeId || '')
-  
+
       const routeToken = route.query.token || route.query.Token || getLocationQueryParam('token', 'Token')
       if (routeToken) {
         const tokenFormId = await resolveTokenFormId(String(routeToken))
@@ -1448,20 +1392,20 @@ import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
       } else {
         await Promise.all([getLeaveTypeOptions(), initLeaveRequest()])
       }
-    } catch {
-      ElMessage.error(t('formbusiness.messages.loadError'))
+    } catch (error) {
+      reportError(error, t('formbusiness.messages.loadError'))
     } finally {
       loading.value = false
     }
   })
-  </script>
-  
+</script>
+
   <style scoped>
 
   .basic-info-row .el-form-item {
     margin-bottom: 0;
   }
-  
+
   /* 附件、送审意见的内容较高，标签顶部对齐，与上一行的间距同「事由」保持一致 */
   .attachment-row :deep(.el-form-item),
   .approval-comment-row :deep(.el-form-item) {
@@ -1477,17 +1421,15 @@ import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
   .approval-comment-row :deep(.el-form-item__label) {
     min-height: 32px;
   }
-  
+
   .basic-info-row + .basic-info-row {
     margin-top: 18px;
   }
-  
-  
-  
+
   .section-divider {
     margin: 16px 0;
   }
-  
+
   .leave-form-page {
     position: relative;
     padding: 16px;
@@ -1508,7 +1450,7 @@ import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.04);
     background: #ffffff;
   }
-  
+
   .result-card {
     min-height: calc(100vh - 32px);
     border: none;
@@ -1640,7 +1582,7 @@ import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
     justify-content: center;
     gap: 16px 40px;
   }
-  
+
   .result-content--bad-request :deep(.el-result__title) {
     max-width: 560px;
     margin-left: auto;
@@ -1653,11 +1595,11 @@ import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
     word-break: break-word;
     white-space: pre-wrap;
   }
-  
+
   .result-content--bad-request :deep(.el-result__subtitle) {
     margin-top: 14px;
   }
-  
+
   .leaverequest-bad-request-desc {
     max-width: 520px;
     margin: 0 auto;
@@ -1666,25 +1608,25 @@ import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
     line-height: 1.6;
     color: #909399;
   }
-  
+
   .form-title-row {
     text-align: center;
     margin-bottom: 24px;
   }
-  
+
   .form-title {
     font-size: 20px;
     font-weight: bold;
     color: #303133;
     margin: 0;
   }
-  
+
   .submit-btn {
     background-color: #fff3cd;
     border-color: #ffeaa7;
     color: #856404;
   }
-  
+
   .leave-form {
     padding: 0 20px;
   }
@@ -1717,13 +1659,13 @@ import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
     height: 32px;
     padding: 0;
   }
-  
+
   .leave-form :deep(.el-input__wrapper),
   .leave-form :deep(.el-select .el-input__wrapper),
   .leave-form :deep(.el-date-editor) {
     border-color: #c0c4cc;
   }
-  
+
   .leave-form :deep(.el-input__wrapper.is-focus),
   .leave-form :deep(.el-select .el-input__wrapper.is-focus),
   .leave-form :deep(.el-date-editor.is-active) {
@@ -1781,7 +1723,7 @@ import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
   .leave-form :deep(.el-form-item) {
     align-items: center;
   }
-  
+
   .leave-form :deep(.el-form-item__label) {
     text-align: left;
     white-space: normal;
@@ -1804,26 +1746,26 @@ import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
     color: #c00c1f;
     -webkit-text-fill-color: #c00c1f;
   }
-  
+
   .upload-section {
     display: flex;
     flex-direction: column;
     gap: 10px;
     width: 100%;
   }
-  
+
   .upload-actions {
     display: flex;
     align-items: center;
     gap: 12px;
     flex-wrap: wrap;
   }
-  
+
   .upload-trigger {
     width: auto;
     align-self: flex-start;
   }
-  
+
   .attachment-tip {
     display: inline-flex;
     align-items: center;
@@ -1831,19 +1773,19 @@ import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
     font-size: 13px;
     line-height: 1.4;
   }
-  
+
   .attachment-table {
     width: 100%;
   }
-  
+
   .form-actions-form-item {
     margin-top: 24px;
   }
-  
+
   .form-actions-form-item :deep(.el-form-item__content) {
     width: 100%;
   }
-  
+
   .form-actions-row {
     display: flex;
     align-items: center;
@@ -1852,7 +1794,7 @@ import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
     gap: 12px;
     flex-wrap: wrap;
   }
-  
+
   .workflow-view-entry {
     display: inline-flex;
     align-items: center;
@@ -1865,7 +1807,6 @@ import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
     align-items: center;
     gap: 6px;
   }
-
 
   .workflow-view-hint-text {
     font-size: 13px;
@@ -1893,7 +1834,7 @@ import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
     cursor: not-allowed;
     pointer-events: none;
   }
-  
+
   .leave-balance-float {
     --leave-balance-form-gap: 8px;
     --leave-balance-side-gap: 20px;
@@ -2105,4 +2046,3 @@ import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
   }
 
   </style>
-  

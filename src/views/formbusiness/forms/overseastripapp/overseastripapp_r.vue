@@ -488,7 +488,7 @@
           :data="addReviewUserList"
           border
           stripe
-          max-height="400"
+          max-height="370"
           class="add-review-select-table dialog-select-table"
           :row-class-name="({ row }) => (getAddReviewDisabledReason(row) ? 'add-review-row-disabled' : '')"
           :header-cell-style="{ background: '#f5f7fa' }"
@@ -554,7 +554,8 @@
 <script setup>
 import { reactive, ref, computed, onMounted, onBeforeUnmount, nextTick, watch } from 'vue'
 import i18n from '@/i18n'
-import { ElMessage, ElMessageBox, ElNotification } from 'element-plus'
+import { ElMessageBox } from 'element-plus'
+import { ElMessage, ElNotification, reportError } from '@/utils/message'
 import zhCn from 'element-plus/dist/locale/zh-cn.mjs'
 import en from 'element-plus/dist/locale/en.mjs'
 import { Upload, Lock, Rank, QuestionFilled } from '@element-plus/icons-vue'
@@ -564,7 +565,7 @@ import FormSkeleton from '../components/formskeleton.vue'
 import WorkflowDrawer from '../components/workflowdrawer.vue'
 import RejectDialog from '../components/rejectdialog.vue'
 import { useFormReviewActions } from '@/composables/useFormReviewActions'
-import { post, isHandled } from '@/utils/request'
+import { post } from '@/utils/request'
 import {
   INIT_OVERSEASTRIPAPP_API,
   GET_OVERSEASTRIPAPP_API,
@@ -763,12 +764,15 @@ const travelModeOptions = ref([])
 async function loadTravelModeOptions () {
   try {
     const res = await post(GET_TRAVEL_MODE_DROP_API, {})
-    const raw = res && isSuccessCode(res.code) && Array.isArray(res.data) ? res.data : []
+
+    const raw = Array.isArray(res.data) ? res.data : []
     travelModeOptions.value = raw.map((item) => ({
       code: item.travelMode,
       name: item.travelModeName
     }))
-  } catch {
+  } catch (error) {
+    reportError(error)
+
     travelModeOptions.value = []
   }
 }
@@ -778,12 +782,15 @@ const siteOptions = ref([])
 async function loadSiteOptions () {
   try {
     const res = await post(GET_SITE_DROP_API, {})
-    const raw = res && isSuccessCode(res.code) && Array.isArray(res.data) ? res.data : []
+
+    const raw = Array.isArray(res.data) ? res.data : []
     siteOptions.value = raw.map((item) => ({
       code: item.site,
       name: item.siteName
     }))
-  } catch {
+  } catch (error) {
+    reportError(error)
+
     siteOptions.value = []
   }
 }
@@ -838,7 +845,6 @@ onBeforeUnmount(() => {
   clearAddReviewSearchTimer()
   destroyAddReviewSortable()
 })
-
 
 const uploading = ref(false)
 const uploadedAttachments = ref([])
@@ -911,15 +917,14 @@ async function fetchAddReviewUserList () {
       pageSize: String(addReviewPagination.pageSize),
       totalCount: String(addReviewPagination.totalCount || 0)
     }, { silentForbiddenError: false })
+
     if (requestId !== addReviewListRequestId) return
-    if (!res || !isSuccessCode(res.code)) {
-      addReviewUserList.value = []
-      addReviewPagination.totalCount = 0
-      return
-    }
+
     addReviewUserList.value = Array.isArray(res.data) ? res.data : []
     addReviewPagination.totalCount = Number(res.totalCount) || 0
-  } catch {
+  } catch (error) {
+    reportError(error)
+
     if (requestId !== addReviewListRequestId) return
     addReviewUserList.value = []
     addReviewPagination.totalCount = 0
@@ -1054,16 +1059,17 @@ async function saveAddReviewRow (row, isUpdate) {
       userName: row.userName || null,
       sortOrder: String(row.sortOrder)
     }
-    const res = await post(
+    await post(
       INSERT_FORM_ADD_REVIEW_API,
       payload,
       { silentForbiddenError: false }
     )
-    if (res && isSuccessCode(res.code)) {
-      row.persisted = true
-      row.dirty = false
-    }
-  } catch {
+
+    row.persisted = true
+    row.dirty = false
+  } catch (error) {
+    reportError(error)
+
     // 静默：失败时保留 dirty，保存表单时再补一次
   }
 }
@@ -1104,7 +1110,9 @@ async function deleteAddReviewRecord (sortOrder, userId) {
       skipDedupe: true,
       silentForbiddenError: false
     })
-  } catch {
+  } catch (error) {
+    reportError(error)
+
     // 静默：删除失败不打断页面操作
   }
 }
@@ -1214,18 +1222,17 @@ async function saveAddReviewRowsBatch (rows) {
     }))
   if (!list.length) return
   try {
-    const res = await post(UPDATE_FORM_ADD_REVIEW_API, list, { silentForbiddenError: false })
-    if (res && isSuccessCode(res.code)) {
-      rows.forEach((row) => {
-        if (row.userId) {
-          row.persisted = true
-          row.dirty = false
-        }
-      })
-    } else if (isBadRequestResponse(res)) {
-      showFormActionNotice(res?.message || t('formbusiness.overseastripapp.addReviewReorderFailed'), 'warning')
-    }
-  } catch {
+    await post(UPDATE_FORM_ADD_REVIEW_API, list, { silentForbiddenError: false })
+
+    rows.forEach((row) => {
+      if (row.userId) {
+        row.persisted = true
+        row.dirty = false
+      }
+    })
+  } catch (error) {
+    reportError(error)
+
     // 静默：失败时保留 dirty，保存表单时再补一次
   }
 }
@@ -1250,29 +1257,20 @@ async function fetchFullReviewFlow () {
       headers: { 'Content-Type': 'multipart/form-data' },
       silentForbiddenError: false
     })
-    if (isForbiddenCode(res?.code)) {
-      showForbiddenResult()
-      workflowDrawerVisible.value = false
-      return
-    }
-    if (!res || res.code !== 200) {
-      workflowDrawerVisible.value = false
-      if (isBadRequestResponse(res)) {
-        showBadRequestResult(res?.message)
-      } else {
-        const message = res?.message || t('formbusiness.overseastripapp.workflowLoadFailed')
-        showFormActionNotice(message, Number(res?.code) === 400 ? 'warning' : 'error')
-      }
-      return
-    }
+
     const data = res.data || {}
     workflowOverview.formId = data.formId || ''
     workflowOverview.rejectCount = Number(data.rejectCount) || 0
     workflowOverview.stepReviewList = Array.isArray(data.stepReviewList)
       ? data.stepReviewList
       : (Array.isArray(data.stepReviewFlowList) ? data.stepReviewFlowList : [])
-  } catch {
-    showFormActionNotice(t('formbusiness.overseastripapp.workflowLoadFailed'), 'error')
+  } catch (error) {
+    if (error.code === 403) showForbiddenResult()
+    if (error.code === 400) showBadRequestResult(error.message)
+
+    workflowDrawerVisible.value = false
+
+    reportError(error, t('formbusiness.overseastripapp.workflowLoadFailed'))
   } finally {
     workflowDrawerLoading.value = false
   }
@@ -1343,23 +1341,6 @@ function isAddReviewEditable () {
   return ADD_REVIEW_FIELD_KEYS.every((key) => isStepFieldEditable(key))
 }
 
-function isForbiddenCode (code) {
-  return String(code) === '403'
-}
-
-/** 402：业务性校验未通过，以告警而非错误呈现 */
-function isValidationWarningCode (code) {
-  return String(code) === '402'
-}
-
-function isBadRequestResponse (res) {
-  return Number(res?.code) === 400
-}
-
-function isSuccessCode (code) {
-  return String(code) === '200'
-}
-
 function showResult (status, titleKey, subTitleKey) {
   resultState.variant = 'standard'
   resultState.detailMessage = ''
@@ -1426,7 +1407,7 @@ async function ensureFormbusinessModuleSelected () {
   }
   try {
     const res = await post(MODULE_API.GET_MODULES)
-    if (!res || res.code !== 200) return false
+
     const list = Array.isArray(res.data) ? res.data : []
     const matched = list.find((m) => {
       const seg = String(m?.path || '').split('/').filter(Boolean)[0]
@@ -1446,7 +1427,9 @@ async function ensureFormbusinessModuleSelected () {
       nameEn
     )
     return !!matched.moduleId
-  } catch {
+  } catch (error) {
+    reportError(error)
+
     return false
   }
 }
@@ -1549,24 +1532,16 @@ async function getOverseasTripAppDetail (formId) {
         silentForbiddenError: false
       }
     )
-    if (!res) return
-    if (isForbiddenCode(res.code)) {
-      showForbiddenResult()
-      return
-    }
-    if (res.code !== 200) {
-      if (isBadRequestResponse(res)) {
-        showBadRequestResult(res?.message)
-      } else {
-        showFormActionNotice(res.message, Number(res?.code) === 400 ? 'warning' : 'error')
-      }
-      return
-    }
+
     await bindFormData(res.data || {})
     if (isStepFieldVisible('Reject')) {
       await fetchRejectStepDrop()
     }
-  } catch {}
+  } catch (error) {
+    if (error.code === 403) showForbiddenResult()
+    if (error.code === 400) showBadRequestResult(error.message)
+    reportError(error)
+  }
 }
 
 /** InitOverseasTripApp：新建出差申请单初始化。返回完整实体则直接 bind，仅返回 formId 时再拉详情 */
@@ -1578,18 +1553,7 @@ async function initOverseasTripApp () {
       headers: { 'Content-Type': 'multipart/form-data' },
       silentForbiddenError: false
     })
-    if (isForbiddenCode(res?.code)) {
-      showForbiddenResult()
-      return
-    }
-    if (!res || res.code !== 200) {
-      if (isBadRequestResponse(res)) {
-        showBadRequestResult(res?.message)
-      } else if (res?.message) {
-        showFormActionNotice(res.message, Number(res?.code) === 400 ? 'warning' : 'error')
-      }
-      return
-    }
+
     const raw = res.data
     if (raw == null) return
     if (typeof raw === 'object' && !Array.isArray(raw)) {
@@ -1599,7 +1563,11 @@ async function initOverseasTripApp () {
     const newFormId = String(raw)
     form.formId = newFormId
     await getOverseasTripAppDetail(newFormId)
-  } catch {}
+  } catch (error) {
+    if (error.code === 403) showForbiddenResult()
+    if (error.code === 400) showBadRequestResult(error.message)
+    reportError(error)
+  }
 }
 
 function buildSaveOverseasTripAppPayload () {
@@ -1629,46 +1597,21 @@ async function onSubmit () {
   saving.value = true
   try {
     const res = await saveOverseasTripAppRequest()
-    if (isForbiddenCode(res?.code)) {
-      showFormActionNotice(t('formbusiness.overseastripapp.forbiddenResultSubTitle'), 'warning')
-    } else if (isHandled(res)) {
-      // 请求未真正到达后端，request.js 已提示过一次
-    } else if (res && isSuccessCode(res.code)) {
-      if (!form.formId && res.data) form.formId = String(res.data)
-      isSubmitScenario.value = false
-      formRef.value?.clearValidate()
-      showFormActionNotice(res.message || t('messages.saveSuccess'), 'success')
-    } else if (isValidationWarningCode(res?.code)) {
-      showFormActionNotice(res?.message, 'warning')
-    } else if (isBadRequestResponse(res)) {
-      showFormActionNotice(res?.message || t('formbusiness.overseastripapp.badRequestFallbackMessage'), 'warning')
-    } else {
-      showFormActionNotice(res?.message || t('messages.saveError'), 'error')
-    }
-  } catch {} finally {
+
+    if (!form.formId && res.data) form.formId = String(res.data)
+    isSubmitScenario.value = false
+    formRef.value?.clearValidate()
+    showFormActionNotice(res.message || t('messages.saveSuccess'), 'success')
+  } catch (error) {
+    reportError(error)
+  } finally {
     saving.value = false
   }
 }
 
 async function saveOverseasTripAppBeforeSubmit () {
   const saveRes = await saveOverseasTripAppRequest()
-  if (isForbiddenCode(saveRes?.code)) {
-    showFormActionNotice(t('formbusiness.overseastripapp.forbiddenResultSubTitle'), 'warning')
-    return false
-  }
-  if (isHandled(saveRes)) {
-    return false
-  }
-  if (!saveRes || !isSuccessCode(saveRes.code)) {
-    if (isValidationWarningCode(saveRes?.code)) {
-      showFormActionNotice(saveRes?.message, 'warning')
-    } else if (isBadRequestResponse(saveRes)) {
-      showFormActionNotice(saveRes?.message || t('formbusiness.overseastripapp.badRequestFallbackMessage'), 'warning')
-    } else {
-      showFormActionNotice(saveRes?.message || t('messages.saveError'), 'error')
-    }
-    return false
-  }
+
   if (!form.formId && saveRes.data) form.formId = String(saveRes.data)
   return true
 }
@@ -1726,16 +1669,11 @@ async function batchUpload (filesToUpload) {
       skipDedupe: true,
       timeout: UPLOAD_API_TIMEOUT
     })
-    if (res && isSuccessCode(res.code)) {
-      const files = Array.isArray(res.data) ? res.data : []
-      uploadedAttachments.value = [...uploadedAttachments.value, ...files]
-    } else if (isHandled(res)) {
-      // 请求未真正到达后端，request.js 已提示过一次
-    } else {
-      showFormActionNotice(res?.message || t('formbusiness.overseastripapp.uploadFailed'), 'error')
-    }
-  } catch {
-    showFormActionNotice(t('formbusiness.overseastripapp.uploadFailed'), 'error')
+
+    const files = Array.isArray(res.data) ? res.data : []
+    uploadedAttachments.value = [...uploadedAttachments.value, ...files]
+  } catch (error) {
+    reportError(error, t('formbusiness.overseastripapp.uploadFailed'))
   } finally {
     uploading.value = false
     if (fileInputRef.value) {
@@ -1794,19 +1732,16 @@ async function removeAttachment (file, idx) {
     const formData = new window.FormData()
     formData.append('attachmentId', String(getAttachmentId(file)))
     formData.append('attachmentPath', String(getAttachmentPath(file)))
-    const res = await post(DELETE_FILE_API, formData, {
+    await post(DELETE_FILE_API, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
       skipDedupe: true
     })
-    if (res && isSuccessCode(res.code)) {
-      uploadedAttachments.value.splice(idx, 1)
-    } else if (isBadRequestResponse(res)) {
-      showBadRequestResult(res?.message)
-    } else {
-      showFormActionNotice(res?.message || t('formbusiness.overseastripapp.deleteFailed'), 'error')
-    }
-  } catch {
-    showFormActionNotice(t('formbusiness.overseastripapp.deleteFailed'), 'error')
+
+    uploadedAttachments.value.splice(idx, 1)
+  } catch (error) {
+    if (error.code === 400) showBadRequestResult(error.message)
+
+    reportError(error, t('formbusiness.overseastripapp.deleteFailed'))
   } finally {
     attachmentActionKeys.delete(key)
   }
@@ -1841,21 +1776,16 @@ async function resolveTokenFormId (tokenValue) {
       silentForbiddenError: false,
       useServerAuthMessage: true
     })
-    if (isForbiddenCode(res?.code)) {
-      showForbiddenResult()
-      return ''
-    }
-    if (!res || res.code !== 200) {
-      if (isBadRequestResponse(res)) {
-        showBadRequestResult(res?.message)
-      }
-      return ''
-    }
+
     const data = res.data || {}
     const loginNo = data.loginNo ?? data.userNo ?? data.LoginNo ?? data.UserNo
     if (loginNo) userStore.loginNo = String(loginNo)
     return data.formId != null ? String(data.formId) : ''
-  } catch {
+  } catch (error) {
+    if (error.code === 403) showForbiddenResult()
+    if (error.code === 400) showBadRequestResult(error.message)
+    reportError(error)
+
     return ''
   }
 }
@@ -1900,8 +1830,8 @@ onMounted(async () => {
     } else {
       await initOverseasTripApp()
     }
-  } catch {
-    ElMessage.error(t('formbusiness.messages.loadError'))
+  } catch (error) {
+    reportError(error, t('formbusiness.messages.loadError'))
   } finally {
     loading.value = false
   }
@@ -2269,7 +2199,7 @@ onMounted(async () => {
 
 .add-review-table-wrap {
   position: relative;
-  min-height: 360px;
+  min-height: 330px;
   margin-bottom: 16px;
 }
 
@@ -2298,6 +2228,14 @@ onMounted(async () => {
   color: var(--el-text-color-placeholder);
   font-size: 16px;
 }
+.dialog-footer-row {
+  padding-top: 0;
+}
+
+.add-review-filter-form .el-form-item {
+  margin-bottom: 0;
+}
+
 </style>
 
 <style>

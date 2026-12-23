@@ -231,8 +231,9 @@
 
 <script setup>
 import { ref, reactive, onMounted, nextTick } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { post, isHandled } from '@/utils/request'
+import { ElMessageBox } from 'element-plus'
+import { ElMessage, reportError } from '@/utils/message'
+import { post } from '@/utils/request'
 import { emptyToNull } from '@/utils/payload'
 import {
   GET_FORMGROUP_DROPDOWN_API,
@@ -269,8 +270,6 @@ const normalizeNextStepIdForForm = (val) => {
 
 const isAutomatic = (v) => v === true || v === 1 || v === '1' || String(v).toLowerCase() === 'true'
 
-const isSuccess = (code) => code === 200 || code === '200'
-
 const buildFormData = (params) => {
   const fd = new FormData()
   Object.entries(params).forEach(([k, v]) => fd.append(k, v ?? ''))
@@ -303,15 +302,12 @@ const getRuleStepList = async () => {
       return
     }
     const res = await post(GET_WORKFLOWRULESTEP_LIST_API, buildFormData({ ruleId: searchForm.ruleId }), FORM_DATA_OPTIONS)
+
     if (seq !== listSeq) return
-    if (res.code === 200) {
-      ruleStepList.value = res.data || []
-    } else {
-      showMessage(res.message, Number(res?.code) === 400 ? 'warning' : 'error')
-      ruleStepList.value = []
-    }
-  } catch {
-    if (seq === listSeq) showMessage(t('formbusiness.workflowrulestep.getFailed'))
+
+    ruleStepList.value = res.data || []
+  } catch (error) {
+    if (seq === listSeq) reportError(error, t('formbusiness.workflowrulestep.getFailed'))
     ruleStepList.value = []
   } finally {
     if (seq === listSeq) {
@@ -336,17 +332,13 @@ const getRuleOptions = async (formTypeId) => {
   }
   try {
     const res = await post(GET_WORKFLOWRULE_DROPDOWN_API, buildFormData({ formTypeId }), FORM_DATA_OPTIONS)
+
     if (seq !== ruleSeq) return
-    if (res.code === 200) {
-      ruleOptions.value = res.data || []
-      searchForm.ruleId = ruleOptions.value[0]?.ruleId ?? ''
-    } else {
-      showMessage(res.message, Number(res?.code) === 400 ? 'warning' : 'error')
-      ruleOptions.value = []
-      searchForm.ruleId = ''
-    }
-  } catch {
-    if (seq === ruleSeq) showMessage(t('formbusiness.workflowrulestep.getRuleFailed'))
+
+    ruleOptions.value = res.data || []
+    searchForm.ruleId = ruleOptions.value[0]?.ruleId ?? ''
+  } catch (error) {
+    if (seq === ruleSeq) reportError(error, t('formbusiness.workflowrulestep.getRuleFailed'))
     ruleOptions.value = []
     searchForm.ruleId = ''
   }
@@ -364,17 +356,13 @@ const getFormTypeOptions = async (formGroupId) => {
   }
   try {
     const res = await post(GET_FORMTYPE_DROPDOWN_API, buildFormData({ formGroupId }), FORM_DATA_OPTIONS)
+
     if (seq !== formTypeSeq) return
-    if (res.code === 200) {
-      formTypeOptions.value = res.data || []
-      searchForm.formTypeId = formTypeOptions.value[0]?.formTypeId ?? ''
-    } else {
-      showMessage(res.message, Number(res?.code) === 400 ? 'warning' : 'error')
-      formTypeOptions.value = []
-      searchForm.formTypeId = ''
-    }
-  } catch {
-    if (seq === formTypeSeq) showMessage(t('formbusiness.workflowrulestep.getFormTypeFailed'))
+
+    formTypeOptions.value = res.data || []
+    searchForm.formTypeId = formTypeOptions.value[0]?.formTypeId ?? ''
+  } catch (error) {
+    if (seq === formTypeSeq) reportError(error, t('formbusiness.workflowrulestep.getFormTypeFailed'))
     formTypeOptions.value = []
     searchForm.formTypeId = ''
   }
@@ -384,17 +372,14 @@ const getFormTypeOptions = async (formGroupId) => {
 const getFormGroupOptions = async () => {
   try {
     const res = await post(GET_FORMGROUP_DROPDOWN_API, {})
-    if (res.code === 200) {
-      formGroupOptions.value = res.data || []
-      if (formGroupOptions.value.length > 0 && !searchForm.formGroupId) {
-        searchForm.formGroupId = formGroupOptions.value[0].formGroupId
-        await getFormTypeOptions(searchForm.formGroupId)
-      }
-    } else {
-      showMessage(res.message, Number(res?.code) === 400 ? 'warning' : 'error')
+
+    formGroupOptions.value = res.data || []
+    if (formGroupOptions.value.length > 0 && !searchForm.formGroupId) {
+      searchForm.formGroupId = formGroupOptions.value[0].formGroupId
+      await getFormTypeOptions(searchForm.formGroupId)
     }
-  } catch {
-    showMessage(t('formbusiness.workflowrulestep.getFormGroupFailed'))
+  } catch (error) {
+    reportError(error, t('formbusiness.workflowrulestep.getFormGroupFailed'))
   }
 }
 
@@ -450,8 +435,11 @@ const loadDialogFormTypeOptions = async (formGroupId) => {
   if (!formGroupId) { dialogFormTypeOptions.value = []; return }
   try {
     const res = await post(GET_FORMTYPE_DROPDOWN_API, buildFormData({ formGroupId }), FORM_DATA_OPTIONS)
-    dialogFormTypeOptions.value = res.code === 200 ? (res.data || []) : []
-  } catch {
+
+    dialogFormTypeOptions.value = res.data || []
+  } catch (error) {
+    reportError(error)
+
     dialogFormTypeOptions.value = []
   }
 }
@@ -460,8 +448,11 @@ const loadDialogRuleOptions = async (formTypeId) => {
   if (!formTypeId) { dialogRuleOptions.value = []; return }
   try {
     const res = await post(GET_WORKFLOWRULE_DROPDOWN_API, buildFormData({ formTypeId }), FORM_DATA_OPTIONS)
-    dialogRuleOptions.value = res.code === 200 ? (res.data || []) : []
-  } catch {
+
+    dialogRuleOptions.value = res.data || []
+  } catch (error) {
+    reportError(error)
+
     dialogRuleOptions.value = []
   }
 }
@@ -472,8 +463,11 @@ const loadDialogStepOptions = async (formTypeId = dialogForm.formTypeId) => {
   if (!formTypeId) { dialogStepOptions.value = []; return }
   try {
     const res = await post(GET_WORKFLOWSTEP_DROPDOWN_API, buildFormData({ formTypeId: String(formTypeId) }), FORM_DATA_OPTIONS)
-    dialogStepOptions.value = res.code === 200 ? (res.data || []) : []
-  } catch {
+
+    dialogStepOptions.value = res.data || []
+  } catch (error) {
+    reportError(error)
+
     dialogStepOptions.value = []
   }
 }
@@ -566,7 +560,8 @@ const handleEdit = async (row) => {
       loadDialogRuleOptions(formTypeId),
       loadDialogStepOptions(formTypeId)
     ])
-    if (res.code === 200 && res.data) {
+
+    if (res.data) {
       isEditMode.value = true
       const d = res.data
       // options 已就绪，此时再绑定 id，下拉框可直接显示正确名称
@@ -582,11 +577,12 @@ const handleEdit = async (row) => {
       nextTick(() => dialogFormRef.value?.clearValidate())
     } else {
       dialogVisible.value = false
-      showMessage(res.message || t('formbusiness.workflowrulestep.getEntityFailed'), Number(res?.code) === 400 ? 'warning' : 'error')
+      showMessage(res.message || t('formbusiness.workflowrulestep.getEntityFailed'), 'error')
     }
-  } catch {
+  } catch (error) {
     dialogVisible.value = false
-    showMessage(t('formbusiness.workflowrulestep.getEntityFailed'))
+
+    reportError(error, t('formbusiness.workflowrulestep.getEntityFailed'))
   } finally {
     dialogLoading.value = false
   }
@@ -630,19 +626,14 @@ const handleSubmit = async () => {
     }
     const api        = isEdit ? UPDATE_WORKFLOWRULESTEP_API : INSERT_WORKFLOWRULESTEP_API
     const successKey = isEdit ? 'editSuccess' : 'addSuccess'
-    const failKey    = isEdit ? 'editFailed'  : 'addFailed'
+
     const res = await post(api, emptyToNull(params, dialogFormRules))
-    if (isHandled(res)) {
-      // 错误已由 request.js 提示，无需再按成功处理
-    } else if (isSuccess(res.code)) {
-      showMessage(res.message || t(`formbusiness.workflowrulestep.${successKey}`), 'success')
-      dialogVisible.value = false
-      if (dialogForm.ruleId === searchForm.ruleId) await getRuleStepList()
-    } else {
-      showMessage(res.message || t(`formbusiness.workflowrulestep.${failKey}`), Number(res?.code) === 400 ? 'warning' : 'error')
-    }
-  } catch {
-    showMessage(t(`formbusiness.workflowrulestep.${isEdit ? 'editFailed' : 'addFailed'}`))
+
+    showMessage(res.message || t(`formbusiness.workflowrulestep.${successKey}`), 'success')
+    dialogVisible.value = false
+    if (dialogForm.ruleId === searchForm.ruleId) await getRuleStepList()
+  } catch (error) {
+    reportError(error, t(`formbusiness.workflowrulestep.${isEdit ? 'editFailed' : 'addFailed'}`))
   } finally {
     submitLoading.value = false
   }
@@ -665,16 +656,11 @@ const handleDelete = async (row) => {
       buildFormData({ ruleId: row.ruleId, currentStepId: row.currentStepId }),
       FORM_DATA_OPTIONS
     )
-    if (isHandled(res)) {
-      // 错误已由 request.js 提示，无需再按成功处理
-    } else if (isSuccess(res.code)) {
-      showMessage(res.message || t('formbusiness.workflowrulestep.deleteSuccess'), 'success')
-      await getRuleStepList()
-    } else {
-      showMessage(res.message || t('formbusiness.workflowrulestep.deleteFailed'), Number(res?.code) === 400 ? 'warning' : 'error')
-    }
-  } catch {
-    showMessage(t('formbusiness.workflowrulestep.deleteFailed'))
+
+    showMessage(res.message || t('formbusiness.workflowrulestep.deleteSuccess'), 'success')
+    await getRuleStepList()
+  } catch (error) {
+    reportError(error, t('formbusiness.workflowrulestep.deleteFailed'))
   } finally {
     loading.value = false
   }

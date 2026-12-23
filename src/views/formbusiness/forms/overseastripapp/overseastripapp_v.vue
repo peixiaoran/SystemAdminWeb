@@ -302,7 +302,7 @@
 <script setup>
 import { reactive, ref, computed, onMounted } from 'vue'
 import i18n from '@/i18n'
-import { ElMessage, ElNotification } from 'element-plus'
+import { ElMessage, reportError } from '@/utils/message'
 import zhCn from 'element-plus/dist/locale/zh-cn.mjs'
 import en from 'element-plus/dist/locale/en.mjs'
 import { Lock, Calendar, QuestionFilled } from '@element-plus/icons-vue'
@@ -428,8 +428,11 @@ const siteOptions = ref([])
 async function loadSiteOptions () {
   try {
     const res = await post(GET_SITE_DROP_API, {})
-    siteOptions.value = res && res.code === 200 && Array.isArray(res.data) ? res.data : []
-  } catch {
+
+    siteOptions.value = Array.isArray(res.data) ? res.data : []
+  } catch (error) {
+    reportError(error)
+
     siteOptions.value = []
   }
 }
@@ -481,14 +484,14 @@ const siteAllowanceTooltipHtml = computed(() => {
   const destination = form.destinationSite
 
   const description = lang === 'en-US'
-    ? 'Daily overseas trip allowance (USD) from the selected departure site to each destination. The farther apart, the higher the daily allowance.'
-    : '出差补贴：从已选出发厂区到各厂区的每日补助金额（美金），厂区距离越远，每日补助越高。'
+    ? 'Daily overseas trip allowance (USD) from the selected departure site to each destination. The farther apart, the higher the daily allowance'
+    : '出差补贴：从已选出发厂区到各厂区的每日补助金额（美金），厂区距离越远，每日补助越高'
   const descHtml = `<div class="site-allowance-desc">${description}</div>`
 
   if (!departure) {
     const emptyText = lang === 'en-US'
-      ? 'Please select a departure site first to see its allowance.'
-      : '请先选择出发厂区，才能查看对应的出差补贴。'
+      ? 'Please select a departure site first to see its allowance'
+      : '请先选择出发厂区，才能查看对应的出差补贴'
     return `${descHtml}<div class="site-allowance-empty">${emptyText}</div>`
   }
 
@@ -516,29 +519,20 @@ async function fetchFullReviewFlow () {
       headers: { 'Content-Type': 'multipart/form-data' },
       silentForbiddenError: false
     })
-    if (isForbiddenCode(res?.code)) {
-      showForbiddenResult()
-      workflowDrawerVisible.value = false
-      return
-    }
-    if (!res || res.code !== 200) {
-      workflowDrawerVisible.value = false
-      if (isBadRequestResponse(res)) {
-        showBadRequestResult(res?.message)
-      } else {
-        const message = res?.message || t('formbusiness.overseastripapp.workflowLoadFailed')
-        showResultNotice(message, Number(res?.code) === 400 ? 'warning' : 'error')
-      }
-      return
-    }
+
     const data = res.data || {}
     workflowOverview.formId = data.formId || ''
     workflowOverview.rejectCount = Number(data.rejectCount) || 0
     workflowOverview.stepReviewList = Array.isArray(data.stepReviewList)
       ? data.stepReviewList
       : (Array.isArray(data.stepReviewFlowList) ? data.stepReviewFlowList : [])
-  } catch {
-    showResultNotice(t('formbusiness.overseastripapp.workflowLoadFailed'), 'error')
+  } catch (error) {
+    if (error.code === 403) showForbiddenResult()
+    if (error.code === 400) showBadRequestResult(error.message)
+
+    workflowDrawerVisible.value = false
+
+    reportError(error, t('formbusiness.overseastripapp.workflowLoadFailed'))
   } finally {
     workflowDrawerLoading.value = false
   }
@@ -589,23 +583,6 @@ function isAnyStepFieldVisible (fieldKeys) {
 }
 
 /** 业务 API code 状态码提示：统一走右上角通知，与编辑页保持一致 */
-function showResultNotice (message, type = 'error') {
-  const text = typeof message === 'string' ? message.trim() : ''
-  ElNotification({
-    title: '',
-    message: text || t('common.operationFailed'),
-    type,
-    position: 'top-right'
-  })
-}
-
-function isForbiddenCode (code) {
-  return String(code) === '403'
-}
-
-function isBadRequestResponse (res) {
-  return Number(res?.code) === 400
-}
 
 function showForbiddenResult () {
   resultState.variant = 'forbidden'
@@ -655,7 +632,7 @@ async function ensureFormbusinessModuleSelected () {
   }
   try {
     const res = await post(MODULE_API.GET_MODULES)
-    if (!res || res.code !== 200) return false
+
     const list = Array.isArray(res.data) ? res.data : []
     const matched = list.find((m) => {
       const seg = String(m?.path || '').split('/').filter(Boolean)[0]
@@ -675,7 +652,9 @@ async function ensureFormbusinessModuleSelected () {
       nameEn
     )
     return !!matched.moduleId
-  } catch {
+  } catch (error) {
+    reportError(error)
+
     return false
   }
 }
@@ -759,22 +738,12 @@ async function getOverseasTripAppDetail (formId) {
         silentForbiddenError: false
       }
     )
-    if (!res) return
-    if (isForbiddenCode(res.code)) {
-      showForbiddenResult()
-      return
-    }
-    if (res.code !== 200) {
-      if (isBadRequestResponse(res)) {
-        showBadRequestResult(res?.message)
-      } else {
-        showResultNotice(res.message, Number(res?.code) === 400 ? 'warning' : 'error')
-      }
-      return
-    }
+
     bindFormData(res.data || {})
-  } catch {
-    // ignore
+  } catch (error) {
+    if (error.code === 403) showForbiddenResult()
+    if (error.code === 400) showBadRequestResult(error.message)
+    reportError(error)
   }
 }
 
@@ -845,21 +814,16 @@ async function resolveTokenFormId (tokenValue) {
       silentForbiddenError: false,
       useServerAuthMessage: true
     })
-    if (isForbiddenCode(res?.code)) {
-      showForbiddenResult()
-      return ''
-    }
-    if (!res || res.code !== 200) {
-      if (isBadRequestResponse(res)) {
-        showBadRequestResult(res?.message)
-      }
-      return ''
-    }
+
     const data = res.data || {}
     const loginNo = data.loginNo ?? data.userNo ?? data.LoginNo ?? data.UserNo
     if (loginNo) userStore.loginNo = String(loginNo)
     return data.formId != null ? String(data.formId) : ''
-  } catch {
+  } catch (error) {
+    if (error.code === 403) showForbiddenResult()
+    if (error.code === 400) showBadRequestResult(error.message)
+    reportError(error)
+
     return ''
   }
 }
@@ -886,8 +850,8 @@ onMounted(async () => {
       form.formId = String(routeFormId)
       await getOverseasTripAppDetail(form.formId)
     }
-  } catch {
-    ElMessage.error(t('formbusiness.messages.loadError'))
+  } catch (error) {
+    reportError(error, t('formbusiness.messages.loadError'))
   } finally {
     loading.value = false
   }

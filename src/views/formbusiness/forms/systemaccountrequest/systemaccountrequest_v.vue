@@ -340,7 +340,7 @@
 <script setup>
 import { reactive, ref, computed, onMounted } from 'vue'
 import i18n from '@/i18n'
-import { ElMessage, ElNotification } from 'element-plus'
+import { ElMessage, reportError } from '@/utils/message'
 import zhCn from 'element-plus/dist/locale/zh-cn.mjs'
 import en from 'element-plus/dist/locale/en.mjs'
 import { Lock, Calendar, Plus } from '@element-plus/icons-vue'
@@ -404,14 +404,6 @@ const approvalComment = ref('')
 const reviewRecordList = ref([])
 const stepFieldPermissionMap = ref({})
 const uploadedAttachments = ref([])
-
-function getResCode (res) {
-  return res?.code ?? res?.Code
-}
-
-function isOk (res) {
-  return Number(getResCode(res)) === 200
-}
 
 /* ---------------- 加审人员（查看页只读） ---------------- */
 
@@ -481,8 +473,11 @@ const departmentOptions = ref([])
 async function loadDepartmentOptions () {
   try {
     const res = await post(GET_DEPARTMENT_DROP_API, {})
-    departmentOptions.value = isOk(res) && Array.isArray(res.data) ? res.data : []
-  } catch {
+
+    departmentOptions.value = Array.isArray(res.data) ? res.data : []
+  } catch (error) {
+    reportError(error)
+
     departmentOptions.value = []
   }
 }
@@ -492,8 +487,11 @@ const nationalityOptions = ref([])
 async function loadNationalityOptions () {
   try {
     const res = await post(GET_NATIONALITY_DROP_API, {})
-    nationalityOptions.value = isOk(res) && Array.isArray(res.data) ? res.data : []
-  } catch {
+
+    nationalityOptions.value = Array.isArray(res.data) ? res.data : []
+  } catch (error) {
+    reportError(error)
+
     nationalityOptions.value = []
   }
 }
@@ -531,8 +529,11 @@ const permissionNameMap = ref({})
 async function loadSystemOptions () {
   try {
     const res = await post(GET_SYSTEM_DROP_API, {})
-    systemOptions.value = isOk(res) && Array.isArray(res.data) ? res.data : []
-  } catch {
+
+    systemOptions.value = Array.isArray(res.data) ? res.data : []
+  } catch (error) {
+    reportError(error)
+
     systemOptions.value = []
   }
 }
@@ -540,8 +541,11 @@ async function loadSystemOptions () {
 async function loadSiteOptions () {
   try {
     const res = await post(GET_SITE_DROP_API, {})
-    siteOptions.value = isOk(res) && Array.isArray(res.data) ? res.data : []
-  } catch {
+
+    siteOptions.value = Array.isArray(res.data) ? res.data : []
+  } catch (error) {
+    reportError(error)
+
     siteOptions.value = []
   }
 }
@@ -561,8 +565,11 @@ async function loadPermissionNames (rows) {
             headers: { 'Content-Type': 'multipart/form-data' },
             silentForbiddenError: false
           })
-          return { system: row.system, list: isOk(res) && Array.isArray(res.data) ? res.data : [] }
-        } catch {
+
+          return { system: row.system, list: Array.isArray(res.data) ? res.data : [] }
+        } catch (error) {
+          reportError(error)
+
           return { system: row.system, list: [] }
         }
       })())
@@ -607,28 +614,20 @@ async function fetchFullReviewFlow () {
       headers: { 'Content-Type': 'multipart/form-data' },
       silentForbiddenError: false
     })
-    if (isForbiddenCode(getResCode(res))) {
-      showForbiddenResult()
-      workflowDrawerVisible.value = false
-      return
-    }
-    if (!isOk(res)) {
-      workflowDrawerVisible.value = false
-      if (isBadRequestResponse(res)) {
-        showBadRequestResult(res?.message)
-      } else {
-        showResultNotice(res?.message || t('formbusiness.systemaccountrequest.workflowLoadFailed'), 'error')
-      }
-      return
-    }
+
     const data = res.data || {}
     workflowOverview.formId = data.formId || ''
     workflowOverview.rejectCount = Number(data.rejectCount) || 0
     workflowOverview.stepReviewList = Array.isArray(data.stepReviewList)
       ? data.stepReviewList
       : (Array.isArray(data.stepReviewFlowList) ? data.stepReviewFlowList : [])
-  } catch {
-    showResultNotice(t('formbusiness.systemaccountrequest.workflowLoadFailed'), 'error')
+  } catch (error) {
+    if (error.code === 403) showForbiddenResult()
+    if (error.code === 400) showBadRequestResult(error.message)
+
+    workflowDrawerVisible.value = false
+
+    reportError(error, t('formbusiness.systemaccountrequest.workflowLoadFailed'))
   } finally {
     workflowDrawerLoading.value = false
   }
@@ -688,23 +687,6 @@ function isAddReviewVisible () {
 const ROW_FIELD_KEYS = ['System', 'Sites', 'Permissions', 'Rating']
 
 /** 业务 API code 状态码提示：统一走右上角通知，与编辑页保持一致 */
-function showResultNotice (message, type = 'error') {
-  const text = typeof message === 'string' ? message.trim() : ''
-  ElNotification({
-    title: '',
-    message: text || t('common.operationFailed'),
-    type,
-    position: 'top-right'
-  })
-}
-
-function isForbiddenCode (code) {
-  return String(code) === '403'
-}
-
-function isBadRequestResponse (res) {
-  return Number(getResCode(res)) === 400
-}
 
 function showForbiddenResult () {
   resultState.variant = 'forbidden'
@@ -754,7 +736,7 @@ async function ensureFormbusinessModuleSelected () {
   }
   try {
     const res = await post(MODULE_API.GET_MODULES)
-    if (!isOk(res)) return false
+
     const list = Array.isArray(res.data) ? res.data : []
     const matched = list.find((m) => {
       const seg = String(m?.path || '').split('/').filter(Boolean)[0]
@@ -774,7 +756,9 @@ async function ensureFormbusinessModuleSelected () {
       nameEn
     )
     return !!matched.moduleId
-  } catch {
+  } catch (error) {
+    reportError(error)
+
     return false
   }
 }
@@ -863,22 +847,12 @@ async function getSystemAccountRequestDetail (formId) {
         silentForbiddenError: false
       }
     )
-    if (!res) return
-    if (isForbiddenCode(getResCode(res))) {
-      showForbiddenResult()
-      return
-    }
-    if (!isOk(res)) {
-      if (isBadRequestResponse(res)) {
-        showBadRequestResult(res?.message)
-      } else {
-        showResultNotice(res.message, 'error')
-      }
-      return
-    }
+
     bindFormData(res.data || {})
-  } catch {
-    // ignore
+  } catch (error) {
+    if (error.code === 403) showForbiddenResult()
+    if (error.code === 400) showBadRequestResult(error.message)
+    reportError(error)
   }
 }
 
@@ -949,21 +923,16 @@ async function resolveTokenFormId (tokenValue) {
       silentForbiddenError: false,
       useServerAuthMessage: true
     })
-    if (isForbiddenCode(getResCode(res))) {
-      showForbiddenResult()
-      return ''
-    }
-    if (!isOk(res)) {
-      if (isBadRequestResponse(res)) {
-        showBadRequestResult(res?.message)
-      }
-      return ''
-    }
+
     const data = res.data || {}
     const loginNo = data.loginNo ?? data.userNo ?? data.LoginNo ?? data.UserNo
     if (loginNo) userStore.loginNo = String(loginNo)
     return data.formId != null ? String(data.formId) : ''
-  } catch {
+  } catch (error) {
+    if (error.code === 403) showForbiddenResult()
+    if (error.code === 400) showBadRequestResult(error.message)
+    reportError(error)
+
     return ''
   }
 }
@@ -993,8 +962,8 @@ onMounted(async () => {
       form.formId = String(routeFormId)
       await getSystemAccountRequestDetail(form.formId)
     }
-  } catch {
-    ElMessage.error(t('formbusiness.messages.loadError'))
+  } catch (error) {
+    reportError(error, t('formbusiness.messages.loadError'))
   } finally {
     loading.value = false
   }

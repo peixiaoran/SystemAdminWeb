@@ -100,9 +100,10 @@
 
 <script setup>
 import { ref, reactive, onMounted, onUnmounted, nextTick } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessageBox } from 'element-plus'
+import { ElMessage } from '@/utils/message'
 import { useI18n } from 'vue-i18n'
-import { post, isHandled } from '@/utils/request'
+import { post } from '@/utils/request'
 import { emptyToNull } from '@/utils/payload'
 import {
   GET_NATIONALITY_LIST_API,
@@ -158,23 +159,22 @@ const showMessage = (message, type = 'error') => {
 
 const fetchNationalityList = async () => {
   loading.value = true
-  const res = await post(GET_NATIONALITY_LIST_API.GET_NATIONALITY_LIST, {})
-  if (res?.code === 200) {
+  try {
+    const res = await post(GET_NATIONALITY_LIST_API.GET_NATIONALITY_LIST, {})
+
     nationalityList.value = res.data || []
     pagination.totalCount = res.totalCount || 0
-  } else if (res) {
-    showMessage(res.message, Number(res?.code) === 400 ? 'warning' : 'error')
+  } finally {
+    loading.value = false
   }
-  loading.value = false
 }
 
 const fetchNationalityEntity = async (nationalityId) => {
   const formData = new FormData()
   formData.append('nationalityId', nationalityId)
   const res = await post(GET_NATIONALITY_ENTITY_API.GET_NATIONALITY_ENTITY, formData)
-  if (res?.code === 200) {
-    Object.assign(editForm, res.data)
-  }
+
+  Object.assign(editForm, res.data)
 }
 
 const scheduleSearch = () => {
@@ -218,12 +218,16 @@ const handleEdit = async (row) => {
   dialogTitle.value = t('systembasicmgmt.nationalityInfo.editNationality')
   dialogVisible.value = true
   dialogLoading.value = true
-  await fetchNationalityEntity(row.nationalityId)
-  // 数据就绪后再清校验、收起遮罩，避免请求期间短暂显示必填红字
-  nextTick(() => {
-    editFormRef.value?.clearValidate()
+  try {
+    await fetchNationalityEntity(row.nationalityId)
+    // 数据就绪后再清校验、收起遮罩，避免请求期间短暂显示必填红字
+    nextTick(() => {
+      editFormRef.value?.clearValidate()
+      dialogLoading.value = false
+    })
+  } finally {
     dialogLoading.value = false
-  })
+  }
 }
 
 const handleDelete = async (row) => {
@@ -239,14 +243,9 @@ const handleDelete = async (row) => {
   const formData = new FormData()
   formData.append('nationalityId', row.nationalityId)
   const res = await post(DELETE_NATIONALITY_API.DELETE_NATIONALITY, formData)
-  if (isHandled(res)) {
-    // 错误已由 request.js 提示，无需再按成功处理
-  } else if (res?.code === 200) {
-    showMessage(res.message, 'success')
-    fetchNationalityList()
-  } else {
-    showMessage(res?.message, Number(res?.code) === 400 ? 'warning' : 'error')
-  }
+
+  showMessage(res.message, 'success')
+  fetchNationalityList()
 }
 
 const handleSave = async () => {
@@ -254,20 +253,18 @@ const handleSave = async () => {
   if (!valid) return
 
   submitLoading.value = true
-  const api = editForm.nationalityId
-    ? UPDATE_NATIONALITY_API.UPDATE_NATIONALITY
-    : INSERT_NATIONALITY_API.INSERT_NATIONALITY
-  const res = await post(api, emptyToNull({ ...editForm }, formRules, ['nationalityId']))
-  if (isHandled(res)) {
-    // 错误已由 request.js 提示，无需再按成功处理
-  } else if (res?.code === 200) {
+  try {
+    const api = editForm.nationalityId
+      ? UPDATE_NATIONALITY_API.UPDATE_NATIONALITY
+      : INSERT_NATIONALITY_API.INSERT_NATIONALITY
+    const res = await post(api, emptyToNull({ ...editForm }, formRules, ['nationalityId']))
+
     showMessage(res.message, 'success')
     dialogVisible.value = false
     fetchNationalityList()
-  } else {
-    showMessage(res?.message, Number(res?.code) === 400 ? 'warning' : 'error')
+  } finally {
+    submitLoading.value = false
   }
-  submitLoading.value = false
 }
 
 const handleDialogClose = () => {

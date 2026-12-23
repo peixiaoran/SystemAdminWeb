@@ -114,9 +114,9 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ElMessage, reportError } from '@/utils/message'
 import { UploadFilled, Download } from '@element-plus/icons-vue'
-import { post, postBlob, isHandled } from '@/utils/request'
+import { post, postBlob } from '@/utils/request'
 import {
   GET_FO_WEEKLY_DETAIL_API,
   EXPORT_FO_WEEKLY_DETAIL_TEMPLATE_API,
@@ -219,9 +219,7 @@ const fetchFoWeeklyDetail = async () => {
       FORM_URLENCODED
     )
 
-    if (isHandled(res)) return
-
-    if (res?.code === 200 && res.data) {
+    if (res.data) {
       const data = res.data
       header.versionId = data.versionId || ''
       header.versionCode = data.versionCode || ''
@@ -231,8 +229,8 @@ const fetchFoWeeklyDetail = async () => {
     } else {
       showApiError(res, 'custmat.foweeklydetaildata.getFailed')
     }
-  } catch {
-    showMessage(t('custmat.foweeklydetaildata.getFailed'))
+  } catch (error) {
+    reportError(error, t('custmat.foweeklydetaildata.getFailed'))
   } finally {
     loading.value = false
   }
@@ -282,7 +280,7 @@ const handleExportTemplate = async () => {
     await assertDownloadableBlob(res?.data, 'custmat.foweeklydetaildata.exportTemplateFailed')
     downloadBlob(res.data, `${t('custmat.foweeklydetaildata.exportTemplateFileName')}_${header.versionCode}.xlsx`)
   } catch (error) {
-    showMessage(error?.message || t('custmat.foweeklydetaildata.exportTemplateFailed'))
+    reportError(error, error?.message || t('custmat.foweeklydetaildata.exportTemplateFailed'))
   } finally {
     exportLoading.value = false
   }
@@ -304,7 +302,7 @@ const handleExportData = async () => {
     await assertDownloadableBlob(res?.data, 'custmat.foweeklydetaildata.exportDataFailed')
     downloadBlob(res.data, `${t('custmat.foweeklydetaildata.exportDataFileName')}_${header.versionCode}.xlsx`)
   } catch (error) {
-    showMessage(error?.message || t('custmat.foweeklydetaildata.exportDataFailed'))
+    reportError(error, error?.message || t('custmat.foweeklydetaildata.exportDataFailed'))
   } finally {
     exportDataLoading.value = false
   }
@@ -354,19 +352,12 @@ const handleImportSubmit = async () => {
 
     const res = await post(IMPORT_FO_WEEKLY_DETAIL_API.IMPORT_FO_WEEKLY_DETAIL, formData)
 
-    if (isHandled(res)) return
-
-    if (res?.code === 200) {
-      showMessage(res.message || t('common.success'), 'success')
-      importDialogVisible.value = false
-      fetchFoWeeklyDetail()
-    } else if (Number(res?.code) === 400) {
-      importErrorMessage.value = res?.message || t('custmat.foweeklydetaildata.importFailed')
-    } else {
-      showApiError(res, 'custmat.foweeklydetaildata.importFailed')
-    }
-  } catch {
-    showMessage(t('custmat.foweeklydetaildata.importFailed'))
+    showMessage(res.message || t('common.success'), 'success')
+    importDialogVisible.value = false
+    fetchFoWeeklyDetail()
+  } catch (error) {
+    if (error.code === 400) importErrorMessage.value = error.message
+    reportError(error, t('custmat.foweeklydetaildata.importFailed'))
   } finally {
     importLoading.value = false
   }
@@ -472,7 +463,6 @@ onMounted(() => {
 .period-col-key.is-week {
   color: #e6a23c;
 }
-
 
 .import-btn {
   margin-right: 16px;

@@ -154,9 +154,10 @@
 
 <script setup>
 import { ref, reactive, onMounted, onUnmounted, nextTick } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessageBox } from 'element-plus'
+import { ElMessage, reportError } from '@/utils/message'
 import { useI18n } from 'vue-i18n'
-import { post, isHandled } from '@/utils/request'
+import { post } from '@/utils/request'
 import { emptyToNull } from '@/utils/payload'
 import {
   GET_DICTIONARY_PAGES_API,
@@ -235,19 +236,16 @@ const showMessage = (message, type = 'error') => {
 const fetchModuleDropdown = async () => {
   try {
     const res = await post(GET_MODULE_DROP_DOWN_API.GET_MODULE_DROP_DOWN)
-    if (res?.code === 200) {
-      moduleOptions.value = res.data || []
-      const hasCurrentModule = moduleOptions.value.some(
-        item => String(item.moduleId) === String(filters.moduleId)
-      )
-      if (!hasCurrentModule) {
-        filters.moduleId = moduleOptions.value.length > 0 ? moduleOptions.value[0].moduleId : ''
-      }
-    } else {
-      showMessage(res?.message || t('systembasicmgmt.dictionaryInfo.getModuleDropdownFailed'), Number(res?.code) === 400 ? 'warning' : 'error')
+
+    moduleOptions.value = res.data || []
+    const hasCurrentModule = moduleOptions.value.some(
+      item => String(item.moduleId) === String(filters.moduleId)
+    )
+    if (!hasCurrentModule) {
+      filters.moduleId = moduleOptions.value.length > 0 ? moduleOptions.value[0].moduleId : ''
     }
-  } catch {
-    showMessage(t('systembasicmgmt.dictionaryInfo.getModuleDropdownFailed'))
+  } catch (error) {
+    reportError(error, t('systembasicmgmt.dictionaryInfo.getModuleDropdownFailed'))
   }
 }
 
@@ -259,19 +257,16 @@ const fetchDicTypeDropdown = async () => {
       headers: { 'Content-Type': 'multipart/form-data' },
       skipDedupe: true
     })
-    if (res?.code === 200) {
-      dicTypeOptions.value = res.data || []
-      const hasCurrentDicType = dicTypeOptions.value.some(
-        item => String(item.dicTypeCode) === String(filters.dicType)
-      )
-      if (!hasCurrentDicType) {
-        filters.dicType = dicTypeOptions.value.length > 0 ? dicTypeOptions.value[0].dicTypeCode : ''
-      }
-    } else {
-      showMessage(res?.message || t('systembasicmgmt.dictionaryInfo.getDicTypeDropdownFailed'), Number(res?.code) === 400 ? 'warning' : 'error')
+
+    dicTypeOptions.value = res.data || []
+    const hasCurrentDicType = dicTypeOptions.value.some(
+      item => String(item.dicTypeCode) === String(filters.dicType)
+    )
+    if (!hasCurrentDicType) {
+      filters.dicType = dicTypeOptions.value.length > 0 ? dicTypeOptions.value[0].dicTypeCode : ''
     }
-  } catch {
-    showMessage(t('systembasicmgmt.dictionaryInfo.getDicTypeDropdownFailed'))
+  } catch (error) {
+    reportError(error, t('systembasicmgmt.dictionaryInfo.getDicTypeDropdownFailed'))
   }
 }
 
@@ -285,14 +280,11 @@ const fetchDictionaryPages = async () => {
       dicType: filters.dicType || '',
       dicName: filters.dicName || ''
     })
-    if (res?.code === 200) {
-      dictionaryList.value = res.data || []
-      pagination.totalCount = res.totalCount || 0
-    } else {
-      showMessage(res?.message || t('systembasicmgmt.dictionaryInfo.getDictionaryPagesFailed'), Number(res?.code) === 400 ? 'warning' : 'error')
-    }
-  } catch {
-    showMessage(t('systembasicmgmt.dictionaryInfo.getDictionaryPagesFailed'))
+
+    dictionaryList.value = res.data || []
+    pagination.totalCount = res.totalCount || 0
+  } catch (error) {
+    reportError(error, t('systembasicmgmt.dictionaryInfo.getDictionaryPagesFailed'))
   } finally {
     loading.value = false
   }
@@ -306,13 +298,10 @@ const refreshDropdowns = async () => {
 const fetchDictionaryEntity = async (dicId) => {
   try {
     const res = await post(GET_DICTIONARY_ENTITY_API.GET_DICTIONARY_ENTITY, { dicId })
-    if (res?.code === 200) {
-      return res.data
-    }
-    showMessage(res?.message || t('systembasicmgmt.dictionaryInfo.getDictionaryEntityFailed'), Number(res?.code) === 400 ? 'warning' : 'error')
-    return null
-  } catch {
-    showMessage(t('systembasicmgmt.dictionaryInfo.getDictionaryEntityFailed'))
+
+    return res.data
+  } catch (error) {
+    reportError(error, t('systembasicmgmt.dictionaryInfo.getDictionaryEntityFailed'))
     return null
   }
 }
@@ -328,51 +317,42 @@ const buildSubmitParams = () => emptyToNull({
 
 const insertDictionary = async () => {
   submitLoading.value = true
-  const res = await post(INSERT_DICTIONARY_API.INSERT_DICTIONARY, buildSubmitParams())
-  if (isHandled(res)) {
-    // 错误已由 request.js 提示，无需再按成功处理
-  } else if (res?.code === 200) {
+  try {
+    const res = await post(INSERT_DICTIONARY_API.INSERT_DICTIONARY, buildSubmitParams())
+
     showMessage(res.message, 'success')
     dialogVisible.value = false
     await refreshDropdowns()
     fetchDictionaryPages()
-  } else {
-    showMessage(res?.message, Number(res?.code) === 400 ? 'warning' : 'error')
+  } finally {
+    submitLoading.value = false
   }
-  submitLoading.value = false
 }
 
 const updateDictionary = async () => {
   submitLoading.value = true
-  const res = await post(UPDATE_DICTIONARY_API.UPDATE_DICTIONARY, { dicId: editForm.dicId, ...buildSubmitParams() })
-  if (isHandled(res)) {
-    // 错误已由 request.js 提示，无需再按成功处理
-  } else if (res?.code === 200) {
+  try {
+    const res = await post(UPDATE_DICTIONARY_API.UPDATE_DICTIONARY, { dicId: editForm.dicId, ...buildSubmitParams() })
+
     showMessage(res.message, 'success')
     dialogVisible.value = false
     await refreshDropdowns()
     fetchDictionaryPages()
-  } else {
-    showMessage(res?.message || t('systembasicmgmt.dictionaryInfo.updateDictionaryFailed'), Number(res?.code) === 400 ? 'warning' : 'error')
+  } finally {
+    submitLoading.value = false
   }
-  submitLoading.value = false
 }
 
 const deleteDictionary = async (dicId) => {
   const res = await post(DELETE_DICTIONARY_API.DELETE_DICTIONARY, { dicId })
-  if (isHandled(res)) {
-    // 错误已由 request.js 提示，无需再按成功处理
-  } else if (res?.code === 200) {
-    showMessage(res.message, 'success')
-    // 删除的是当前页最后一条时回到上一页，避免停留在空页
-    if (dictionaryList.value.length === 1 && pagination.pageIndex > 1) {
-      pagination.pageIndex--
-    }
-    await refreshDropdowns()
-    fetchDictionaryPages()
-  } else {
-    showMessage(res?.message || t('systembasicmgmt.dictionaryInfo.deleteDictionaryFailed'), Number(res?.code) === 400 ? 'warning' : 'error')
+
+  showMessage(res.message, 'success')
+  // 删除的是当前页最后一条时回到上一页，避免停留在空页
+  if (dictionaryList.value.length === 1 && pagination.pageIndex > 1) {
+    pagination.pageIndex--
   }
+  await refreshDropdowns()
+  fetchDictionaryPages()
 }
 
 const scheduleSearch = () => {
@@ -400,18 +380,26 @@ const handleSearch = () => scheduleSearch()
 
 const handleReset = async () => {
   loading.value = true
-  filters.dicName = ''
-  filters.moduleId = moduleOptions.value.length > 0 ? moduleOptions.value[0].moduleId : ''
-  filters.dicType = ''
-  await fetchDicTypeDropdown()
-  scheduleSearch()
+  try {
+    filters.dicName = ''
+    filters.moduleId = moduleOptions.value.length > 0 ? moduleOptions.value[0].moduleId : ''
+    filters.dicType = ''
+    await fetchDicTypeDropdown()
+    scheduleSearch()
+  } finally {
+    loading.value = false
+  }
 }
 
 const handleModuleChange = async () => {
   loading.value = true
-  filters.dicType = ''
-  await fetchDicTypeDropdown()
-  scheduleSearch()
+  try {
+    filters.dicType = ''
+    await fetchDicTypeDropdown()
+    scheduleSearch()
+  } finally {
+    loading.value = false
+  }
 }
 
 const handleDicTypeChange = () => scheduleSearch()
@@ -437,25 +425,29 @@ const handleEdit = async (row) => {
   dialogTitle.value = t('systembasicmgmt.dictionaryInfo.editDictionary')
   dialogVisible.value = true
   dialogLoading.value = true
+  try {
   // el-select 被重置会异步触发 change 校验，等这一轮更新完再清，避免加载期间残留必填红字
-  await nextTick()
-  editFormRef.value?.clearValidate()
-  const dictionaryData = await fetchDictionaryEntity(row.dicId)
-  if (!dictionaryData) {
-    dialogVisible.value = false
-    dialogLoading.value = false
-    return
-  }
-  Object.assign(editForm, {
-    ...dictionaryData,
-    moduleId: String(dictionaryData.moduleId || ''),
-    dicCode: String(dictionaryData.dicCode ?? '')
-  })
-  // 数据就绪后再清校验、收起遮罩，避免请求期间短暂显示必填红字
-  nextTick(() => {
+    await nextTick()
     editFormRef.value?.clearValidate()
+    const dictionaryData = await fetchDictionaryEntity(row.dicId)
+    if (!dictionaryData) {
+      dialogVisible.value = false
+
+      return
+    }
+    Object.assign(editForm, {
+      ...dictionaryData,
+      moduleId: String(dictionaryData.moduleId || ''),
+      dicCode: String(dictionaryData.dicCode ?? '')
+    })
+    // 数据就绪后再清校验、收起遮罩，避免请求期间短暂显示必填红字
+    nextTick(() => {
+      editFormRef.value?.clearValidate()
+      dialogLoading.value = false
+    })
+  } finally {
     dialogLoading.value = false
-  })
+  }
 }
 
 const handleDelete = async (row) => {

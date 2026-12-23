@@ -217,7 +217,7 @@
         <el-pagination
           v-model:current-page="pagination.pageIndex"
           v-model:page-size="pagination.pageSize"
-          :page-sizes="[10, 20, 50, 100]"
+          :page-sizes="[10, 15, 20, 50, 100]"
           :total="pagination.totalCount"
           layout="total, sizes, prev, pager, next, jumper"
           @size-change="handleSizeChange"
@@ -232,8 +232,9 @@
 <script setup>
 import { ref, reactive, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { post, isHandled } from '@/utils/request'
+import { ElMessageBox } from 'element-plus'
+import { ElMessage, reportError } from '@/utils/message'
+import { post } from '@/utils/request'
 import { useI18n } from 'vue-i18n'
 import { formatApplicantDate, resolveApplicantDate } from '@/utils/formApplicantDate'
 import {
@@ -272,7 +273,7 @@ const getFormStatusTagType = (row) => {
   if (s === 'approved') return 'success'
   if (s === 'underreview') return 'warning'
   if (s === 'rejected') return 'danger'
-  if (s === 'voided') return 'info'
+  if (s === 'voided') return 'danger'
   return 'primary'
 }
 
@@ -298,7 +299,7 @@ const searchForm = reactive({
 
 const pagination = reactive({
   pageIndex: 1,
-  pageSize: 10,
+  pageSize: 15,
   totalCount: 0
 })
 
@@ -322,13 +323,11 @@ const normalizeFilterValue = (value) =>
 const getFormGroupOptions = async () => {
   try {
     const res = await post(GET_FORMGROUP_DROPDOWN_API, {})
-    if (res?.code === 200) {
-      formGroupOptions.value = res.data || []
-      return
-    }
-    showMessage(res?.message || t('formbusiness.formpending.getFormGroupFailed'), Number(res?.code) === 400 ? 'warning' : 'error')
-  } catch {
-    showMessage(t('formbusiness.formpending.getFormGroupFailed'))
+
+    formGroupOptions.value = res.data || []
+    return
+  } catch (error) {
+    reportError(error, t('formbusiness.formpending.getFormGroupFailed'))
   }
 }
 
@@ -338,13 +337,11 @@ const getFormTypeOptions = async () => {
   if (isUnsetFilter(searchForm.formGroupId)) return
   try {
     const res = await post(GET_FORMTYPE_DROPDOWN_API, buildFormData({ formGroupId: String(searchForm.formGroupId) }), FORM_DATA_OPTIONS)
-    if (res?.code === 200) {
-      formTypeOptions.value = res.data || []
-      return
-    }
-    showMessage(res?.message || t('formbusiness.formpending.getFormTypeFailed'), Number(res?.code) === 400 ? 'warning' : 'error')
-  } catch {
-    showMessage(t('formbusiness.formpending.getFormTypeFailed'))
+
+    formTypeOptions.value = res.data || []
+    return
+  } catch (error) {
+    reportError(error, t('formbusiness.formpending.getFormTypeFailed'))
   }
 }
 
@@ -361,16 +358,13 @@ const getFormPendingList = async () => {
       totalCount:  String(pagination.totalCount || 0)
     }
     const res = await post(getCurrentListApi(), params)
-    if (res?.code === 200) {
-      formPendingList.value = res.data || []
-      pagination.totalCount = Number(res.totalCount || 0)
-      return
-    }
+
+    formPendingList.value = res.data || []
+    pagination.totalCount = Number(res.totalCount || 0)
+    return
+  } catch (error) {
     formPendingList.value = []
-    showMessage(res?.message || t(getCurrentListErrorKey()), Number(res?.code) === 400 ? 'warning' : 'error')
-  } catch {
-    formPendingList.value = []
-    showMessage(t(getCurrentListErrorKey()))
+    reportError(error, t(getCurrentListErrorKey()))
   } finally {
     loading.value = false
   }
@@ -381,15 +375,19 @@ let debounceTimer = null
 const scheduleFilterRequest = async (callback) => {
   if (debounceTimer) clearTimeout(debounceTimer)
   loading.value = true
-  filterPending.value = true
-  await nextTick()
-  debounceTimer = setTimeout(async () => {
-    try {
-      await callback()
-    } finally {
-      filterPending.value = false
-    }
-  }, FILTER_DEBOUNCE_MS)
+  try {
+    filterPending.value = true
+    await nextTick()
+    debounceTimer = setTimeout(async () => {
+      try {
+        await callback()
+      } finally {
+        filterPending.value = false
+      }
+    }, FILTER_DEBOUNCE_MS)
+  } finally {
+    loading.value = false
+  }
 }
 
 const handleListModeChange = () => {
@@ -485,15 +483,16 @@ const loadFormPendingReviewers = async (row) => {
       buildFormData({ formId }),
       FORM_DATA_OPTIONS
     )
+
     if (seq !== reviewersRequestSeq) return
-    if (res?.code === 200) {
-      const list = Array.isArray(res.data) ? res.data : []
-      reviewersCache.set(formId, list)
-      formPendingReviewersList.value = list
-      return
-    }
-    formPendingReviewersError.value = res?.message || t('formbusiness.formpending.getFormPendingReviewersFailed')
-  } catch {
+
+    const list = Array.isArray(res.data) ? res.data : []
+    reviewersCache.set(formId, list)
+    formPendingReviewersList.value = list
+    return
+  } catch (error) {
+    reportError(error)
+
     if (seq !== reviewersRequestSeq) return
     formPendingReviewersError.value = t('formbusiness.formpending.getFormPendingReviewersFailed')
   } finally {
@@ -535,16 +534,11 @@ const handleVoidForm = async (row) => {
   loading.value = true
   try {
     const res = await post(VOIDED_FORM_API, buildFormData({ formId: String(row.formId) }), FORM_DATA_OPTIONS)
-    if (isHandled(res)) {
-      // 错误已由 request.js 提示，无需再按成功处理
-    } else if (res?.code === 200) {
-      showMessage(res.message || t('formbusiness.formpending.voidSuccess'), 'success')
-      await getFormPendingList()
-    } else {
-      showMessage(res?.message || t('formbusiness.formpending.voidFailed'), Number(res?.code) === 400 ? 'warning' : 'error')
-    }
-  } catch {
-    showMessage(t('formbusiness.formpending.voidFailed'))
+
+    showMessage(res.message || t('formbusiness.formpending.voidSuccess'), 'success')
+    await getFormPendingList()
+  } catch (error) {
+    reportError(error, t('formbusiness.formpending.voidFailed'))
   } finally {
     loading.value = false
   }
@@ -589,7 +583,6 @@ onUnmounted(() => {
 .conventional-table :deep(.el-table) {
   min-width: 1280px;
 }
-
 
 .form-pending-reviewers-link {
   line-height: 1.2;

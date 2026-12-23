@@ -30,7 +30,7 @@
         </el-dropdown>
       </div>
     </div>
-    
+
     <!-- 模块展示区域 -->
     <div v-if="!loading" class="pmenu-grid">
       <div class="pmenu-row">
@@ -73,9 +73,9 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ElMessage, reportError } from '@/utils/message'
 import { ArrowDown, Grid } from '@element-plus/icons-vue'
-import { post, isHttpError } from '@/utils/request'
+import { post } from '@/utils/request'
 import { MODULE_API } from '@/config/api/modulemenu/menu'
 import { useUserStore } from '@/stores/user'
 import { usePMenuStore } from '@/stores/pmenu'
@@ -101,27 +101,13 @@ const pmenuStore = usePMenuStore()
 const fetchModules = async () => {
   try {
     loading.value = true
-    
+
     // 使用post方法请求模块数据，不需要请求参数
     const res = await post(MODULE_API.GET_MODULES)
-    
-    if (res && res.code === 200) {
-      pmenues.value = res.data || []
-    } else {
-      ElMessage({
-        message: res?.message || t('moduleSelect.moduleError'),
-        type: !isHttpError(res) && Number(res?.code) === 400 ? 'warning' : 'error',
-        plain: true,
-        showClose: true,
-      })
-    }
-  } catch {
-    ElMessage({
-      message: t('moduleSelect.moduleErrorRetry'),
-      type: 'warning',
-      plain: true,
-      showClose: true,
-    })
+
+    pmenues.value = res.data || []
+  } catch (error) {
+    reportError(error, t('moduleSelect.moduleErrorRetry'))
   } finally {
     loading.value = false
   }
@@ -162,15 +148,15 @@ function getValidIconName(iconName) {
   if (!iconName || typeof iconName !== 'string') {
     return 'Setting'
   }
-  
+
   // 移除空格和特殊字符，确保是有效的组件名称
   const cleanName = iconName.trim().replace(/[^a-zA-Z0-9]/g, '')
-  
+
   // 如果清理后为空或不是有效的组件名称，返回默认图标
   if (!cleanName || cleanName.length === 0) {
     return 'Setting'
   }
-  
+
   // 确保首字母大写（Vue组件命名规范）
   return cleanName.charAt(0).toUpperCase() + cleanName.slice(1)
 }
@@ -186,10 +172,10 @@ const enterPMenu = (pmenu) => {
     })
     return
   }
-  
+
   // 获取模块标识符（用于构建路由路径）
   const pmenuIdentifier = pmenu.path.split('/').filter(Boolean)[0] // 提取一级菜单标识符
-  
+
   // 使用新的模块存储来保存模块信息
   // 兼容字段：moduleNameCh/ModuleNameCn 作为中文名称兜底
   const moduleNameCn =
@@ -213,14 +199,14 @@ const enterPMenu = (pmenu) => {
     moduleNameCn,
     moduleNameEn
   )
-  
+
   // 清空之前的标签记录
   try {
     localStorage.removeItem('tabs-store')
   } catch {
     // localStorage 不可用时忽略，不影响跳转
   }
-  
+
   // 跳转到layout页面，然后由layout处理模块路由
   router.push(`/${pmenuIdentifier}`)
 }
@@ -640,16 +626,16 @@ const logout = async () => {
     flex-direction: column;
     padding: 20px;
   }
-  
+
   .language-switcher {
     margin-right: 0;
     margin-bottom: 15px;
   }
-  
+
   .user-avatar {
     margin: 0 auto;
   }
-  
+
   .pmenu-grid {
     margin-top: 30px;
     padding: 15px;
@@ -662,16 +648,16 @@ const logout = async () => {
   .pmenu-icon {
     height: 86px;
   }
-  
+
   .pmenu-info {
     padding: 20px 16px 12px 16px;
   }
-  
+
   .pmenu-info h2 {
     font-size: 16px;
     white-space: normal;
   }
-  
+
   .pmenu-info p {
     font-size: 12px;
     height: 38px;
@@ -689,16 +675,16 @@ const logout = async () => {
   .module-select-container {
     padding: 15px;
   }
-  
+
   .header-actions {
     padding: 10px 0;
   }
-  
+
   .pmenu-grid {
     margin-top: 20px;
     padding: 10px;
   }
-  
+
   .pmenu-card {
     height: 250px;
   }
@@ -706,11 +692,11 @@ const logout = async () => {
   .pmenu-icon {
     height: 78px;
   }
-  
+
   .pmenu-info h2 {
     font-size: 15px;
   }
-  
+
   .pmenu-info p {
     font-size: 11px;
     height: 35px;
@@ -764,4 +750,3 @@ const logout = async () => {
   padding-top: 8px;
 }
 </style>
-

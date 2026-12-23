@@ -1,20 +1,13 @@
 import { ref, nextTick } from 'vue'
-import { ElMessage, ElNotification } from 'element-plus'
+import { ElMessage, reportError } from '@/utils/message'
 import i18n from '@/i18n'
-import { post, isHandled } from '@/utils/request'
+import { post } from '@/utils/request'
 import { isAutomatic } from '@/utils/automatic'
 import {
   GET_REJECT_STEP_DROP_API,
   APPROVE_FORM_API,
   REJECT_FORM_API
 } from '@/config/api/formbusiness/forms/publicform'
-
-const getResCode = (res) => res?.code ?? res?.Code
-const isOk = (res) => Number(getResCode(res)) === 200
-const isForbidden = (res) => String(getResCode(res)) === '403'
-/** 402：业务性校验未通过，以告警而非错误呈现 */
-const isValidationWarning = (res) => String(getResCode(res)) === '402'
-const isBadRequest = (res) => Number(getResCode(res)) === 400
 
 /**
  * 表单审批 / 驳回的公共调用（送审、获取驳回步骤、驳回）。
@@ -33,7 +26,6 @@ const isBadRequest = (res) => Number(getResCode(res)) === 400
  * @param {Function} options.showForbiddenResult   () => void
  * @param {Function} options.showBadRequestResult  (message) => void
  * @param {Function} options.showFormActionNotice  (message, type) => void
- * @param {Function} [options.onApproveResponse]   审批响应的表单专属处理，返回 true 表示已处理，不再走通用逻辑
  */
 export function useFormReviewActions (options) {
   const {
@@ -45,8 +37,7 @@ export function useFormReviewActions (options) {
     showResult,
     showForbiddenResult,
     showBadRequestResult,
-    showFormActionNotice,
-    onApproveResponse
+    showFormActionNotice
   } = options
   const { t } = i18n.global
 
@@ -94,32 +85,14 @@ export function useFormReviewActions (options) {
         comment: approvalComment.value || null
       }, {
         silentForbiddenError: false,
-        silentAuthError: false,
         disableAutoLogout: true
       })
 
-      if (onApproveResponse && onApproveResponse(res)) return
-      if (isForbidden(res)) {
-        showFormActionNotice(t(`${i18nPrefix}.forbiddenResultSubTitle`), 'warning')
-        return
-      }
-      if (isHandled(res)) return
-      if (isOk(res)) {
-        showResult('success', `${i18nPrefix}.approvalResultTitle`, `${i18nPrefix}.approvalResultSubTitle`)
-        applyAutomaticFlag(res)
-        return
-      }
-      if (isValidationWarning(res)) {
-        showFormActionNotice(res?.message, 'warning')
-        return
-      }
-      if (isBadRequest(res)) {
-        showFormActionNotice(res?.message || t(`${i18nPrefix}.badRequestFallbackMessage`), 'warning')
-        return
-      }
-      showFormActionNotice(res?.message || t(`${i18nPrefix}.submitFailed`), 'error')
-    } catch {
-      // ignore
+      showResult('success', `${i18nPrefix}.approvalResultTitle`, `${i18nPrefix}.approvalResultSubTitle`)
+      applyAutomaticFlag(res)
+      return
+    } catch (error) {
+      reportError(error)
     } finally {
       approving.value = false
     }
@@ -136,24 +109,16 @@ export function useFormReviewActions (options) {
         headers: { 'Content-Type': 'multipart/form-data' },
         silentForbiddenError: false
       })
-      if (isForbidden(res)) {
-        showForbiddenResult()
-        return false
-      }
-      if (!isOk(res)) {
-        if (isBadRequest(res)) {
-          showBadRequestResult(res?.message)
-        } else {
-          showFormActionNotice(res?.message || t('formbusiness.messages.loadError'), 'error')
-        }
-        rejectStepDropOptions.value = []
-        return false
-      }
+
       rejectStepDropOptions.value = Array.isArray(res.data) ? res.data : []
       return true
-    } catch {
+    } catch (error) {
+      if (error.code === 403) showForbiddenResult()
+      if (error.code === 400) showBadRequestResult(error.message)
+
       rejectStepDropOptions.value = []
-      showFormActionNotice(t('formbusiness.messages.loadError'), 'error')
+
+      reportError(error, t('formbusiness.messages.loadError'))
       return false
     }
   }
@@ -186,22 +151,14 @@ export function useFormReviewActions (options) {
         comment: rejectReason || null
       }, { silentForbiddenError: false })
 
-      if (isForbidden(res)) {
-        showForbiddenResult()
-        return
-      }
-      if (isOk(res)) {
-        showResult('success', `${i18nPrefix}.rejectResultTitle`, `${i18nPrefix}.rejectResultSubTitle`)
-        applyAutomaticFlag(res)
-        return
-      }
-      if (isBadRequest(res)) {
-        showBadRequestResult(res?.message)
-        return
-      }
-      ElNotification({ title: '', message: res?.message || t(`${i18nPrefix}.rejectFailed`), type: 'error' })
-    } catch {
-      ElNotification({ title: '', message: t(`${i18nPrefix}.rejectFailed`), type: 'error' })
+      showResult('success', `${i18nPrefix}.rejectResultTitle`, `${i18nPrefix}.rejectResultSubTitle`)
+      applyAutomaticFlag(res)
+      return
+    } catch (error) {
+      if (error.code === 403) showForbiddenResult()
+      if (error.code === 400) showBadRequestResult(error.message)
+
+      reportError(error, t(`${i18nPrefix}.rejectFailed`))
     } finally {
       rejecting.value = false
     }

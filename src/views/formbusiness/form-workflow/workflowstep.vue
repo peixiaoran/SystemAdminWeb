@@ -3,8 +3,8 @@
     <el-card class="conventional-card">
       <el-form :model="searchForm" :inline="true" class="conventional-filter-form" role="search" :aria-label="$t('formbusiness.workflowstep.ariaFilterLabel')">
         <el-form-item :label="$t('formbusiness.workflowstep.formGroupName')">
-          <el-select 
-            v-model="searchForm.formGroupId" 
+          <el-select
+            v-model="searchForm.formGroupId"
             filterable
             style="width: 220px"
             @change="handleFormGroupChange"
@@ -18,8 +18,8 @@
           </el-select>
         </el-form-item>
         <el-form-item :label="$t('formbusiness.workflowstep.formTypeName')">
-          <el-select 
-            v-model="searchForm.formTypeId" 
+          <el-select
+            v-model="searchForm.formTypeId"
             filterable
             style="width: 220px"
             @change="handleFormTypeChange"
@@ -180,6 +180,7 @@
                 :placeholder="$t('formbusiness.workflowstep.pleaseSelectReviewMode')"
                 filterable
                 :disabled="isReviewOnlyAssignment(addStepForm.assignmentCode)"
+                @change="onReviewModeChange"
                 style="width: 100%"
               >
                 <el-option
@@ -287,73 +288,17 @@
               </el-select>
             </el-form-item>
           </div>
-          <div v-show="addStepForm.isStartStep === 0 && addStepForm.assignmentCode === 'AssignedUser'" class="user-filter-left">
-            <div class="user-filter-left-item">
-              <label class="user-filter-left-label">{{ $t('formbusiness.workflowstep.department') }}</label>
-              <el-tree-select
-                v-model="addStepForm.stepUserUpsert.departmentId"
-                :data="departmentTreeOptions || []"
-                :props="{ value: 'departmentId', label: 'departmentName', children: 'departmentChildList', disabled: 'disabled' }"
-                check-strictly
-                filterable
-                :filter-node-method="filterDeptTreeNode"
-                popper-class="workflowstep-dept-tree-popper"
-                :placeholder="$t('formbusiness.workflowstep.pleaseSelectDepartment')"
-                style="width: 200px"
-                @change="handleSearchUser"
-              />
-            </div>
-            <div class="user-filter-left-item">
-              <label class="user-filter-left-label">{{ $t('formbusiness.workflowstep.userNo') }}</label>
-              <el-input
-                v-model="userSearchForm.userNo"
-                clearable
-                :placeholder="$t('formbusiness.workflowstep.userNo')"
-                style="width: 150px"
-                @change="handleSearchUser"
-              />
-            </div>
-            <div class="user-filter-left-item">
-              <label class="user-filter-left-label">{{ $t('formbusiness.workflowstep.userName') }}</label>
-              <el-input
-                v-model="userSearchForm.userName"
-                clearable
-                :placeholder="$t('formbusiness.workflowstep.userName')"
-                style="width: 180px"
-                @change="handleSearchUser"
-              />
-            </div>
-            <div class="user-filter-left-item user-filter-left-btn">
-              <el-button type="primary" @click="handleSearchUser">{{ $t('formbusiness.workflowstep.searchUser') }}</el-button>
-            </div>
+          <div v-show="addStepForm.isStartStep === 0 && addStepForm.assignmentCode === 'AssignedUser'" class="form-row assignment-block">
+            <el-form-item :label="$t('formbusiness.workflowstep.selectUser')" prop="stepUserUpsert.userIds">
+              <el-button type="primary" @click="openUserSelectDialog">{{ $t('formbusiness.workflowstep.selectUser') }}</el-button>
+            </el-form-item>
           </div>
-          <div v-show="addStepForm.isStartStep === 0 && addStepForm.assignmentCode === 'AssignedUser'" class="user-table-wrap">
-            <div class="user-table-scroll">
-              <el-table
-                :data="userTableData"
-                v-loading="userTableLoading"
-                :row-key="(row) => row.userId"
-                :empty-text="$t('common.noData')"
-                @row-click="handleUserRowClick"
-                height="180"
-                border
-                class="user-select-table dialog-select-table"
-              >
-                  <el-table-column width="48" align="center">
-                    <template #default="scope">
-                      <el-radio :model-value="addStepForm.stepUserUpsert.userId"
-                                :value="scope.row.userId"
-                                @click.stop="handleUserRowClick(scope.row)">
-                        <span></span>
-                      </el-radio>
-                    </template>
-                  </el-table-column>
-                  <el-table-column prop="userNo" :label="$t('formbusiness.workflowstep.userNo')" min-width="100" />
-                  <el-table-column prop="userName" :label="$t('formbusiness.workflowstep.userName')" min-width="150" />
-                  <el-table-column prop="departmentName" :label="$t('formbusiness.workflowstep.userTableDepartment')" min-width="130" />
-                  <el-table-column prop="positionName" :label="$t('formbusiness.workflowstep.userTablePosition')" min-width="82" />
-                </el-table>
-            </div>
+          <div v-show="addStepForm.isStartStep === 0 && addStepForm.assignmentCode === 'AssignedUser' && selectedUsers.length > 0" class="form-row assignment-block">
+            <el-form-item :label="$t('formbusiness.workflowstep.selectedUsers')">
+              <div class="assigned-user-tags">
+                <el-tag v-for="user in selectedUsers" :key="user.userId">{{ userLabel(user) }}</el-tag>
+              </div>
+            </el-form-item>
           </div>
           <div v-show="addStepForm.isStartStep === 0 && addStepForm.assignmentCode === 'Custom'" class="form-row assignment-block">
             <el-form-item :label="$t('formbusiness.workflowstep.guidance')" prop="stepCustomUpsert.guidance">
@@ -389,26 +334,91 @@
       </div>
       <template #footer>
         <div class="dialog-footer-row">
-          <div
-            v-show="addStepForm.isStartStep === 0 && addStepForm.assignmentCode === 'AssignedUser'"
-            class="dialog-footer-pagination"
-          >
-            <el-pagination
-              v-model:current-page="userPageIndex"
-              v-model:page-size="userPageSize"
-              :page-sizes="[10, 20, 50]"
-              :total="userTableTotal"
-              layout="total, sizes, prev, pager, next"
-              size="small"
-              @current-change="handleUserPageChange"
-              @size-change="handleUserSizeChange"
-            />
-          </div>
           <div class="dialog-footer-actions">
             <el-button @click="addStepDialogVisible = false">{{ $t('common.cancel') }}</el-button>
             <el-button type="primary" :loading="addStepSubmitting" @click="submitAddStep">
               {{ $t('common.confirm') }}
             </el-button>
+          </div>
+        </div>
+      </template>
+    </el-dialog>
+
+    <el-dialog
+      v-model="userSelectDialogVisible"
+      :title="$t('formbusiness.workflowstep.selectUser')"
+      width="70%"
+      :close-on-click-modal="false"
+      :append-to-body="true"
+      :lock-scroll="true"
+    >
+      <div class="user-select-body">
+        <el-form :inline="true" :model="userSearchForm" class="conventional-filter-form" @submit.prevent="handleSearchUser">
+          <el-form-item :label="$t('formbusiness.workflowstep.userNo')">
+            <el-input v-model="userSearchForm.userNo" clearable style="width: 220px" :placeholder="$t('formbusiness.workflowstep.userNo')" @keyup.enter="handleSearchUser" />
+          </el-form-item>
+          <el-form-item :label="$t('formbusiness.workflowstep.userName')">
+            <el-input v-model="userSearchForm.userName" clearable style="width: 220px" :placeholder="$t('formbusiness.workflowstep.userName')" @keyup.enter="handleSearchUser" />
+          </el-form-item>
+          <el-form-item class="form-button-group">
+            <el-button type="primary" @click="handleSearchUser">{{ $t('common.search') }}</el-button>
+            <el-button @click="handleResetUserSearch">{{ $t('common.reset') }}</el-button>
+          </el-form-item>
+        </el-form>
+        <div v-if="!isSingleUserSelection && pendingUsers.length" class="selected-user-tags">
+          <el-tag v-for="user in pendingUsers" :key="user.userId" closable @close="removePendingUser(user)">{{ userLabel(user) }}</el-tag>
+        </div>
+        <div class="user-select-table-wrap">
+          <el-table
+            :data="userTableData"
+            v-loading="userTableLoading"
+            :row-key="(row) => row.userId"
+            :empty-text="$t('common.noData')"
+            @row-click="handleUserRowClick"
+            height="100%"
+            border
+            stripe
+            :header-cell-style="{ background: '#f5f7fa' }"
+            class="conventional-table dialog-select-table"
+          >
+            <el-table-column width="48" align="center">
+              <template #default="scope">
+                <el-radio v-if="isSingleUserSelection"
+                          :model-value="String(pendingUsers[0]?.userId || '')"
+                          :value="String(scope.row.userId)"
+                          @click.stop="handleUserRowClick(scope.row)">
+                  <span></span>
+                </el-radio>
+                <el-checkbox v-else
+                             :model-value="isPendingUser(scope.row)"
+                             :aria-label="userLabel(scope.row)"
+                             @click.stop
+                             @change="handleUserRowClick(scope.row)" />
+              </template>
+            </el-table-column>
+            <el-table-column prop="userNo" :label="$t('formbusiness.workflowstep.userNo')" min-width="100" />
+            <el-table-column prop="userName" :label="$t('formbusiness.workflowstep.userName')" min-width="150" />
+            <el-table-column prop="departmentName" :label="$t('formbusiness.workflowstep.userTableDepartment')" min-width="130" />
+            <el-table-column prop="positionName" :label="$t('formbusiness.workflowstep.userTablePosition')" min-width="82" />
+          </el-table>
+        </div>
+      </div>
+      <template #footer>
+        <div class="dialog-footer-row">
+          <div class="dialog-footer-pagination">
+            <el-pagination
+              v-model:current-page="userPageIndex"
+              v-model:page-size="userPageSize"
+              :page-sizes="[10, 20, 50]"
+              :total="userTableTotal"
+              layout="total, sizes, prev, pager, next, jumper"
+              @current-change="handleUserPageChange"
+              @size-change="handleUserSizeChange"
+            />
+          </div>
+          <div class="dialog-footer-actions">
+            <el-button @click="userSelectDialogVisible = false">{{ $t('common.cancel') }}</el-button>
+            <el-button type="primary" :disabled="!pendingUsers.length || (isSingleUserSelection && pendingUsers.length > 1)" @click="confirmUserSelect">{{ $t('common.confirm') }}</el-button>
           </div>
         </div>
       </template>
@@ -507,16 +517,17 @@
     </el-dialog>
   </div>
 </template>
-  
-  <script setup>
-import { ref, reactive, computed, onMounted, nextTick, watch } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { post, isHandled } from '@/utils/request'
+
+<script setup>
+import { ref, reactive, computed, onMounted, nextTick } from 'vue'
+import { ElMessageBox } from 'element-plus'
+import { ElMessage, reportError } from '@/utils/message'
+import { post } from '@/utils/request'
 import { emptyToNull } from '@/utils/payload'
-import { 
+import {
   GET_FORMGROUP_DROPDOWN_API
 } from '@/config/api/formbusiness/form-operate/applyform.js'
-import { 
+import {
   GET_FORMTYPE_DROPDOWN_API,
   GET_WORKFLOWSTEP_LIST_API,
   INSERT_WORKFLOWSTEP_API,
@@ -560,7 +571,7 @@ const buildFormParams = (params) => {
 
 const createEmptyOrgUpsert = () => ({ deptLeaveId: '', positionId: '' })
 const createEmptyDeptUserUpsert = () => ({ departmentId: '', positionId: '' })
-const createEmptyUserUpsert = () => ({ userId: '', departmentId: '' })
+const createEmptyUserUpsert = () => ({ userIds: [] })
 const createEmptyCustomUpsert = () => ({ guidance: '', logicalExplanation: '' })
 const createEmptyAddReviewUpsert = () => ({ sortOrder: 1 })
 
@@ -583,8 +594,8 @@ const addStepFormRef = ref(null)
 const dialogFormTypeOptions = ref([])
 const assignmentOptions = ref([])
 const reviewModeOptions = ref([])
-// AddReview、User 步骤只能用 Review 审批方式
-const isReviewOnlyAssignment = (assignmentCode) => assignmentCode === 'AddReview' || assignmentCode === 'AssignedUser'
+// 加审步骤只能用单审；指定员工支持单审、或审、会审
+const isReviewOnlyAssignment = (assignmentCode) => assignmentCode === 'AddReview'
 const visibleReviewModeOptions = computed(() => {
   if (isReviewOnlyAssignment(addStepForm.assignmentCode)) {
     return reviewModeOptions.value.filter(item => item.reviewModeCode === 'Review')
@@ -594,6 +605,11 @@ const visibleReviewModeOptions = computed(() => {
 const departmentLevelOptions = ref([])
 const userPositionOptions = ref([])
 const departmentTreeOptions = ref([])
+const userSelectDialogVisible = ref(false)
+const pendingUsers = ref([])
+const selectedUsers = ref([])
+const isSingleUserSelection = computed(() => addStepForm.reviewModeCode === 'Review')
+const userLabel = (user) => [user.userNo, user.userName].filter(Boolean).join(' / ') || String(user.userId)
 const userSearchForm = reactive({ userNo: '', userName: '' })
 const userTableData = ref([])
 const userTableTotal = ref(0)
@@ -625,7 +641,16 @@ const addStepForm = reactive({
   stepCustomUpsert: createEmptyCustomUpsert(),
   stepAddReviewUpsert: createEmptyAddReviewUpsert()
 })
+const validateAssignedUsers = (_rule, value, callback) => {
+  if (addStepForm.isStartStep === 0 && addStepForm.assignmentCode === 'AssignedUser') {
+    if (!Array.isArray(value) || !value.length) return callback(new Error(t('formbusiness.workflowstep.pleaseSelectUser')))
+    if (isSingleUserSelection.value && value.length !== 1) return callback(new Error(t('formbusiness.workflowstep.singleUserOnly')))
+  }
+  callback()
+}
+
 const addStepRules = {
+  'stepUserUpsert.userIds': [{ validator: validateAssignedUsers, trigger: 'change' }],
   formGroupId: [{ required: true, message: () => t('formbusiness.workflowstep.pleaseSelectFormGroup'), trigger: 'change' }],
   formTypeId: [{ required: true, message: () => t('formbusiness.workflowstep.pleaseSelectFormType'), trigger: 'change' }],
   stepNameCn: [{ required: true, message: () => t('formbusiness.workflowstep.pleaseInputStepNameCn'), trigger: 'blur' }],
@@ -649,6 +674,9 @@ const resetStepAssignmentUpserts = () => {
 }
 
 const resetUserPickerState = () => {
+  userSelectDialogVisible.value = false
+  pendingUsers.value = []
+  selectedUsers.value = []
   userSearchForm.userNo = ''
   userSearchForm.userName = ''
   userTableData.value = []
@@ -666,9 +694,6 @@ const loadAssignmentRelatedOptions = async (assignmentCode) => {
     await Promise.all([loadDepartmentTreeOptions(), loadUserPositionOptions()])
     return
   }
-  if (assignmentCode === 'AssignedUser') {
-    await loadDepartmentTreeOptions()
-  }
 }
 
 const fetchFormTypeDropdown = async (formGroupId) => {
@@ -678,7 +703,7 @@ const fetchFormTypeDropdown = async (formGroupId) => {
     FORM_URLENCODED_CONFIG
   )
 
-  return response.code === 200 ? (response.data || []) : []
+  return response.data || []
 }
 
 const resetAddStepDialogState = () => {
@@ -704,17 +729,14 @@ const resetAddStepDialogState = () => {
 const getFormGroupOptions = async () => {
   try {
     const response = await post(GET_FORMGROUP_DROPDOWN_API, {})
-    if (response.code === 200) {
-      formGroupOptions.value = response.data || []
-      if (formGroupOptions.value.length > 0 && !searchForm.formGroupId) {
-        searchForm.formGroupId = formGroupOptions.value[0].formGroupId
-        await getFormTypeOptions(searchForm.formGroupId)
-      }
-    } else {
-      showMessage(response.message, Number(response?.code) === 400 ? 'warning' : 'error')
+
+    formGroupOptions.value = response.data || []
+    if (formGroupOptions.value.length > 0 && !searchForm.formGroupId) {
+      searchForm.formGroupId = formGroupOptions.value[0].formGroupId
+      await getFormTypeOptions(searchForm.formGroupId)
     }
-  } catch {
-    showMessage(t('formbusiness.workflowstep.getFormGroupFailed'))
+  } catch (error) {
+    reportError(error, t('formbusiness.workflowstep.getFormGroupFailed'))
   }
 }
 
@@ -732,18 +754,13 @@ const getFormTypeOptions = async (formGroupId) => {
       buildFormParams({ formGroupId }),
       FORM_URLENCODED_CONFIG
     )
-    if (response.code === 200) {
-      formTypeOptions.value = response.data || []
-      searchForm.formTypeId = formTypeOptions.value.length > 0
-        ? formTypeOptions.value[0].formTypeId
-        : ''
-    } else {
-      showMessage(response.message, Number(response?.code) === 400 ? 'warning' : 'error')
-      formTypeOptions.value = []
-      searchForm.formTypeId = ''
-    }
-  } catch {
-    showMessage(t('formbusiness.workflowstep.getFormTypeFailed'))
+
+    formTypeOptions.value = response.data || []
+    searchForm.formTypeId = formTypeOptions.value.length > 0
+      ? formTypeOptions.value[0].formTypeId
+      : ''
+  } catch (error) {
+    reportError(error, t('formbusiness.workflowstep.getFormTypeFailed'))
     formTypeOptions.value = []
     searchForm.formTypeId = ''
   }
@@ -767,14 +784,10 @@ const getWorkflowStepList = async () => {
       headers: { 'Content-Type': 'multipart/form-data' },
       skipDedupe: true
     })
-    if (response.code === 200) {
-      workflowStepList.value = response.data || []
-    } else {
-      showMessage(response.message, Number(response?.code) === 400 ? 'warning' : 'error')
-      workflowStepList.value = []
-    }
-  } catch {
-    showMessage(t('formbusiness.workflowstep.getFailed'))
+
+    workflowStepList.value = response.data || []
+  } catch (error) {
+    reportError(error, t('formbusiness.workflowstep.getFailed'))
     workflowStepList.value = []
   } finally {
     const elapsed = Date.now() - loadingStart
@@ -813,21 +826,17 @@ const loadStepFieldPermissions = async (formTypeId, stepId) => {
       buildFormParams({ formTypeId, stepId }),
       FORM_URLENCODED_CONFIG
     )
-    if (response.code === 200) {
-      stepFieldPermissionList.value = (response.data || []).map((item) => ({
-        stepId: item.stepId ?? stepId,
-        fieldId: item.fieldId,
-        fieldName: item.fieldName,
-        isVisible: Number(item.isVisible) === 1 ? 1 : 0,
-        isDisabled: Number(item.isVisible) === 1 ? (Number(item.isDisabled) === 1 ? 1 : 0) : 1 // 不显示时强制禁用
-      }))
-    } else {
-      stepFieldPermissionList.value = []
-      showMessage(response.message || t('formbusiness.workflowstep.getFieldPermissionFailed'), Number(response?.code) === 400 ? 'warning' : 'error')
-    }
-  } catch {
+
+    stepFieldPermissionList.value = (response.data || []).map((item) => ({
+      stepId: item.stepId ?? stepId,
+      fieldId: item.fieldId,
+      fieldName: item.fieldName,
+      isVisible: Number(item.isVisible) === 1 ? 1 : 0,
+      isDisabled: Number(item.isVisible) === 1 ? (Number(item.isDisabled) === 1 ? 1 : 0) : 1 // 不显示时强制禁用
+    }))
+  } catch (error) {
     stepFieldPermissionList.value = []
-    showMessage(t('formbusiness.workflowstep.getFieldPermissionFailed'))
+    reportError(error, t('formbusiness.workflowstep.getFieldPermissionFailed'))
   } finally {
     stepFieldPermissionLoading.value = false
   }
@@ -858,17 +867,12 @@ const submitFieldPermission = async () => {
       isVisible: row.isVisible,
       isDisabled: row.isDisabled
     }))
-    const response = await post(UPDATE_STEP_FIELD_PERMISSION_API, payload)
-    if (isHandled(response)) {
-      // 错误已由 request.js 提示，无需再按成功处理
-    } else if (response.code === 200) {
-      showMessage(t('formbusiness.workflowstep.updateFieldPermissionSuccess'), 'success')
-      fieldPermissionDialogVisible.value = false
-    } else {
-      showMessage(response.message || t('formbusiness.workflowstep.updateFieldPermissionFailed'), Number(response?.code) === 400 ? 'warning' : 'error')
-    }
-  } catch {
-    showMessage(t('formbusiness.workflowstep.updateFieldPermissionFailed'))
+    await post(UPDATE_STEP_FIELD_PERMISSION_API, payload)
+
+    showMessage(t('formbusiness.workflowstep.updateFieldPermissionSuccess'), 'success')
+    fieldPermissionDialogVisible.value = false
+  } catch (error) {
+    reportError(error, t('formbusiness.workflowstep.updateFieldPermissionFailed'))
   } finally {
     fieldPermissionSubmitting.value = false
   }
@@ -900,16 +904,11 @@ const handleOverwriteAllStepFieldPermission = async () => {
       payload,
       { params: { formTypeId: fieldPermissionFormTypeId.value } }
     )
-    if (isHandled(response)) {
-      // 错误已由 request.js 提示，无需再按成功处理
-    } else if (response.code === 200) {
-      showMessage(response.message || t('formbusiness.workflowstep.overwriteAllFieldPermissionSuccess'), 'success')
-      fieldPermissionDialogVisible.value = false
-    } else {
-      showMessage(response.message || t('formbusiness.workflowstep.overwriteAllFieldPermissionFailed'), Number(response?.code) === 400 ? 'warning' : 'error')
-    }
-  } catch {
-    showMessage(t('formbusiness.workflowstep.overwriteAllFieldPermissionFailed'))
+
+    showMessage(response.message || t('formbusiness.workflowstep.overwriteAllFieldPermissionSuccess'), 'success')
+    fieldPermissionDialogVisible.value = false
+  } catch (error) {
+    reportError(error, t('formbusiness.workflowstep.overwriteAllFieldPermissionFailed'))
   } finally {
     overwriteAllSubmitting.value = false
   }
@@ -938,7 +937,7 @@ const handleEditStep = async (step) => {
       formGroupId ? fetchFormTypeDropdown(formGroupId) : Promise.resolve([])
     ])
 
-    if (entityRes && entityRes.code === 200 && entityRes.data) {
+    if (entityRes.data) {
       const data = entityRes.data
 
       addStepForm.formGroupId = formGroupId
@@ -969,11 +968,9 @@ const handleEditStep = async (step) => {
           addStepForm.stepDeptUserUpsert.positionId = dto.positionId || ''
         }
       } else if (assignmentCode === 'AssignedUser') {
-        const dto = data.workflowStepUser || data.workflowStepUserDto
-        if (dto) {
-          addStepForm.stepUserUpsert.departmentId = dto.departmentId || ''
-          addStepForm.stepUserUpsert.userId = dto.userId || ''
-        }
+        const users = data.workflowStepUser || []
+        selectedUsers.value = users.map(user => ({ ...user, userId: String(user.userId) }))
+        addStepForm.stepUserUpsert.userIds = selectedUsers.value.map(user => user.userId)
       } else if (assignmentCode === 'Custom') {
         const dto = data.workflowStepCustom || data.workflowStepCustomDto
         if (dto) {
@@ -988,15 +985,13 @@ const handleEditStep = async (step) => {
       }
 
       await loadAssignmentRelatedOptions(assignmentCode)
-
-      if (assignmentCode === 'AssignedUser' && addStepForm.stepUserUpsert.departmentId) {
-        await loadUserInfoPage()
-      }
     } else {
-      showMessage(entityRes?.message || t('formbusiness.workflowstep.getFailed'), Number(entityRes?.code) === 400 ? 'warning' : 'error')
+      showMessage(entityRes?.message || t('formbusiness.workflowstep.getFailed'), 'error')
     }
-  } catch {
-    showMessage(t('formbusiness.workflowstep.getFailed'))
+  } catch (error) {
+    addStepDialogVisible.value = false
+
+    reportError(error, t('formbusiness.workflowstep.getFailed'))
   } finally {
     // 下拉数据与回填值都就绪后再清校验、收起遮罩，避免请求期间短暂显示必填红字
     nextTick(() => addStepFormRef.value?.clearValidate())
@@ -1017,21 +1012,16 @@ const handleDeleteStep = async (step) => {
   }
   deleteStepLoading.value = true
   try {
-    const response = await post(
+    await post(
       DELETE_WORKFLOWSTEP_API,
       buildFormParams({ stepId: step.stepId }),
       FORM_URLENCODED_CONFIG
     )
-    if (isHandled(response)) {
-      // 错误已由 request.js 提示，无需再按成功处理
-    } else if (response.code === 200) {
-      showMessage(t('formbusiness.workflowstep.deleteStepSuccess'), 'success')
-      await getWorkflowStepList()
-    } else {
-      showMessage(response.message || t('formbusiness.workflowstep.deleteStepFailed'), Number(response?.code) === 400 ? 'warning' : 'error')
-    }
-  } catch {
-    showMessage(t('formbusiness.workflowstep.deleteStepFailed'))
+
+    showMessage(t('formbusiness.workflowstep.deleteStepSuccess'), 'success')
+    await getWorkflowStepList()
+  } catch (error) {
+    reportError(error, t('formbusiness.workflowstep.deleteStepFailed'))
   } finally {
     deleteStepLoading.value = false
   }
@@ -1050,15 +1040,13 @@ const getAssignmentTagType = (assignment) => {
 
 const onAssignmentChange = (assignmentCode) => {
   resetStepAssignmentUpserts()
+  resetUserPickerState()
   if (assignmentCode === 'Org') {
     loadDepartmentLevelOptions()
     loadUserPositionOptions()
   } else if (assignmentCode === 'DeptUser') {
     loadDepartmentTreeOptions()
     loadUserPositionOptions()
-  } else if (assignmentCode === 'AssignedUser') {
-    loadDepartmentTreeOptions()
-    resetUserPickerState()
   } else if (assignmentCode === 'AddReview') {
     addStepForm.reminderIntervalMinutes = 1
   }
@@ -1075,15 +1063,14 @@ const filterDeptTreeNode = (value, data) => {
 const loadDepartmentLevelOptions = async () => {
   try {
     const response = await post(GET_DEPARTMENT_LEVEL_DROPDOWN_API, {})
-    if (response.code === 200) {
-      departmentLevelOptions.value = response.data || []
-      if (addStepForm.assignmentCode === 'Org' && departmentLevelOptions.value.length > 0 && !addStepForm.stepOrgUpsert.deptLeaveId) {
-        addStepForm.stepOrgUpsert.deptLeaveId = departmentLevelOptions.value[0].departmentLevelId
-      }
-    } else {
-      departmentLevelOptions.value = []
+
+    departmentLevelOptions.value = response.data || []
+    if (addStepForm.assignmentCode === 'Org' && departmentLevelOptions.value.length > 0 && !addStepForm.stepOrgUpsert.deptLeaveId) {
+      addStepForm.stepOrgUpsert.deptLeaveId = departmentLevelOptions.value[0].departmentLevelId
     }
-  } catch {
+  } catch (error) {
+    reportError(error)
+
     departmentLevelOptions.value = []
   }
 }
@@ -1091,23 +1078,22 @@ const loadDepartmentLevelOptions = async () => {
 const loadUserPositionOptions = async () => {
   try {
     const response = await post(GET_USER_POSITION_DROPDOWN_API, {})
-    if (response.code === 200) {
-      userPositionOptions.value = response.data || []
-      if (userPositionOptions.value.length > 0) {
-        if (addStepForm.assignmentCode === 'Org') {
-          if (!addStepForm.stepOrgUpsert.positionId) {
-            addStepForm.stepOrgUpsert.positionId = userPositionOptions.value[0].positionId
-          }
-        } else if (addStepForm.assignmentCode === 'DeptUser') {
-          if (!addStepForm.stepDeptUserUpsert.positionId) {
-            addStepForm.stepDeptUserUpsert.positionId = userPositionOptions.value[0].positionId
-          }
+
+    userPositionOptions.value = response.data || []
+    if (userPositionOptions.value.length > 0) {
+      if (addStepForm.assignmentCode === 'Org') {
+        if (!addStepForm.stepOrgUpsert.positionId) {
+          addStepForm.stepOrgUpsert.positionId = userPositionOptions.value[0].positionId
+        }
+      } else if (addStepForm.assignmentCode === 'DeptUser') {
+        if (!addStepForm.stepDeptUserUpsert.positionId) {
+          addStepForm.stepDeptUserUpsert.positionId = userPositionOptions.value[0].positionId
         }
       }
-    } else {
-      userPositionOptions.value = []
     }
-  } catch {
+  } catch (error) {
+    reportError(error)
+
     userPositionOptions.value = []
   }
 }
@@ -1115,33 +1101,30 @@ const loadUserPositionOptions = async () => {
 const loadDepartmentTreeOptions = async () => {
   try {
     const res = await post(GET_DEPARTMENT_DROPDOWN_API, {})
-    if (res && res.code === 200) {
-      const raw = Array.isArray(res.data) ? res.data : []
-      const validateDepartment = (dept) => {
-        if (!dept || dept.departmentId === undefined || dept.departmentId === null ||
+
+    const raw = Array.isArray(res.data) ? res.data : []
+    const validateDepartment = (dept) => {
+      if (!dept || dept.departmentId === undefined || dept.departmentId === null ||
             dept.departmentName === undefined || dept.departmentName === null) {
-          return false
-        }
-        if (dept.departmentChildList && Array.isArray(dept.departmentChildList)) {
-          dept.departmentChildList = dept.departmentChildList.filter(validateDepartment)
-        }
-        return true
+        return false
       }
-      departmentTreeOptions.value = raw.filter(validateDepartment)
-      if (departmentTreeOptions.value.length > 0) {
-        const firstEnabled = departmentTreeOptions.value.find(item => !item.disabled)
-        if (firstEnabled) {
-          if (addStepForm.assignmentCode === 'DeptUser' && !addStepForm.stepDeptUserUpsert.departmentId) {
-            addStepForm.stepDeptUserUpsert.departmentId = firstEnabled.departmentId
-          } else if (addStepForm.assignmentCode === 'AssignedUser' && !addStepForm.stepUserUpsert.departmentId) {
-            addStepForm.stepUserUpsert.departmentId = firstEnabled.departmentId
-          }
-        }
+      if (dept.departmentChildList && Array.isArray(dept.departmentChildList)) {
+        dept.departmentChildList = dept.departmentChildList.filter(validateDepartment)
       }
-    } else {
-      departmentTreeOptions.value = []
+      return true
     }
-  } catch {
+    departmentTreeOptions.value = raw.filter(validateDepartment)
+    if (departmentTreeOptions.value.length > 0) {
+      const firstEnabled = departmentTreeOptions.value.find(item => !item.disabled)
+      if (firstEnabled) {
+        if (addStepForm.assignmentCode === 'DeptUser' && !addStepForm.stepDeptUserUpsert.departmentId) {
+          addStepForm.stepDeptUserUpsert.departmentId = firstEnabled.departmentId
+        }
+      }
+    }
+  } catch (error) {
+    reportError(error)
+
     departmentTreeOptions.value = []
   }
 }
@@ -1150,21 +1133,18 @@ const loadUserInfoPage = async () => {
   userTableLoading.value = true
   try {
     const res = await post(GET_USER_INFO_PAGE_API, {
-      departmentId: addStepForm.stepUserUpsert.departmentId || '',
       userNo: userSearchForm.userNo || '',
       userName: userSearchForm.userName || '',
       pageIndex: String(userPageIndex.value),
       pageSize: String(userPageSize.value),
       totalCount: '0'
     })
-    if (res && res.code === 200) {
-      userTableData.value = Array.isArray(res.data) ? res.data : []
-      userTableTotal.value = Number(res.totalCount) || 0
-    } else {
-      userTableData.value = []
-      userTableTotal.value = 0
-    }
-  } catch {
+
+    userTableData.value = Array.isArray(res.data) ? res.data : []
+    userTableTotal.value = Number(res.totalCount) || 0
+  } catch (error) {
+    reportError(error)
+
     userTableData.value = []
     userTableTotal.value = 0
   } finally {
@@ -1177,20 +1157,57 @@ const handleSearchUser = () => {
   loadUserInfoPage()
 }
 
-watch(
-  () => addStepForm.stepUserUpsert.departmentId,
-  (val) => {
-    if (addStepForm.assignmentCode === 'AssignedUser' && addStepForm.isStartStep === 0 && val) {
-      userPageIndex.value = 1
-      loadUserInfoPage()
-    }
-  }
-)
+const openUserSelectDialog = () => {
+  userSearchForm.userNo = ''
+  userSearchForm.userName = ''
+  userPageIndex.value = 1
+  pendingUsers.value = selectedUsers.value.map(user => ({ ...user }))
+  userSelectDialogVisible.value = true
+  loadUserInfoPage()
+}
+
+const handleResetUserSearch = () => {
+  userSearchForm.userNo = ''
+  userSearchForm.userName = ''
+  handleSearchUser()
+}
+
+const isPendingUser = (row) => pendingUsers.value.some(user => String(user.userId) === String(row.userId))
+const removePendingUser = (row) => {
+  pendingUsers.value = pendingUsers.value.filter(user => String(user.userId) !== String(row.userId))
+}
 
 function handleUserRowClick(row) {
   if (!row?.userId) return
-  const isSelected = String(addStepForm.stepUserUpsert.userId) === String(row.userId)
-  addStepForm.stepUserUpsert.userId = isSelected ? '' : row.userId
+  const user = { ...row, userId: String(row.userId) }
+  if (isSingleUserSelection.value) {
+    pendingUsers.value = [user]
+  } else if (isPendingUser(row)) {
+    removePendingUser(row)
+  } else {
+    pendingUsers.value.push(user)
+  }
+}
+
+const confirmUserSelect = () => {
+  if (!pendingUsers.value.length) return
+  if (isSingleUserSelection.value && pendingUsers.value.length !== 1) {
+    showMessage(t('formbusiness.workflowstep.singleUserOnly'), 'warning')
+    return
+  }
+  selectedUsers.value = pendingUsers.value.map(user => ({ ...user }))
+  addStepForm.stepUserUpsert.userIds = selectedUsers.value.map(user => user.userId)
+  addStepFormRef.value?.clearValidate('stepUserUpsert.userIds')
+  userSelectDialogVisible.value = false
+}
+
+const onReviewModeChange = () => {
+  if (isSingleUserSelection.value && selectedUsers.value.length > 1) {
+    selectedUsers.value = []
+    pendingUsers.value = []
+    addStepForm.stepUserUpsert.userIds = []
+    showMessage(t('formbusiness.workflowstep.singleUserReselect'), 'warning')
+  }
 }
 
 const handleUserPageChange = (page) => {
@@ -1249,12 +1266,11 @@ const openAddStepDialog = async () => {
 const loadAssignmentOptions = async () => {
   try {
     const response = await post(GET_ASSIGNMENT_DROPDOWN_API, {})
-    if (response.code === 200) {
-      assignmentOptions.value = response.data || []
-    } else {
-      assignmentOptions.value = []
-    }
-  } catch {
+
+    assignmentOptions.value = response.data || []
+  } catch (error) {
+    reportError(error)
+
     assignmentOptions.value = []
   }
 }
@@ -1262,16 +1278,15 @@ const loadAssignmentOptions = async () => {
 const loadReviewModeOptions = async () => {
   try {
     const response = await post(GET_REVIEW_MODE_DROPDOWN_API, {})
-    if (response.code === 200) {
-      const raw = response.data || []
-      reviewModeOptions.value = raw.map((item) => ({
-        reviewModeCode: item.reviewModeCode ?? item.approveModeCode,
-        reviewModeName: item.reviewModeName ?? item.approveModeName
-      }))
-    } else {
-      reviewModeOptions.value = []
-    }
-  } catch {
+
+    const raw = response.data || []
+    reviewModeOptions.value = raw.map((item) => ({
+      reviewModeCode: item.reviewModeCode ?? item.approveModeCode,
+      reviewModeName: item.reviewModeName ?? item.approveModeName
+    }))
+  } catch (error) {
+    reportError(error)
+
     reviewModeOptions.value = []
   }
 }
@@ -1299,6 +1314,7 @@ const onAddStepFormGroupChange = async (formGroupId) => {
 }
 
 const handleAddStepDialogClose = () => {
+  resetUserPickerState()
   addStepFormRef.value?.resetFields()
   dialogFormTypeOptions.value = []
   addStepDialogLoading.value = false
@@ -1332,26 +1348,19 @@ const submitAddStep = async () => {
         isEditMode.value ? UPDATE_WORKFLOWSTEP_API : INSERT_WORKFLOWSTEP_API,
         payload
       )
-      if (isHandled(response)) {
-        // 错误已由 request.js 提示，无需再按成功处理
-      } else if (response.code === 200) {
-        showMessage(
-          response.message || (isEditMode.value ? t('formbusiness.workflowstep.editStepSuccess') : t('formbusiness.workflowstep.addStepSuccess')),
-          'success'
-        )
-        addStepDialogVisible.value = false
-        if (searchForm.formTypeId === addStepForm.formTypeId) {
-          await getWorkflowStepList()
-        }
-      } else {
-        showMessage(response.message, Number(response?.code) === 400 ? 'warning' : 'error')
-      }
-    } catch {
+
       showMessage(
-        isEditMode.value
-          ? t('formbusiness.workflowstep.editStepFailed')
-          : t('formbusiness.workflowstep.addStepFailed')
+        response.message || (isEditMode.value ? t('formbusiness.workflowstep.editStepSuccess') : t('formbusiness.workflowstep.addStepSuccess')),
+        'success'
       )
+      addStepDialogVisible.value = false
+      if (searchForm.formTypeId === addStepForm.formTypeId) {
+        await getWorkflowStepList()
+      }
+    } catch (error) {
+      reportError(error, isEditMode.value
+        ? t('formbusiness.workflowstep.editStepFailed')
+        : t('formbusiness.workflowstep.addStepFailed'))
     } finally {
       addStepSubmitting.value = false
     }
@@ -1361,8 +1370,8 @@ const submitAddStep = async () => {
 onMounted(async () => {
   await getFormGroupOptions()
 })
-  </script>
-  
+</script>
+
   <style scoped>
 @import '@/assets/styles/conventionalTablePage.css';
 
@@ -1404,64 +1413,38 @@ onMounted(async () => {
   justify-content: space-between;
 }
 
-.user-filter-left {
+.assigned-user-tags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.selected-user-tags {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 20px;
-  width: 100%;
-  justify-content: flex-start;
-  padding-left: 24px;
-  padding-right: 24px;
-  box-sizing: border-box;
-}
-.user-filter-left-item {
-  display: flex;
-  align-items: center;
   gap: 8px;
-  min-width: 0;
-}
-.user-filter-left-label {
-  flex-shrink: 0;
-  font-size: 14px;
-  color: var(--el-text-color-regular);
-  line-height: 32px;
-}
-
-.user-filter-left-btn {
-  flex-shrink: 0;
-}
-.user-filter-left-item :deep(.el-tree-select),
-.user-filter-left-item :deep(.el-input) {
-  width: 100%;
-}
-
-.user-table-wrap {
-  width: 100%;
-  margin-left: 0;
-  margin-top: 12px;
-  margin-bottom: 16px;
-  padding-left: 24px;
-  padding-right: 24px;
-  box-sizing: border-box;
-}
-.user-table-scroll {
-  width: 100%;
-  overflow-x: auto;
-  overflow-y: hidden;
-}
-.user-select-table {
-  min-width: 900px;
-}
-.user-table-scroll :deep(.el-table) {
-  width: max-content !important;
-  min-width: 100%;
-  max-width: none;
-  box-sizing: border-box;
-}
-.user-table-wrap :deep(.el-scrollbar__wrap) {
+  max-height: 80px;
   overflow-y: auto;
+  margin-bottom: 12px;
 }
+
+.user-select-body {
+  height: 450px;
+  display: flex;
+  flex-direction: column;
+}
+
+.user-select-table-wrap {
+  flex: 1;
+  min-height: 0;
+  margin-bottom: 16px;
+}
+
+.dialog-footer-row {
+  padding-top: 0;
+}
+
 </style>
 
 <!-- 部门树下拉（Org/DeptUser/User）挂载到 body，需单独样式，参考 userinfo.vue -->
@@ -1484,5 +1467,3 @@ onMounted(async () => {
   min-width: 100% !important;
 }
 </style>
-  
-  

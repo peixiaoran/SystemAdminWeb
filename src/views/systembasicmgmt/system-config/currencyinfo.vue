@@ -104,9 +104,10 @@
 
 <script setup>
 import { ref, reactive, onMounted, onUnmounted, nextTick } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessageBox } from 'element-plus'
+import { ElMessage, reportError } from '@/utils/message'
 import { useI18n } from 'vue-i18n'
-import { post, isHandled } from '@/utils/request'
+import { post } from '@/utils/request'
 import { emptyToNull } from '@/utils/payload'
 import {
   GET_CURRENCY_PAGES_API,
@@ -168,14 +169,11 @@ const fetchCurrencyPages = async () => {
       pageSize: pagination.pageSize,
       currencyCode: filters.currencyCode || ''
     })
-    if (res?.code === 200) {
-      currencyList.value = res.data || []
-      pagination.totalCount = res.totalCount || 0
-    } else {
-      showMessage(res?.message || t('systembasicmgmt.currencyInfo.getCurrencyPagesFailed'), Number(res?.code) === 400 ? 'warning' : 'error')
-    }
-  } catch {
-    showMessage(t('systembasicmgmt.currencyInfo.getCurrencyPagesFailed'))
+
+    currencyList.value = res.data || []
+    pagination.totalCount = res.totalCount || 0
+  } catch (error) {
+    reportError(error, t('systembasicmgmt.currencyInfo.getCurrencyPagesFailed'))
   } finally {
     loading.value = false
   }
@@ -184,70 +182,58 @@ const fetchCurrencyPages = async () => {
 const fetchCurrencyEntity = async (currencyId) => {
   try {
     const res = await post(GET_CURRENCY_ENTITY_API.GET_CURRENCY_ENTITY, { currencyId })
-    if (res?.code === 200) {
-      return res.data
-    }
-    showMessage(res?.message || t('systembasicmgmt.currencyInfo.getCurrencyEntityFailed'), Number(res?.code) === 400 ? 'warning' : 'error')
-    return null
-  } catch {
-    showMessage(t('systembasicmgmt.currencyInfo.getCurrencyEntityFailed'))
+
+    return res.data
+  } catch (error) {
+    reportError(error, t('systembasicmgmt.currencyInfo.getCurrencyEntityFailed'))
     return null
   }
 }
 
 const insertCurrency = async () => {
   submitLoading.value = true
-  const res = await post(INSERT_CURRENCY_API.INSERT_CURRENCY, emptyToNull({
-    currencyCode: editForm.currencyCode,
-    currencyNameCn: editForm.currencyNameCn,
-    currencyNameEn: editForm.currencyNameEn
-  }, formRules))
-  if (isHandled(res)) {
-    // 错误已由 request.js 提示，无需再按成功处理
-  } else if (res?.code === 200) {
+  try {
+    await post(INSERT_CURRENCY_API.INSERT_CURRENCY, emptyToNull({
+      currencyCode: editForm.currencyCode,
+      currencyNameCn: editForm.currencyNameCn,
+      currencyNameEn: editForm.currencyNameEn
+    }, formRules))
+
     showMessage(t('systembasicmgmt.currencyInfo.insertCurrencySuccess'), 'success')
     dialogVisible.value = false
     fetchCurrencyPages()
-  } else {
-    showMessage(res?.message, Number(res?.code) === 400 ? 'warning' : 'error')
+  } finally {
+    submitLoading.value = false
   }
-  submitLoading.value = false
 }
 
 const updateCurrency = async () => {
   submitLoading.value = true
-  const res = await post(UPDATE_CURRENCY_API.UPDATE_CURRENCY, emptyToNull({
-    currencyId: editForm.currencyId,
-    currencyCode: editForm.currencyCode,
-    currencyNameCn: editForm.currencyNameCn,
-    currencyNameEn: editForm.currencyNameEn
-  }, formRules))
-  if (isHandled(res)) {
-    // 错误已由 request.js 提示，无需再按成功处理
-  } else if (res?.code === 200) {
+  try {
+    const res = await post(UPDATE_CURRENCY_API.UPDATE_CURRENCY, emptyToNull({
+      currencyId: editForm.currencyId,
+      currencyCode: editForm.currencyCode,
+      currencyNameCn: editForm.currencyNameCn,
+      currencyNameEn: editForm.currencyNameEn
+    }, formRules))
+
     showMessage(res.message, 'success')
     dialogVisible.value = false
     fetchCurrencyPages()
-  } else {
-    showMessage(res?.message, Number(res?.code) === 400 ? 'warning' : 'error')
+  } finally {
+    submitLoading.value = false
   }
-  submitLoading.value = false
 }
 
 const deleteCurrency = async (currencyId) => {
   const res = await post(DELETE_CURRENCY_API.DELETE_CURRENCY, { currencyId })
-  if (isHandled(res)) {
-    // 错误已由 request.js 提示，无需再按成功处理
-  } else if (res?.code === 200) {
-    showMessage(res.message, 'success')
-    // 删除的是当前页最后一条时回到上一页，避免停留在空页
-    if (currencyList.value.length === 1 && pagination.pageIndex > 1) {
-      pagination.pageIndex--
-    }
-    fetchCurrencyPages()
-  } else {
-    showMessage(res?.message, Number(res?.code) === 400 ? 'warning' : 'error')
+
+  showMessage(res.message, 'success')
+  // 删除的是当前页最后一条时回到上一页，避免停留在空页
+  if (currencyList.value.length === 1 && pagination.pageIndex > 1) {
+    pagination.pageIndex--
   }
+  fetchCurrencyPages()
 }
 
 const scheduleSearch = () => {
@@ -295,18 +281,22 @@ const handleEdit = async (row) => {
   dialogTitle.value = t('systembasicmgmt.currencyInfo.editCurrency')
   dialogVisible.value = true
   dialogLoading.value = true
-  const entity = await fetchCurrencyEntity(row.currencyId)
-  if (!entity) {
-    dialogVisible.value = false
+  try {
+    const entity = await fetchCurrencyEntity(row.currencyId)
+    if (!entity) {
+      dialogVisible.value = false
+
+      return
+    }
+    Object.assign(editForm, entity)
+    // 数据就绪后再清校验、收起遮罩，避免请求期间短暂显示必填红字
+    nextTick(() => {
+      editFormRef.value?.clearValidate()
+      dialogLoading.value = false
+    })
+  } finally {
     dialogLoading.value = false
-    return
   }
-  Object.assign(editForm, entity)
-  // 数据就绪后再清校验、收起遮罩，避免请求期间短暂显示必填红字
-  nextTick(() => {
-    editFormRef.value?.clearValidate()
-    dialogLoading.value = false
-  })
 }
 
 const handleDelete = async (row) => {

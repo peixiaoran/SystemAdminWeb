@@ -260,7 +260,7 @@
         <el-pagination
           v-model:current-page="pagination.pageIndex"
           v-model:page-size="pagination.pageSize"
-          :page-sizes="[10, 20, 50, 100]"
+          :page-sizes="[10, 15, 20, 50, 100]"
           :total="pagination.totalCount"
           layout="total, sizes, prev, pager, next, jumper"
           @size-change="handleSizeChange"
@@ -274,7 +274,7 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ElMessage, reportError } from '@/utils/message'
 import { Filter, RefreshLeft, Document } from '@element-plus/icons-vue'
 import service, { post } from '@/utils/request'
 import { useI18n } from 'vue-i18n'
@@ -287,7 +287,7 @@ import {
   GET_FORM_PENDING_USERS_API,
   PRINT_FORM_PDF_API,
   PRINT_FORM_PDF_BATCH_API,
-  EXPORT_APPLY_HISTORY_EXCEL_API
+  EXPORT_FORM_QUERY_EXCEL_API
 } from '@/config/api/formbusiness/compre-query/basicquery.js'
 
 const { t } = useI18n()
@@ -308,22 +308,7 @@ const showMessage = (message, type = 'error') => {
   ElMessage({ message, type, plain: true, showClose: true })
 }
 
-/**
- * 下载类接口（responseType: 'blob'）失败时，axios 对非 2xx 状态码会直接 reject，
- * 此时 error.response.data 仍是 Blob，不读取的话只能看到 axios 泛化的
- * "Request failed with status code xxx"，看不到后端真实的失败原因（如具体校验信息）。
- */
-const resolveBlobErrorMessage = async (error, fallbackKey) => {
-  const data = error?.response?.data
-  if (data instanceof Blob) {
-    try {
-      const json = JSON.parse(await data.text())
-      if (json?.message) return json.message
-    } catch {
-    }
-  }
-  return error?.message || t(fallbackKey)
-}
+// 解析下载接口 Blob 响应中的错误信息
 
 const normalizeStatus = (row) => String(row?.formStatus ?? '').trim().toLowerCase()
 
@@ -337,7 +322,7 @@ const getFormStatusTagType = (row) => {
   if (s === 'approved') return 'success'
   if (s === 'underreview') return 'warning'
   if (s === 'rejected') return 'danger'
-  if (s === 'voided') return 'info'
+  if (s === 'voided') return 'danger'
   return 'primary'
 }
 
@@ -369,7 +354,7 @@ const searchForm = reactive(defaultSearchForm())
 
 const pagination = reactive({
   pageIndex: 1,
-  pageSize: 10,
+  pageSize: 15,
   totalCount: 0
 })
 
@@ -378,13 +363,11 @@ const normalizeFilterValue = (value) => isUnsetFilter(value) ? '' : String(value
 const getFormGroupOptions = async () => {
   try {
     const res = await post(GET_FORMGROUP_DROPDOWN_API, {})
-    if (res?.code === 200) {
-      formGroupOptions.value = res.data || []
-      return
-    }
-    showMessage(res?.message || t('formbusiness.basicquery.getFormGroupFailed'), Number(res?.code) === 400 ? 'warning' : 'error')
-  } catch {
-    showMessage(t('formbusiness.basicquery.getFormGroupFailed'))
+
+    formGroupOptions.value = res.data || []
+    return
+  } catch (error) {
+    reportError(error, t('formbusiness.basicquery.getFormGroupFailed'))
   }
 }
 
@@ -394,26 +377,22 @@ const getFormTypeOptions = async () => {
   if (isUnsetFilter(searchForm.formGroupId)) return
   try {
     const res = await post(GET_FORMTYPE_DROPDOWN_API, buildFormData({ formGroupId: String(searchForm.formGroupId) }), FORM_DATA_OPTIONS)
-    if (res?.code === 200) {
-      formTypeOptions.value = res.data || []
-      return
-    }
-    showMessage(res?.message || t('formbusiness.basicquery.getFormTypeFailed'), Number(res?.code) === 400 ? 'warning' : 'error')
-  } catch {
-    showMessage(t('formbusiness.basicquery.getFormTypeFailed'))
+
+    formTypeOptions.value = res.data || []
+    return
+  } catch (error) {
+    reportError(error, t('formbusiness.basicquery.getFormTypeFailed'))
   }
 }
 
 const getFormStatusOptions = async () => {
   try {
     const res = await post(GET_FORMSTATUS_DROPDOWN_API, {})
-    if (res?.code === 200) {
-      formStatusOptions.value = res.data || []
-      return
-    }
-    showMessage(res?.message || t('formbusiness.basicquery.getFormStatusFailed'), Number(res?.code) === 400 ? 'warning' : 'error')
-  } catch {
-    showMessage(t('formbusiness.basicquery.getFormStatusFailed'))
+
+    formStatusOptions.value = res.data || []
+    return
+  } catch (error) {
+    reportError(error, t('formbusiness.basicquery.getFormStatusFailed'))
   }
 }
 
@@ -433,17 +412,14 @@ const getFormList = async () => {
       totalCount: String(pagination.totalCount || 0)
     }
     const res = await post(GET_BASIC_FORM_QUERY_PAGE_API, params)
-    if (res?.code === 200) {
-      formList.value = res.data || []
-      pagination.totalCount = Number(res.totalCount || 0)
-      selectedRows.value = []
-      return
-    }
+
+    formList.value = res.data || []
+    pagination.totalCount = Number(res.totalCount || 0)
+    selectedRows.value = []
+    return
+  } catch (error) {
     formList.value = []
-    showMessage(res?.message || t('formbusiness.basicquery.getBasicFormQueryFailed'), Number(res?.code) === 400 ? 'warning' : 'error')
-  } catch {
-    formList.value = []
-    showMessage(t('formbusiness.basicquery.getBasicFormQueryFailed'))
+    reportError(error, t('formbusiness.basicquery.getBasicFormQueryFailed'))
   } finally {
     loading.value = false
   }
@@ -530,15 +506,13 @@ const openFormPendingReviewers = async (row) => {
       buildFormData({ formId: String(row.formId) }),
       FORM_DATA_OPTIONS
     )
-    if (res?.code === 200) {
-      formPendingReviewersList.value = Array.isArray(res.data) ? res.data : []
-      return
-    }
+
+    formPendingReviewersList.value = Array.isArray(res.data) ? res.data : []
+    return
+  } catch (error) {
     formPendingReviewersDialogVisible.value = false
-    showMessage(res?.message || t('formbusiness.formpending.getFormPendingReviewersFailed'), Number(res?.code) === 400 ? 'warning' : 'error')
-  } catch {
-    formPendingReviewersDialogVisible.value = false
-    showMessage(t('formbusiness.formpending.getFormPendingReviewersFailed'))
+
+    reportError(error, t('formbusiness.formpending.getFormPendingReviewersFailed'))
   } finally {
     formPendingReviewersLoading.value = false
   }
@@ -577,13 +551,14 @@ const handlePrintForm = async (row) => {
     const url = window.URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = `${row.formNo || 'form'}.pdf`
+    const ext = blob.type && blob.type.includes('zip') ? 'zip' : 'pdf'
+    link.download = `${row.formNo || 'form'}.${ext}`
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
     window.URL.revokeObjectURL(url)
   } catch (error) {
-    showMessage(await resolveBlobErrorMessage(error, 'formbusiness.basicquery.printFailed'))
+    reportError(error)
   } finally {
     printingFormIds.value.delete(row.formId)
   }
@@ -609,7 +584,7 @@ const handleExportExcel = async () => {
       totalCount: String(pagination.totalCount || 0)
     }
     const blob = await service({
-      url: EXPORT_APPLY_HISTORY_EXCEL_API,
+      url: EXPORT_FORM_QUERY_EXCEL_API,
       method: 'post',
       data: params,
       responseType: 'blob'
@@ -639,7 +614,7 @@ const handleExportExcel = async () => {
     document.body.removeChild(link)
     window.URL.revokeObjectURL(url)
   } catch (error) {
-    showMessage(await resolveBlobErrorMessage(error, 'formbusiness.basicquery.exportFailed'))
+    reportError(error)
   } finally {
     exporting.value = false
   }
@@ -688,7 +663,7 @@ const handleBatchPrintForm = async () => {
     formTableRef.value?.clearSelection()
     selectedRows.value = []
   } catch (error) {
-    showMessage(await resolveBlobErrorMessage(error, 'formbusiness.basicquery.batchPrintFailed'))
+    reportError(error)
   } finally {
     batchPrinting.value = false
   }

@@ -76,10 +76,10 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
-import { ElMessage } from 'element-plus'
+import { reportError } from '@/utils/message'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { post, isHandled } from '@/utils/request'
+import { post } from '@/utils/request'
 import {
   GET_FORE_WEEKLY_DETAIL_PAGE_API,
   GET_SALES_USER_DROP_API
@@ -109,14 +109,7 @@ const filters = reactive({
 
 const salesUserOptions = ref([])
 
-const showMessage = (message, type = 'error') => {
-  ElMessage({ message, type, plain: true, showClose: true })
-}
-
 /** 业务码失败提示：400 视为告警，其余视为错误 */
-const showApiError = (res, fallbackKey) => {
-  showMessage(res?.message || t(fallbackKey), Number(res?.code) === 400 ? 'warning' : 'error')
-}
 
 /** 状态为编制中（Preparation）时不展示查看操作 */
 const isPreparation = (row) => row.status === FORECAST_VERSION_STATUS.PREPARATION
@@ -161,15 +154,9 @@ const fetchSalesUserOptions = async () => {
   try {
     const res = await post(GET_SALES_USER_DROP_API.GET_SALES_USER_DROP, {})
 
-    if (isHandled(res)) return
-
-    if (res?.code === 200) {
-      salesUserOptions.value = Array.isArray(res.data) ? res.data : []
-    } else {
-      showApiError(res, 'custmat.forecastdetailweekly.getSalesUserFailed')
-    }
-  } catch {
-    showMessage(t('custmat.forecastdetailweekly.getSalesUserFailed'))
+    salesUserOptions.value = Array.isArray(res.data) ? res.data : []
+  } catch (error) {
+    reportError(error, t('custmat.forecastdetailweekly.getSalesUserFailed'))
   }
 }
 
@@ -178,20 +165,12 @@ const fetchForeWeeklyDetailList = async () => {
   try {
     const res = await post(GET_FORE_WEEKLY_DETAIL_PAGE_API.GET_FORE_WEEKLY_DETAIL_PAGE, buildQueryParams())
 
-    if (isHandled(res)) {
-      foWeeklyDetailList.value = []
-      return
-    }
+    foWeeklyDetailList.value = res.data || []
+    pagination.totalCount = res.totalCount || 0
+  } catch (error) {
+    foWeeklyDetailList.value = []
 
-    if (res?.code === 200) {
-      foWeeklyDetailList.value = res.data || []
-      pagination.totalCount = res.totalCount || 0
-    } else {
-      showApiError(res, 'custmat.forecastdetailweekly.getFailed')
-      foWeeklyDetailList.value = []
-    }
-  } catch {
-    showMessage(t('custmat.forecastdetailweekly.getFailed'))
+    reportError(error, t('custmat.forecastdetailweekly.getFailed'))
     foWeeklyDetailList.value = []
   } finally {
     loading.value = false

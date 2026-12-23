@@ -308,10 +308,11 @@
 
 <script setup>
 import { ref, reactive, onMounted, nextTick } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessageBox } from 'element-plus'
+import { ElMessage, reportError } from '@/utils/message'
 import { UploadFilled, Filter, RefreshLeft } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
-import { post, postBlob, isHandled } from '@/utils/request'
+import { post, postBlob } from '@/utils/request'
 import { emptyToNull } from '@/utils/payload'
 import {
   GET_COMPANY_NUMBER_LIST_API,
@@ -434,9 +435,6 @@ const showMessage = (message, type = 'error') => {
 }
 
 /** 业务码失败提示：400 视为告警，其余视为错误 */
-const showApiError = (res, fallbackKey) => {
-  showMessage(res?.message || t(fallbackKey), Number(res?.code) === 400 ? 'warning' : 'error')
-}
 
 /** 分页列表与导出共用的查询参数 */
 const buildQueryParams = () => ({
@@ -489,23 +487,20 @@ const downloadBlob = (blob, fileName) => {
 
 const fetchPartTypeDropdown = async () => {
   const res = await post(GET_PART_TYPE_DROP_API.GET_PART_TYPE_DROP)
-  if (res?.code === 200) {
-    partTypeOptions.value = res.data || []
-  }
+
+  partTypeOptions.value = res.data || []
 }
 
 const fetchCategoryDropdown = async () => {
   const res = await post(GET_CATEGORY_DROP_API.GET_CATEGORY_DROP)
-  if (res?.code === 200) {
-    categoryOptions.value = res.data || []
-  }
+
+  categoryOptions.value = res.data || []
 }
 
 const fetchSourceTypeDropdown = async () => {
   const res = await post(GET_SOURCE_TYPE_DROP_API.GET_SOURCE_TYPE_DROP)
-  if (res?.code === 200) {
-    sourceTypeOptions.value = res.data || []
-  }
+
+  sourceTypeOptions.value = res.data || []
 }
 
 const fetchDialogDropdowns = async () => {
@@ -522,20 +517,12 @@ const fetchCompanyNumberList = async () => {
   try {
     const res = await post(GET_COMPANY_NUMBER_LIST_API.GET_COMPANY_NUMBER_LIST, buildQueryParams())
 
-    if (isHandled(res)) {
-      companyNumberList.value = []
-      return
-    }
+    companyNumberList.value = res.data || []
+    pagination.totalCount = res.totalCount || 0
+  } catch (error) {
+    companyNumberList.value = []
 
-    if (res?.code === 200) {
-      companyNumberList.value = res.data || []
-      pagination.totalCount = res.totalCount || 0
-    } else {
-      showApiError(res, 'custmat.companynumber.getFailed')
-      companyNumberList.value = []
-    }
-  } catch {
-    showMessage(t('custmat.companynumber.getFailed'))
+    reportError(error, t('custmat.companynumber.getFailed'))
     companyNumberList.value = []
   } finally {
     loading.value = false
@@ -592,9 +579,13 @@ const handleAdd = async () => {
   isEdit.value = false
   dialogVisible.value = true
   dialogLoading.value = true
-  await fetchDialogDropdowns()
-  dialogLoading.value = false
-  nextTick(() => editFormRef.value?.clearValidate())
+  try {
+    await fetchDialogDropdowns()
+
+    nextTick(() => editFormRef.value?.clearValidate())
+  } finally {
+    dialogLoading.value = false
+  }
 }
 
 const handleEdit = async (row) => {
@@ -610,36 +601,28 @@ const handleEdit = async (row) => {
       FORM_URLENCODED
     )
 
-    if (isHandled(res)) {
-      dialogVisible.value = false
-      return
-    }
+    const data = res.data
+    Object.assign(editForm, {
+      partNumberId: data.partNumberId,
+      partNumber: data.partNumber,
+      partNameCn: data.partNameCn,
+      partNameEn: data.partNameEn,
+      specification: data.specification,
+      partType: data.partType,
+      category: data.category,
+      model: data.model,
+      drawingNumber: data.drawingNumber,
+      version: data.version,
+      unit: data.unit,
+      sourceType: data.sourceType,
+      lotControl: Number(data.lotControl) === 1,
+      status: Number(data.status) === 1,
+      remark: data.remark
+    })
+  } catch (error) {
+    dialogVisible.value = false
 
-    if (res?.code === 200) {
-      const data = res.data
-      Object.assign(editForm, {
-        partNumberId: data.partNumberId,
-        partNumber: data.partNumber,
-        partNameCn: data.partNameCn,
-        partNameEn: data.partNameEn,
-        specification: data.specification,
-        partType: data.partType,
-        category: data.category,
-        model: data.model,
-        drawingNumber: data.drawingNumber,
-        version: data.version,
-        unit: data.unit,
-        sourceType: data.sourceType,
-        lotControl: Number(data.lotControl) === 1,
-        status: Number(data.status) === 1,
-        remark: data.remark
-      })
-    } else {
-      showApiError(res, 'custmat.companynumber.getFailed')
-      dialogVisible.value = false
-    }
-  } catch {
-    showMessage(t('custmat.companynumber.getFailed'))
+    reportError(error, t('custmat.companynumber.getFailed'))
     dialogVisible.value = false
   } finally {
     dialogLoading.value = false
@@ -665,16 +648,10 @@ const handleDelete = async (row) => {
       FORM_URLENCODED
     )
 
-    if (isHandled(res)) return
-
-    if (res?.code === 200) {
-      showMessage(res.message, 'success')
-      fetchCompanyNumberList()
-    } else {
-      showApiError(res, 'custmat.companynumber.operationFailed')
-    }
-  } catch {
-    showMessage(t('custmat.companynumber.operationFailed'))
+    showMessage(res.message, 'success')
+    fetchCompanyNumberList()
+  } catch (error) {
+    reportError(error, t('custmat.companynumber.operationFailed'))
   }
 }
 
@@ -706,17 +683,11 @@ const handleSave = async () => {
       remark: editForm.remark
     }, formRules, ['partNumberId']))
 
-    if (isHandled(res)) return
-
-    if (res?.code === 200) {
-      showMessage(res.message, 'success')
-      dialogVisible.value = false
-      fetchCompanyNumberList()
-    } else {
-      showApiError(res, 'custmat.companynumber.operationFailed')
-    }
-  } catch {
-    showMessage(t('custmat.companynumber.operationFailed'))
+    showMessage(res.message, 'success')
+    dialogVisible.value = false
+    fetchCompanyNumberList()
+  } catch (error) {
+    reportError(error, t('custmat.companynumber.operationFailed'))
   } finally {
     submitLoading.value = false
   }
@@ -762,7 +733,7 @@ const handleDownloadTemplate = async () => {
     await assertDownloadableBlob(res?.data, 'custmat.companynumber.downloadTemplateFailed')
     downloadBlob(res.data, `${t('custmat.companynumber.templateFileName')}.xlsx`)
   } catch (error) {
-    showMessage(error?.message || t('custmat.companynumber.downloadTemplateFailed'))
+    reportError(error, error?.message || t('custmat.companynumber.downloadTemplateFailed'))
   } finally {
     templateLoading.value = false
   }
@@ -775,7 +746,7 @@ const handleExport = async () => {
     await assertDownloadableBlob(res?.data, 'custmat.companynumber.exportFailed')
     downloadBlob(res.data, `${t('custmat.companynumber.exportFileName')}.xlsx`)
   } catch (error) {
-    showMessage(error?.message || t('custmat.companynumber.exportFailed'))
+    reportError(error, error?.message || t('custmat.companynumber.exportFailed'))
   } finally {
     exportLoading.value = false
   }
@@ -788,8 +759,8 @@ const handleImportSubmit = async () => {
   // （表现为上传时 net::ERR_UPLOAD_FILE_CHANGED），这里提前尝试读取以给出明确提示
   try {
     await importFile.value.slice(0, 1).arrayBuffer()
-  } catch {
-    showMessage(t('custmat.companynumber.fileChangedError'))
+  } catch (error) {
+    reportError(error, t('custmat.companynumber.fileChangedError'))
     importFile.value = null
     importFileList.value = []
     return
@@ -802,17 +773,11 @@ const handleImportSubmit = async () => {
 
     const res = await post(IMPORT_COMPANY_NUMBER_API.IMPORT_COMPANY_NUMBER, formData)
 
-    if (isHandled(res)) return
-
-    if (res?.code === 200) {
-      showMessage(res.message || t('common.success'), 'success')
-      importDialogVisible.value = false
-      fetchCompanyNumberList()
-    } else {
-      showApiError(res, 'custmat.companynumber.operationFailed')
-    }
-  } catch {
-    showMessage(t('custmat.companynumber.operationFailed'))
+    showMessage(res.message || t('common.success'), 'success')
+    importDialogVisible.value = false
+    fetchCompanyNumberList()
+  } catch (error) {
+    reportError(error, t('custmat.companynumber.operationFailed'))
   } finally {
     importLoading.value = false
   }

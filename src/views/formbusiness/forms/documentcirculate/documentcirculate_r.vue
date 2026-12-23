@@ -425,7 +425,7 @@
           :data="addReviewUserList"
           border
           stripe
-          max-height="400"
+          max-height="370"
           class="add-review-select-table dialog-select-table"
           :row-class-name="({ row }) => (getAddReviewDisabledReason(row) ? 'add-review-row-disabled' : '')"
           :header-cell-style="{ background: '#f5f7fa' }"
@@ -491,7 +491,8 @@
 <script setup>
 import { reactive, ref, computed, onMounted, onBeforeUnmount, nextTick, watch } from 'vue'
 import i18n from '@/i18n'
-import { ElMessage, ElMessageBox, ElNotification } from 'element-plus'
+import { ElMessageBox } from 'element-plus'
+import { ElMessage, ElNotification, reportError } from '@/utils/message'
 import zhCn from 'element-plus/dist/locale/zh-cn.mjs'
 import en from 'element-plus/dist/locale/en.mjs'
 import { Upload, Lock, Link, Grid, Plus, Minus, Close, MagicStick, Rank } from '@element-plus/icons-vue'
@@ -509,7 +510,7 @@ import Highlight from '@tiptap/extension-highlight'
 import TextAlign from '@tiptap/extension-text-align'
 import Placeholder from '@tiptap/extension-placeholder'
 import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table'
-import { post, isHandled } from '@/utils/request'
+import { post } from '@/utils/request'
 import {
   INIT_DOCUMENTCIRCULATE_API,
   GET_DOCUMENTCIRCULATE_API,
@@ -725,7 +726,6 @@ onBeforeUnmount(() => {
   destroyAddReviewSortable()
 })
 
-
 const uploading = ref(false)
 const uploadedAttachments = ref([])
 const fileInputRef = ref(null)
@@ -806,15 +806,14 @@ async function fetchAddReviewUserList () {
       pageSize: String(addReviewPagination.pageSize),
       totalCount: String(addReviewPagination.totalCount || 0)
     }, { silentForbiddenError: false })
+
     if (requestId !== addReviewListRequestId) return
-    if (!res || !isSuccessCode(res.code)) {
-      addReviewUserList.value = []
-      addReviewPagination.totalCount = 0
-      return
-    }
+
     addReviewUserList.value = Array.isArray(res.data) ? res.data : []
     addReviewPagination.totalCount = Number(res.totalCount) || 0
-  } catch {
+  } catch (error) {
+    reportError(error)
+
     if (requestId !== addReviewListRequestId) return
     addReviewUserList.value = []
     addReviewPagination.totalCount = 0
@@ -949,16 +948,17 @@ async function saveAddReviewRow (row, isUpdate) {
       userName: row.userName || null,
       sortOrder: String(row.sortOrder)
     }
-    const res = await post(
+    await post(
       INSERT_FORM_ADD_REVIEW_API,
       payload,
       { silentForbiddenError: false }
     )
-    if (res && isSuccessCode(res.code)) {
-      row.persisted = true
-      row.dirty = false
-    }
-  } catch {
+
+    row.persisted = true
+    row.dirty = false
+  } catch (error) {
+    reportError(error)
+
     // 静默：失败时保留 dirty，保存表单时再补一次
   }
 }
@@ -1000,7 +1000,9 @@ async function deleteAddReviewRecord (sortOrder, userId) {
       skipDedupe: true,
       silentForbiddenError: false
     })
-  } catch {
+  } catch (error) {
+    reportError(error)
+
     // 静默：删除失败不打断页面操作
   }
 }
@@ -1113,18 +1115,17 @@ async function saveAddReviewRowsBatch (rows) {
     }))
   if (!list.length) return
   try {
-    const res = await post(UPDATE_FORM_ADD_REVIEW_API, list, { silentForbiddenError: false })
-    if (res && isSuccessCode(res.code)) {
-      rows.forEach((row) => {
-        if (row.userId) {
-          row.persisted = true
-          row.dirty = false
-        }
-      })
-    } else if (isBadRequestResponse(res)) {
-      showFormActionNotice(res?.message || t('formbusiness.documentcirculate.addReviewReorderFailed'), 'warning')
-    }
-  } catch {
+    await post(UPDATE_FORM_ADD_REVIEW_API, list, { silentForbiddenError: false })
+
+    rows.forEach((row) => {
+      if (row.userId) {
+        row.persisted = true
+        row.dirty = false
+      }
+    })
+  } catch (error) {
+    reportError(error)
+
     // 静默：失败时保留 dirty，保存表单时再补一次
   }
 }
@@ -1149,28 +1150,20 @@ async function fetchFullReviewFlow () {
       headers: { 'Content-Type': 'multipart/form-data' },
       silentForbiddenError: false
     })
-    if (isForbiddenCode(res?.code)) {
-      showForbiddenResult()
-      workflowDrawerVisible.value = false
-      return
-    }
-    if (!res || res.code !== 200) {
-      workflowDrawerVisible.value = false
-      if (isBadRequestResponse(res)) {
-        showBadRequestResult(res?.message)
-      } else {
-        if (Number(res?.code) === 400) { ElMessage.warning(res?.message || t('formbusiness.documentcirculate.workflowLoadFailed')) } else { ElMessage.error(res?.message || t('formbusiness.documentcirculate.workflowLoadFailed')) }
-      }
-      return
-    }
+
     const data = res.data || {}
     workflowOverview.formId = data.formId || ''
     workflowOverview.rejectCount = Number(data.rejectCount) || 0
     workflowOverview.stepReviewList = Array.isArray(data.stepReviewList)
       ? data.stepReviewList
       : (Array.isArray(data.stepReviewFlowList) ? data.stepReviewFlowList : [])
-  } catch {
-    ElMessage.error(t('formbusiness.documentcirculate.workflowLoadFailed'))
+  } catch (error) {
+    if (error.code === 403) showForbiddenResult()
+    if (error.code === 400) showBadRequestResult(error.message)
+
+    workflowDrawerVisible.value = false
+
+    reportError(error, t('formbusiness.documentcirculate.workflowLoadFailed'))
   } finally {
     workflowDrawerLoading.value = false
   }
@@ -1230,23 +1223,6 @@ function isStepFieldEditable (fieldKey) {
 
 function isAnyStepFieldVisible (fieldKeys) {
   return fieldKeys.some(key => isStepFieldVisible(key))
-}
-
-function isForbiddenCode (code) {
-  return String(code) === '403'
-}
-
-/** 402：业务性校验未通过（如加签人员规则等），以告警而非错误呈现 */
-function isValidationWarningCode (code) {
-  return String(code) === '402'
-}
-
-function isBadRequestResponse (res) {
-  return Number(res?.code) === 400
-}
-
-function isSuccessCode (code) {
-  return String(code) === '200'
 }
 
 function showResult (status, titleKey, subTitleKey) {
@@ -1317,7 +1293,7 @@ async function ensureFormbusinessModuleSelected () {
   }
   try {
     const res = await post(MODULE_API.GET_MODULES)
-    if (!res || res.code !== 200) return false
+
     const list = Array.isArray(res.data) ? res.data : []
     const matched = list.find((m) => {
       const seg = String(m?.path || '').split('/').filter(Boolean)[0]
@@ -1337,7 +1313,9 @@ async function ensureFormbusinessModuleSelected () {
       nameEn
     )
     return !!matched.moduleId
-  } catch {
+  } catch (error) {
+    reportError(error)
+
     return false
   }
 }
@@ -1427,24 +1405,16 @@ async function getDocumentCirculateDetail (formId) {
         silentForbiddenError: false
       }
     )
-    if (!res) return
-    if (isForbiddenCode(res.code)) {
-      showForbiddenResult()
-      return
-    }
-    if (res.code !== 200) {
-      if (isBadRequestResponse(res)) {
-        showBadRequestResult(res?.message)
-      } else {
-        if (Number(res?.code) === 400) { ElMessage.warning(res.message) } else { ElMessage.error(res.message) }
-      }
-      return
-    }
+
     await bindFormData(res.data || {})
     if (isStepFieldVisible('Reject')) {
       await fetchRejectStepDrop()
     }
-  } catch {}
+  } catch (error) {
+    if (error.code === 403) showForbiddenResult()
+    if (error.code === 400) showBadRequestResult(error.message)
+    reportError(error)
+  }
 }
 
 /** InitDocumentCirculate：新建传签单初始化。返回完整实体则直接 bind，仅返回 formId 时再拉详情 */
@@ -1456,18 +1426,7 @@ async function initDocumentCirculate () {
       headers: { 'Content-Type': 'multipart/form-data' },
       silentForbiddenError: false
     })
-    if (isForbiddenCode(res?.code)) {
-      showForbiddenResult()
-      return
-    }
-    if (!res || res.code !== 200) {
-      if (isBadRequestResponse(res)) {
-        showBadRequestResult(res?.message)
-      } else if (res?.message) {
-        if (Number(res?.code) === 400) { ElMessage.warning(res.message) } else { ElMessage.error(res.message) }
-      }
-      return
-    }
+
     const raw = res.data
     if (raw == null) return
     if (typeof raw === 'object' && !Array.isArray(raw)) {
@@ -1477,7 +1436,11 @@ async function initDocumentCirculate () {
     const newFormId = String(raw)
     form.formId = newFormId
     await getDocumentCirculateDetail(newFormId)
-  } catch {}
+  } catch (error) {
+    if (error.code === 403) showForbiddenResult()
+    if (error.code === 400) showBadRequestResult(error.message)
+    reportError(error)
+  }
 }
 
 function buildSaveDocumentCirculatePayload () {
@@ -1502,47 +1465,21 @@ async function onSubmit () {
   saving.value = true
   try {
     const res = await saveDocumentCirculateRequest()
-    if (isForbiddenCode(res?.code)) {
-      showFormActionNotice(t('formbusiness.documentcirculate.forbiddenResultSubTitle'), 'warning')
-    } else if (isHandled(res)) {
-      // 请求未真正到达后端，request.js 已提示过一次
-    } else if (res && isSuccessCode(res.code)) {
-      if (!form.formId && res.data) form.formId = String(res.data)
-      isSubmitScenario.value = false
-      formRef.value?.clearValidate()
-      showFormActionNotice(res.message || t('messages.saveSuccess'), 'success')
-    } else if (isValidationWarningCode(res?.code)) {
-      showFormActionNotice(res?.message, 'warning')
-    } else if (isBadRequestResponse(res)) {
-      showFormActionNotice(res?.message || t('formbusiness.documentcirculate.badRequestFallbackMessage'), 'warning')
-    } else {
-      showFormActionNotice(res?.message || t('messages.saveError'), 'error')
-    }
-  } catch {} finally {
+
+    if (!form.formId && res.data) form.formId = String(res.data)
+    isSubmitScenario.value = false
+    formRef.value?.clearValidate()
+    showFormActionNotice(res.message || t('messages.saveSuccess'), 'success')
+  } catch (error) {
+    reportError(error)
+  } finally {
     saving.value = false
   }
 }
 
 async function saveDocumentCirculateBeforeSubmit () {
   const saveRes = await saveDocumentCirculateRequest()
-  if (isForbiddenCode(saveRes?.code)) {
-    showFormActionNotice(t('formbusiness.documentcirculate.forbiddenResultSubTitle'), 'warning')
-    return false
-  }
-  // 请求未真正到达后端（网络异常/超时等），request.js 已提示过一次，不能当作保存成功放行
-  if (isHandled(saveRes)) {
-    return false
-  }
-  if (!saveRes || !isSuccessCode(saveRes.code)) {
-    if (isValidationWarningCode(saveRes?.code)) {
-      showFormActionNotice(saveRes?.message, 'warning')
-    } else if (isBadRequestResponse(saveRes)) {
-      showFormActionNotice(saveRes?.message || t('formbusiness.documentcirculate.badRequestFallbackMessage'), 'warning')
-    } else {
-      showFormActionNotice(saveRes?.message || t('messages.saveError'), 'error')
-    }
-    return false
-  }
+
   if (!form.formId && saveRes.data) form.formId = String(saveRes.data)
   return true
 }
@@ -1600,16 +1537,11 @@ async function batchUpload (filesToUpload) {
       skipDedupe: true,
       timeout: UPLOAD_API_TIMEOUT
     })
-    if (res && isSuccessCode(res.code)) {
-      const files = Array.isArray(res.data) ? res.data : []
-      uploadedAttachments.value = [...uploadedAttachments.value, ...files]
-    } else if (isHandled(res)) {
-      // 请求未真正到达后端，request.js 已提示过一次
-    } else {
-      showFormActionNotice(res?.message || t('formbusiness.documentcirculate.uploadFailed'), 'error')
-    }
-  } catch {
-    showFormActionNotice(t('formbusiness.documentcirculate.uploadFailed'), 'error')
+
+    const files = Array.isArray(res.data) ? res.data : []
+    uploadedAttachments.value = [...uploadedAttachments.value, ...files]
+  } catch (error) {
+    reportError(error, t('formbusiness.documentcirculate.uploadFailed'))
   } finally {
     uploading.value = false
     if (fileInputRef.value) {
@@ -1668,19 +1600,16 @@ async function removeAttachment (file, idx) {
     const formData = new window.FormData()
     formData.append('attachmentId', String(getAttachmentId(file)))
     formData.append('attachmentPath', String(getAttachmentPath(file)))
-    const res = await post(DELETE_FILE_API, formData, {
+    await post(DELETE_FILE_API, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
       skipDedupe: true
     })
-    if (res && isSuccessCode(res.code)) {
-      uploadedAttachments.value.splice(idx, 1)
-    } else if (isBadRequestResponse(res)) {
-      showBadRequestResult(res?.message)
-    } else {
-      ElMessage({ message: res?.message || t('formbusiness.documentcirculate.deleteFailed'), type: 'error', plain: true, showClose: true })
-    }
-  } catch {
-    ElMessage({ message: t('formbusiness.documentcirculate.deleteFailed'), type: 'error', plain: true, showClose: true })
+
+    uploadedAttachments.value.splice(idx, 1)
+  } catch (error) {
+    if (error.code === 400) showBadRequestResult(error.message)
+
+    reportError(error, t('formbusiness.documentcirculate.deleteFailed'))
   } finally {
     attachmentActionKeys.delete(key)
   }
@@ -1715,21 +1644,16 @@ async function resolveTokenFormId (tokenValue) {
       silentForbiddenError: false,
       useServerAuthMessage: true
     })
-    if (isForbiddenCode(res?.code)) {
-      showForbiddenResult()
-      return ''
-    }
-    if (!res || res.code !== 200) {
-      if (isBadRequestResponse(res)) {
-        showBadRequestResult(res?.message)
-      }
-      return ''
-    }
+
     const data = res.data || {}
     const loginNo = data.loginNo ?? data.userNo ?? data.LoginNo ?? data.UserNo
     if (loginNo) userStore.loginNo = String(loginNo)
     return data.formId != null ? String(data.formId) : ''
-  } catch {
+  } catch (error) {
+    if (error.code === 403) showForbiddenResult()
+    if (error.code === 400) showBadRequestResult(error.message)
+    reportError(error)
+
     return ''
   }
 }
@@ -1772,8 +1696,8 @@ onMounted(async () => {
     } else {
       await initDocumentCirculate()
     }
-  } catch {
-    ElMessage.error(t('formbusiness.messages.loadError'))
+  } catch (error) {
+    reportError(error, t('formbusiness.messages.loadError'))
   } finally {
     loading.value = false
   }
@@ -2271,7 +2195,7 @@ onMounted(async () => {
 
 .add-review-table-wrap {
   position: relative;
-  min-height: 360px;
+  min-height: 330px;
   margin-bottom: 16px;
 }
 
@@ -2291,7 +2215,6 @@ onMounted(async () => {
 .approval-divider {
   margin: 6px 0 24px;
 }
-
 
 .attachment-row :deep(.el-form-item__label),
 .approval-comment-row :deep(.el-form-item__label) {
@@ -2393,6 +2316,13 @@ onMounted(async () => {
   pointer-events: none;
 }
 
+.dialog-footer-row {
+  padding-top: 0;
+}
+
+.add-review-filter-form .el-form-item {
+  margin-bottom: 0;
+}
 
 </style>
 

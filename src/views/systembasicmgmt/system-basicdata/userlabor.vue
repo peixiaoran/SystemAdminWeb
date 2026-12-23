@@ -115,9 +115,10 @@
 
 <script setup>
 import { ref, reactive, onMounted, onUnmounted, nextTick } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessageBox } from 'element-plus'
+import { ElMessage } from '@/utils/message'
 import { useI18n } from 'vue-i18n'
-import { post, isHandled } from '@/utils/request'
+import { post } from '@/utils/request'
 import { emptyToNull } from '@/utils/payload'
 import {
   GET_USERLABOR_LIST_API,
@@ -172,26 +173,21 @@ const showMessage = (message, type = 'error') => {
 }
 
 /** 401/403 由全局拦截器统一处理，这里不再重复提示 */
-const showApiError = (res, fallbackKey = 'systembasicmgmt.userLabor.getFailed') => {
-  if (res?.code === 401 || res?.code === 403) return
-  showMessage(res?.message || t(fallbackKey), Number(res?.code) === 400 ? 'warning' : 'error')
-}
 
 const fetchLaborList = async () => {
   loading.value = true
-  const res = await post(GET_USERLABOR_LIST_API.GET_USERLABOR_LIST, {
-    laborName: filters.laborName,
-    pageIndex: pagination.pageIndex,
-    pageSize: pagination.pageSize
-  })
-  if (res?.code === 200) {
+  try {
+    const res = await post(GET_USERLABOR_LIST_API.GET_USERLABOR_LIST, {
+      laborName: filters.laborName,
+      pageIndex: pagination.pageIndex,
+      pageSize: pagination.pageSize
+    })
+
     laborList.value = res.data || []
     pagination.totalCount = res.totalCount || 0
-  } else {
-    showApiError(res)
-    laborList.value = []
+  } finally {
+    loading.value = false
   }
-  loading.value = false
 }
 
 const scheduleSearch = () => {
@@ -232,18 +228,17 @@ const handleAdd = () => {
 
 const handleEdit = async (row) => {
   dialogLoading.value = true
-  dialogVisible.value = true
-  isEdit.value = true
-  const formData = new FormData()
-  formData.append('laborId', row.laborId)
-  const res = await post(GET_USER_LABOR_ENTITY_API.GET_USER_LABOR_ENTITY, formData)
-  if (res?.code === 200) {
+  try {
+    dialogVisible.value = true
+    isEdit.value = true
+    const formData = new FormData()
+    formData.append('laborId', row.laborId)
+    const res = await post(GET_USER_LABOR_ENTITY_API.GET_USER_LABOR_ENTITY, formData)
+
     Object.assign(editForm, res.data)
-  } else {
-    showApiError(res)
-    dialogVisible.value = false
+  } finally {
+    dialogLoading.value = false
   }
-  dialogLoading.value = false
 }
 
 const handleDelete = async (row) => {
@@ -259,14 +254,9 @@ const handleDelete = async (row) => {
   const formData = new FormData()
   formData.append('laborId', row.laborId)
   const res = await post(DELETE_USER_LABOR_API.DELETE_USER_LABOR, formData)
-  if (isHandled(res)) {
-    // 错误已由 request.js 提示，无需再按成功处理
-  } else if (res?.code === 200) {
-    showMessage(res.message, 'success')
-    fetchLaborList()
-  } else {
-    showApiError(res)
-  }
+
+  showMessage(res.message, 'success')
+  fetchLaborList()
 }
 
 const handleSave = async () => {
@@ -274,18 +264,16 @@ const handleSave = async () => {
   if (!valid) return
 
   submitLoading.value = true
-  const api = isEdit.value ? UPDATE_USER_LABOR_API.UPDATE_USER_LABOR : INSERT_USER_LABOR_API.INSERT_USER_LABOR
-  const res = await post(api, emptyToNull({ ...editForm }, formRules, ['laborId']))
-  if (isHandled(res)) {
-    // 错误已由 request.js 提示，无需再按成功处理
-  } else if (res?.code === 200) {
+  try {
+    const api = isEdit.value ? UPDATE_USER_LABOR_API.UPDATE_USER_LABOR : INSERT_USER_LABOR_API.INSERT_USER_LABOR
+    const res = await post(api, emptyToNull({ ...editForm }, formRules, ['laborId']))
+
     showMessage(res.message, 'success')
     dialogVisible.value = false
     fetchLaborList()
-  } else {
-    showApiError(res, 'systembasicmgmt.userLabor.operationFailed')
+  } finally {
+    submitLoading.value = false
   }
-  submitLoading.value = false
 }
 
 const handleDialogClose = () => {

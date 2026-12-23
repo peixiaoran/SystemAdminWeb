@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ElMessage } from 'element-plus'
+import { reportError } from '@/utils/message'
 import { post } from '@/utils/request'
 import { LOGOUT_API, ME_API } from '@/config/api/login/api'
 import { clearAuthStorage } from '@/utils/sessionCleanup'
@@ -8,14 +8,8 @@ import i18n from '@/i18n'
 let meInFlightPromise = null
 let lastMeAt = 0
 const ME_TTL_MS = 30 * 1000
-const LOGOUT_FAILED_MSG = '登出失败，请重试'
-
-const getResultCode = (response) => Number(response?.code ?? response?.Code)
-
-const isSuccessResult = (response) => getResultCode(response) === 200
 
 /** 登出 Result 406：JWT/会话已失效 */
-const isLogoutSessionExpired = (response) => getResultCode(response) === 406
 
 const parseMeUser = (data) => {
   if (!data) return null
@@ -81,10 +75,11 @@ export const useUserStore = defineStore('user', {
 
       meInFlightPromise = (async () => {
         try {
-          const res = await post(ME_API.ME, {}, { silentAuthError: false, disableAutoLogout: true })
+          const res = await post(ME_API.ME, {}, { disableAutoLogout: true })
+
           const user = parseMeUser(res?.data)
 
-          if (isSuccessResult(res) && user) {
+          if (user) {
             this.setUserInfo(user)
             if (user.roles.length || user.permissions.length) {
               this.setRolesAndPermissions(user.roles, user.permissions)
@@ -96,7 +91,9 @@ export const useUserStore = defineStore('user', {
           clearAuthStorage()
           this.resetState()
           return false
-        } catch {
+        } catch (error) {
+          reportError(error)
+
           return this.isLoggedIn
         } finally {
           meInFlightPromise = null
@@ -108,24 +105,16 @@ export const useUserStore = defineStore('user', {
 
     async logout() {
       try {
-        const response = await post(LOGOUT_API.USER_LOGOUT)
-        const sessionExpired = isLogoutSessionExpired(response)
-
-        if (isSuccessResult(response) || sessionExpired) {
+        const response = await post(LOGOUT_API.USER_LOGOUT, {}, { silentErrorCodes: [406] })
+        clearAuthStorage()
+        return { success: true, data: response.data ?? null, message: response.message || '' }
+      } catch (error) {
+        if (error.code === 406) {
           clearAuthStorage()
-          return {
-            success: true,
-            data: sessionExpired ? null : (response?.data ?? null),
-            message: sessionExpired ? '' : (response?.message || '')
-          }
+          return { success: true, data: null, message: '' }
         }
-
-        const errorMsg = response?.message || LOGOUT_FAILED_MSG
-        ElMessage.error(errorMsg)
-        return { success: false, message: errorMsg }
-      } catch {
-        ElMessage.error(LOGOUT_FAILED_MSG)
-        return { success: false, message: LOGOUT_FAILED_MSG }
+        reportError(error)
+        return { success: false, message: '' }
       } finally {
         this.resetState()
       }

@@ -69,8 +69,8 @@
 import { ref, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
-import { post, isHandled } from '@/utils/request'
+import { ElMessage, reportError } from '@/utils/message'
+import { post } from '@/utils/request'
 import echarts from '@/utils/echarts'
 import {
   GET_FORECAST_VERSION_DROP_API,
@@ -95,10 +95,6 @@ let areaChartInstance = null
 
 const showMessage = (message, type = 'error') => {
   ElMessage({ message, type, plain: true, showClose: true })
-}
-
-const showApiError = (res, fallbackKey) => {
-  showMessage(res?.message || t(fallbackKey), Number(res?.code) === 400 ? 'warning' : 'error')
 }
 
 const renderBarChart = (rows) => {
@@ -175,20 +171,14 @@ const fetchChartData = async () => {
       versionIds: selectedVersionIds.value.map(String)
     })
 
-    if (isHandled(res)) return
-
-    if (res?.code === 200) {
-      partInfo.value = res.data?.partInfo || null
-      const rows = Array.isArray(res.data?.versions) ? res.data.versions : []
-      renderBarChart(rows)
-      renderAreaChart(rows)
-      await nextTick()
-      handleResize()
-    } else {
-      showApiError(res, 'custmat.numbertrendchart.getFailed')
-    }
-  } catch {
-    showMessage(t('custmat.numbertrendchart.getFailed'))
+    partInfo.value = res.data?.partInfo || null
+    const rows = Array.isArray(res.data?.versions) ? res.data.versions : []
+    renderBarChart(rows)
+    renderAreaChart(rows)
+    await nextTick()
+    handleResize()
+  } catch (error) {
+    reportError(error, t('custmat.numbertrendchart.getFailed'))
   } finally {
     loading.value = false
   }
@@ -198,17 +188,11 @@ const fetchVersionOptions = async () => {
   try {
     const res = await post(GET_FORECAST_VERSION_DROP_API.GET_FORECAST_VERSION_DROP, {})
 
-    if (isHandled(res)) return
-
-    if (res?.code === 200) {
-      versionOptions.value = Array.isArray(res.data) ? res.data : []
-      selectedVersionIds.value = versionOptions.value.slice(0, 7).map((item) => item.versionId)
-      await fetchChartData()
-    } else {
-      showApiError(res, 'custmat.numbertrendchart.getVersionFailed')
-    }
-  } catch {
-    showMessage(t('custmat.numbertrendchart.getVersionFailed'))
+    versionOptions.value = Array.isArray(res.data) ? res.data : []
+    selectedVersionIds.value = versionOptions.value.slice(0, 7).map((item) => item.versionId)
+    await fetchChartData()
+  } catch (error) {
+    reportError(error, t('custmat.numbertrendchart.getVersionFailed'))
   }
 }
 

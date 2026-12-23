@@ -263,7 +263,7 @@
 <script setup>
 import { reactive, ref, computed, onMounted } from 'vue'
 import i18n from '@/i18n'
-import { ElMessage } from 'element-plus'
+import { ElMessage, reportError } from '@/utils/message'
 import zhCn from 'element-plus/dist/locale/zh-cn.mjs'
 import en from 'element-plus/dist/locale/en.mjs'
 import { Lock, Calendar } from '@element-plus/icons-vue'
@@ -397,28 +397,20 @@ async function fetchFullReviewFlow () {
       headers: { 'Content-Type': 'multipart/form-data' },
       silentForbiddenError: false
     })
-    if (isForbiddenCode(res?.code)) {
-      showForbiddenResult()
-      workflowDrawerVisible.value = false
-      return
-    }
-    if (!res || res.code !== 200) {
-      workflowDrawerVisible.value = false
-      if (isBadRequestResponse(res)) {
-        showBadRequestResult(res?.message)
-      } else {
-        if (Number(res?.code) === 400) { ElMessage.warning(res?.message || t('formbusiness.documentcirculate.workflowLoadFailed')) } else { ElMessage.error(res?.message || t('formbusiness.documentcirculate.workflowLoadFailed')) }
-      }
-      return
-    }
+
     const data = res.data || {}
     workflowOverview.formId = data.formId || ''
     workflowOverview.rejectCount = Number(data.rejectCount) || 0
     workflowOverview.stepReviewList = Array.isArray(data.stepReviewList)
       ? data.stepReviewList
       : (Array.isArray(data.stepReviewFlowList) ? data.stepReviewFlowList : [])
-  } catch {
-    ElMessage.error(t('formbusiness.documentcirculate.workflowLoadFailed'))
+  } catch (error) {
+    if (error.code === 403) showForbiddenResult()
+    if (error.code === 400) showBadRequestResult(error.message)
+
+    workflowDrawerVisible.value = false
+
+    reportError(error, t('formbusiness.documentcirculate.workflowLoadFailed'))
   } finally {
     workflowDrawerLoading.value = false
   }
@@ -466,14 +458,6 @@ function isStepFieldVisible (fieldKey) {
 
 function isAnyStepFieldVisible (fieldKeys) {
   return fieldKeys.some(key => isStepFieldVisible(key))
-}
-
-function isForbiddenCode (code) {
-  return String(code) === '403'
-}
-
-function isBadRequestResponse (res) {
-  return Number(res?.code) === 400
 }
 
 function showForbiddenResult () {
@@ -524,7 +508,7 @@ async function ensureFormbusinessModuleSelected () {
   }
   try {
     const res = await post(MODULE_API.GET_MODULES)
-    if (!res || res.code !== 200) return false
+
     const list = Array.isArray(res.data) ? res.data : []
     const matched = list.find((m) => {
       const seg = String(m?.path || '').split('/').filter(Boolean)[0]
@@ -544,7 +528,9 @@ async function ensureFormbusinessModuleSelected () {
       nameEn
     )
     return !!matched.moduleId
-  } catch {
+  } catch (error) {
+    reportError(error)
+
     return false
   }
 }
@@ -612,21 +598,13 @@ async function getDocumentCirculateDetail (formId) {
         silentForbiddenError: false
       }
     )
-    if (!res) return
-    if (isForbiddenCode(res.code)) {
-      showForbiddenResult()
-      return
-    }
-    if (res.code !== 200) {
-      if (isBadRequestResponse(res)) {
-        showBadRequestResult(res?.message)
-      } else {
-        if (Number(res?.code) === 400) { ElMessage.warning(res.message) } else { ElMessage.error(res.message) }
-      }
-      return
-    }
+
     bindFormData(res.data || {})
-  } catch {}
+  } catch (error) {
+    if (error.code === 403) showForbiddenResult()
+    if (error.code === 400) showBadRequestResult(error.message)
+    reportError(error)
+  }
 }
 
 function formatFileSize (sizeKB) {
@@ -696,21 +674,16 @@ async function resolveTokenFormId (tokenValue) {
       silentForbiddenError: false,
       useServerAuthMessage: true
     })
-    if (isForbiddenCode(res?.code)) {
-      showForbiddenResult()
-      return ''
-    }
-    if (!res || res.code !== 200) {
-      if (isBadRequestResponse(res)) {
-        showBadRequestResult(res?.message)
-      }
-      return ''
-    }
+
     const data = res.data || {}
     const loginNo = data.loginNo ?? data.userNo ?? data.LoginNo ?? data.UserNo
     if (loginNo) userStore.loginNo = String(loginNo)
     return data.formId != null ? String(data.formId) : ''
-  } catch {
+  } catch (error) {
+    if (error.code === 403) showForbiddenResult()
+    if (error.code === 400) showBadRequestResult(error.message)
+    reportError(error)
+
     return ''
   }
 }
@@ -736,8 +709,8 @@ onMounted(async () => {
       form.formId = String(routeFormId)
       await getDocumentCirculateDetail(form.formId)
     }
-  } catch {
-    ElMessage.error(t('formbusiness.messages.loadError'))
+  } catch (error) {
+    reportError(error, t('formbusiness.messages.loadError'))
   } finally {
     loading.value = false
   }

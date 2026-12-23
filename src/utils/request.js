@@ -1,23 +1,10 @@
 import axios from 'axios'
 import i18n from '@/i18n'
-import { ElMessage } from 'element-plus'
+import { ElMessage, reportError } from '@/utils/message'
 import { BASE_API_URL, API_TIMEOUT, REFRESH_TOKEN_API } from '@/config/api/login/api'
 import { clearClientSession } from '@/utils/sessionCleanup'
 
-/**
- * post() 错误处理约定：
- * - HTTP 200 + code 200：返回后端原始响应
- * - HTTP 401/403（或仍返回 HTTP 200 但 body.code 为 401/403）：清理会话并跳转 /login、/403；
- *   传 silentAuthError/silentForbiddenError = false 时改为返回 __isHttpError 响应
- *   传 useServerAuthMessage: true 时，401 提示优先使用后端返回的 message
- *   登录/匿名接口传 allowLoginBusinessCodes: true：不触发登出/跳转与 Token 续期，直接返回业务响应
- * - 其余非 2xx 响应：若响应体为 Result 结构（含 code），原样返回业务响应，由页面按 code/message 处理；
- *   否则（非 Result 错误、超时、断网）toast 提示并返回 handled 失败响应
- *   { code: 200, success: false, __handled: true }，页面用 isHandled(res) 判断后直接 return
- * - 真实 401 会先用 RefreshToken 静默续期并重放原请求（skipTokenRefresh: true 可跳过），续期失败才进入 401 分支
- * - 请求被去重取消时 reject，调用方需忽略
- * postBlob() 不走上述约定，任何错误都直接 reject。
- */
+/** 成功返回数据；失败统一提示并抛出异常，请求取消不提示。 */
 
 // 部署基路径工具（history 模式，生产为 /systemadminweb/，开发为 /）
 const APP_BASE_URL = (import.meta.env.BASE_URL || '/').replace(/\/*$/, '/')
@@ -43,7 +30,6 @@ const service = axios.create({
 })
 
 const DEBOUNCE_DELAY = 100
-const TOAST_THROTTLE_MS = 5000
 
 const AUTH_EXPIRED_MESSAGE_KEY = '__auth_expired_message__'
 const FORBIDDEN_MESSAGE_KEY = '__forbidden_message__'
@@ -54,7 +40,6 @@ const SKIP_TRACK_PATHS = new Set(['/', '/login', '/module-select', '/403', '/404
 const SKIP_REDIRECT_PATHS = new Set(['/', '/module-select', '/403', '/404', '/unlock'])
 
 const pendingRequests = new Map()
-const recentToasts = new Map()
 
 let has401ErrorOccurred = false
 
@@ -94,23 +79,9 @@ const showToast = (message, type = 'error') => {
   ElMessage({ type, message, duration: 3000, plain: true, showClose: true })
 }
 
-// 同一文案在窗口期内只提示一次，不同错误互不遮蔽
-const showThrottledToast = (message, type = 'error') => {
-  const now = Date.now()
-  const last = recentToasts.get(message)
-  if (last !== undefined && now - last <= TOAST_THROTTLE_MS) return
-
-  for (const [key, ts] of recentToasts) {
-    if (now - ts > TOAST_THROTTLE_MS) recentToasts.delete(key)
-  }
-
-  recentToasts.set(message, now)
-  showToast(message, type)
-}
-
 const isTimeoutError = (error) => {
   if (!error) return false
-  if (error.code === 'ECONNABORTED' || error.code === 'TIMEOUT') return true
+  if (['ECONNABORTED', 'ETIMEDOUT', 'TIMEOUT'].includes(error.code)) return true
   const msg = typeof error.message === 'string' ? error.message.toLowerCase() : ''
   return msg.includes('timeout')
 }
@@ -140,26 +111,17 @@ const serializeBody = (body) => {
 const generateRequestKey = ({ method, url, params, data }) =>
   `${method}:${url}:${serializeBody(params)}:${serializeBody(data)}`
 
-const createHandledResponse = ({ success, handled = false }) => ({
-  code: 200,
-  data: null,
-  totalCount: 0,
-  message: '',
-  success,
-  ...(handled ? { __handled: true } : {})
-})
-
-const createAuthFailureResponse = (code, message) => ({
-  code,
-  data: null,
-  message,
-  success: false,
-  __isHttpError: true
-})
-
-export const isHandled = (res) => res?.__handled === true
-
-export const isHttpError = (res) => res?.__isHttpError === true
+export class RequestError extends Error {
+  constructor(message, { code, status, data, response, cause, silent = false } = {}) {
+    super(message, { cause })
+    this.name = 'RequestError'
+    this.code = code
+    this.status = status
+    this.data = data
+    this.response = response
+    this.silent = silent
+  }
+}
 
 const isResultBody = (data) => {
   if (!data || typeof data !== 'object') return false
@@ -204,7 +166,7 @@ const handleLogout = ({ redirect = true } = {}) => {
 }
 
 const handleUnauthorized = (options = {}, serverMessage = '') => {
-  const { silentAuthError = true, disableAutoLogout = false, useServerAuthMessage = false } = options
+  const { disableAutoLogout = false, useServerAuthMessage = false } = options
   const serverMsg = typeof serverMessage === 'string' ? serverMessage.trim() : ''
   const unauthorizedMessage = useServerAuthMessage && serverMsg
     ? serverMsg
@@ -221,10 +183,6 @@ const handleUnauthorized = (options = {}, serverMessage = '') => {
     }
     handleLogout({ redirect: !disableAutoLogout })
   }
-
-  return silentAuthError === false
-    ? createAuthFailureResponse(401, unauthorizedMessage)
-    : createHandledResponse({ success: true })
 }
 
 const handleForbidden = (error = null, options = {}) => {
@@ -232,7 +190,7 @@ const handleForbidden = (error = null, options = {}) => {
   const forbiddenMessage = error?.response?.data?.message || t('systembasicmgmt.errorHandler.forbidden')
 
   if (silentForbiddenError === false) {
-    return createAuthFailureResponse(403, forbiddenMessage)
+    return false
   }
 
   const currentPath = getCurrentRoutePath()
@@ -242,7 +200,7 @@ const handleForbidden = (error = null, options = {}) => {
 
   window.location.replace(buildAppUrl('403'))
 
-  return createHandledResponse({ success: true })
+  return true
 }
 
 const logApiNotFound = (error, responseData) => {
@@ -259,27 +217,60 @@ const logApiNotFound = (error, responseData) => {
   )
 }
 
-const handleHttpErrorStatus = (error, options) => {
-  const { status, data: responseData } = error.response
+// 下载失败的响应也可能是 JSON Blob。
+const readErrorData = async (data) => {
+  if (typeof Blob !== 'undefined' && data instanceof Blob) {
+    try { return JSON.parse(await data.text()) } catch { return null }
+  }
+  return data
+}
 
-  if (status === 401) return handleUnauthorized(options, extractHttpErrorMessage(responseData, ''))
-  if (status === 403) return handleForbidden(error, options)
-
-  if (status === 408 || status === 504) {
-    showThrottledToast(t('systembasicmgmt.errorHandler.timeout'), 'error')
-    return createHandledResponse({ success: false, handled: true })
+const rejectRequest = async (cause, options = {}) => {
+  if (cause instanceof RequestError) throw cause
+  if (options.__isRefreshTokenRequest) throw cause
+  if (axios.isCancel(cause)) {
+    throw new RequestError('', { code: 'ERR_CANCELED', cause, silent: true })
   }
 
-  if (status === 404) logApiNotFound(error, responseData)
+  const response = cause.response
+  const data = await readErrorData(response?.data)
+  const status = response?.status
+  const code = isResultBody(data) ? Number(data.code ?? data.Code) : status
+  const timeout = isTimeoutError(cause) || status === 408 || status === 504
+  const fallback = timeout
+    ? t('systembasicmgmt.errorHandler.timeout')
+    : !response
+      ? t('systembasicmgmt.errorHandler.networkError')
+      : status >= 500
+        ? t('systembasicmgmt.errorHandler.serverError')
+        : t('systembasicmgmt.errorHandler.httpError', { status: code || status })
+  const message = timeout ? fallback : extractHttpErrorMessage(data, fallback)
+  const error = new RequestError(message, { code, status, data, response, cause })
 
-  const isServerFault = status >= 500
-  const fallback = isServerFault
-    ? t('systembasicmgmt.errorHandler.serverError')
-    : t('systembasicmgmt.errorHandler.httpError', { status })
+  if (!options.allowLoginBusinessCodes) {
+    if (status === 401 || code === 401) {
+      handleUnauthorized(options, message)
+      error.silent = true
+    } else if (status === 403 || code === 403) {
+      error.silent = handleForbidden({ response: { data } }, options)
+    }
+  }
+  if (status === 404) logApiNotFound(cause, data)
+  if (options.silentErrorCodes?.includes(code)) error.silent = true
+  const warning = options.allowLoginBusinessCodes ? [400, 401, 402, 409].includes(code) : [400, 402, 403, 409].includes(code)
+  reportError(error, message, warning ? 'warning' : 'error')
+  throw error
+}
 
-  showThrottledToast(extractHttpErrorMessage(responseData, fallback), isServerFault ? 'error' : 'warning')
-
-  return createHandledResponse({ success: false, handled: true })
+const resolveResponse = async (response) => {
+  const options = response.config || {}
+  if (options.__isRefreshTokenRequest) return response.data
+  const jsonBlob = options.responseType === 'blob' && /json/i.test(response.data?.type || response.headers?.['content-type'] || '')
+  const data = jsonBlob ? await readErrorData(response.data) : response.data
+  if (response.status >= 400 || (isResultBody(data) && Number(data.code ?? data.Code) !== 200)) {
+    return rejectRequest({ response: { ...response, data }, config: options }, options)
+  }
+  return options.rawResponse === true ? response : response.data
 }
 
 // ---------------------------------------------------------------------------
@@ -390,14 +381,18 @@ service.interceptors.response.use(
   (response) => {
     const requestKey = response.config?.requestKey
     if (requestKey) pendingRequests.delete(requestKey)
-    return response.config?.rawResponse === true ? response : response.data
+    return resolveResponse(response)
   },
-  (error) => {
+  async (error) => {
     // 被取消的请求：map 条目已属于更新的请求，此处不能删除
-    if (axios.isCancel(error)) return Promise.reject(error)
+    if (axios.isCancel(error)) return rejectRequest(error, error.config)
     const requestKey = error.config?.requestKey
     if (requestKey) pendingRequests.delete(requestKey)
-    return handleTokenRefresh(error)
+    try {
+      return await handleTokenRefresh(error)
+    } catch (failure) {
+      return rejectRequest(failure, error.config)
+    }
   }
 )
 
@@ -405,55 +400,19 @@ service.interceptors.response.use(
 // 对外 API
 // ---------------------------------------------------------------------------
 
-export const post = async (url, data, options = {}) => {
-  const {
-    skipDedupe = false,
-    allowLoginBusinessCodes = false,
-    skipTokenRefresh = false,
-    ...axiosOptions
-  } = options
-
-  try {
-    const response = await service({
-      url,
-      method: 'post',
-      data,
-      skipDedupe,
-      ...axiosOptions,
-      __skipTokenRefresh: allowLoginBusinessCodes || skipTokenRefresh
-    })
-
-    // 兼容仍以 HTTP 200 + body.code 表示会话/权限失效的接口
-    if (!allowLoginBusinessCodes) {
-      if (response?.code === 401) return handleUnauthorized(options, response?.message)
-      if (response?.code === 403) return handleForbidden(null, options)
-    }
-
-    return response
-  } catch (error) {
-    if (axios.isCancel(error)) return Promise.reject(error)
-
-    if (isTimeoutError(error)) {
-      showThrottledToast(t('systembasicmgmt.errorHandler.timeout'), 'error')
-      return createHandledResponse({ success: false, handled: true })
-    }
-
-    if (error?.response) {
-      const { status, data: responseData } = error.response
-      // 统一结果过滤器开启后业务失败以 HTTP 状态码返回：401/403 走鉴权流程，
-      // 登录/匿名接口（allowLoginBusinessCodes）及其余状态码原样返回 Result，页面仍按 code 判断
-      if (isResultBody(responseData) && (allowLoginBusinessCodes || (status !== 401 && status !== 403))) {
-        return responseData
-      }
-      return handleHttpErrorStatus(error, options)
-    }
-
-    showThrottledToast(t('systembasicmgmt.errorHandler.networkError'), 'error')
-    return createHandledResponse({ success: false, handled: true })
-  }
+export const post = (url, data, options = {}) => {
+  const { allowLoginBusinessCodes = false, skipTokenRefresh = false, ...axiosOptions } = options
+  return service({
+    url,
+    method: 'post',
+    data,
+    ...axiosOptions,
+    allowLoginBusinessCodes,
+    __skipTokenRefresh: allowLoginBusinessCodes || skipTokenRefresh
+  })
 }
 
-// 文件下载专用：返回完整响应，失败直接 reject 交给调用方处理
+// 下载成功返回完整响应，失败同样统一提示。
 export const postBlob = (url, data, options = {}) =>
   service({
     url,
@@ -467,7 +426,6 @@ export const postBlob = (url, data, options = {}) =>
 
 export const resetAuthErrorState = () => {
   has401ErrorOccurred = false
-  recentToasts.clear()
 }
 
 export default service

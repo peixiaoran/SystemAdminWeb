@@ -525,6 +525,17 @@ const pmenuRoutes = [
                 [ROUTE_CONFIG.META.AUTH]: true,
                 noTag: false
               }
+            },
+            {
+              path: 'workflowhandover',
+              name: 'WorkflowHandover',
+              component: () => import('../views/formbusiness/form-workflow/workflowhandover.vue'),
+              meta: {
+                title: 'route.workflowhandover',
+                icon: 'Switch',
+                [ROUTE_CONFIG.META.AUTH]: true,
+                noTag: false
+              }
             }
           ]
         },

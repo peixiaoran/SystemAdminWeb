@@ -90,8 +90,8 @@
 <script setup>
 import { ref, reactive, onMounted, computed, nextTick } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { ElMessage } from 'element-plus'
-import { post, resetAuthErrorState, isHandled } from '@/utils/request'
+import { ElMessage, reportError } from '@/utils/message'
+import { post, resetAuthErrorState } from '@/utils/request'
 import { LOGIN_API } from '@/config/api/login/api'
 import { useUserStore } from '@/stores/user'
 import { useI18n } from 'vue-i18n'
@@ -108,7 +108,6 @@ const credentialInputsReadonly = ref(true)
 const loginNoFieldName = `login_no_${Date.now()}`
 const passwordFieldName = `login_pwd_${Date.now()}`
 
-// 与 request.js 保持一致：401 整页刷新后在登录页补弹“登录已过期”提示
 const AUTH_EXPIRED_MESSAGE_KEY = '__auth_expired_message__'
 
 const loginForm = reactive({
@@ -133,7 +132,6 @@ onMounted(() => {
       })
     }
   } catch {
-    // ignore
   }
 
   // 重置表单验证状态
@@ -193,86 +191,26 @@ const applyLoginSuccess = (data, fallbackLoginNo = '') => {
   }
 }
 
-const handleLogin = () => {
+const handleLogin = async () => {
   if (!loginForm.loginNo || !loginForm.password) return
-
   loading.value = true
-
-  // 保存语言选择到localStorage
   localStorage.setItem('language', loginForm.language)
-
-  // 使用封装的post方法，它会使用环境变量中的API基础URL
-  post(
-    LOGIN_API.USER_LOGIN,
-    {
+  try {
+    const res = await post(LOGIN_API.USER_LOGIN, {
       loginNo: loginForm.loginNo,
       password: loginForm.password
-    },
-    { allowLoginBusinessCodes: true }
-  ).then(res => {
-      // 网络故障/超时等已在 request.js 内部提示过，这里直接复位，不做任何跳转
-      if (isHandled(res)) {
-        loading.value = false
-        return
-      }
-
-      const businessMsg = res?.message ?? ''
-      if (res.code === 200) {
-        const submittedLoginNo = loginForm.loginNo
-        loginForm.loginNo = ''
-        loginForm.password = ''
-        applyLoginSuccess(res?.data, submittedLoginNo)
-        loading.value = false
-      } else if (res.code === 406) {
-        // 账号不存在（UserNotFound）：留在登录页重试
-        ElMessage({
-          message: businessMsg,
-          type: 'error',
-          plain: true,
-          showClose: true
-        })
-        loading.value = false
-      } else if (res.code === 401 || res.code === 402) {
-        // 冻结：即将跳转解锁页
-        ElMessage({
-          message: businessMsg,
-          type: 'warning',
-          plain: true,
-          showClose: true,
-          duration: 3000
-        })
-        setTimeout(() => {
-          router.push('/unlock')
-        }, 1500)
-      } else if (res.code === 403) {
-        // 密码错误：留在登录页重试
-        ElMessage({
-          message: businessMsg,
-          type: 'error',
-          plain: true,
-          showClose: true
-        })
-        loading.value = false
-      } else {
-        // 其它未知业务错误：留在登录页重试
-        ElMessage({
-          message: businessMsg,
-          type: 'error',
-          plain: true,
-          showClose: true
-        })
-        loading.value = false
-      }
-    })
-    .catch(() => {
-      // 业务码与 401/403/网络错误均由 post 内部统一处理；此处仅兜底提示并复位 loading
-      ElMessage({
-        message: t('login.loginFailedTip'),
-        type: 'error',
-        plain: true,
-        showClose: true,
-      })
-      loading.value = false
-    })
+    }, { allowLoginBusinessCodes: true })
+    const submittedLoginNo = loginForm.loginNo
+    loginForm.loginNo = ''
+    loginForm.password = ''
+    applyLoginSuccess(res.data, submittedLoginNo)
+  } catch (error) {
+    reportError(error)
+    if (error.code === 401 || error.code === 402) {
+      setTimeout(() => router.push('/unlock'), 1500)
+    }
+  } finally {
+    loading.value = false
+  }
 }
 </script>

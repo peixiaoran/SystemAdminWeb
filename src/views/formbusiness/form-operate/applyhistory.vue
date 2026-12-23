@@ -280,7 +280,7 @@
         <el-pagination
           v-model:current-page="pagination.pageIndex"
           v-model:page-size="pagination.pageSize"
-          :page-sizes="[10, 20, 50, 100]"
+          :page-sizes="[10, 15, 20, 50, 100]"
           :total="pagination.totalCount"
           layout="total, sizes, prev, pager, next, jumper"
           @size-change="handleSizeChange"
@@ -294,9 +294,10 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessageBox } from 'element-plus'
+import { ElMessage, reportError } from '@/utils/message'
 import { Filter } from '@element-plus/icons-vue'
-import service, { post, isHandled } from '@/utils/request'
+import service, { post } from '@/utils/request'
 import { useI18n } from 'vue-i18n'
 import { formatApplicantDate, resolveApplicantDate } from '@/utils/formApplicantDate'
 import {
@@ -330,23 +331,6 @@ const showMessage = (message, type = 'error') => {
   ElMessage({ message, type, plain: true, showClose: true })
 }
 
-/**
- * 下载类接口（responseType: 'blob'）失败时，axios 对非 2xx 状态码会直接 reject，
- * 此时 error.response.data 仍是 Blob，不读取的话只能看到 axios 泛化的
- * "Request failed with status code xxx"，看不到后端真实的失败原因（如具体校验信息）。
- */
-const resolveBlobErrorMessage = async (error, fallbackKey) => {
-  const data = error?.response?.data
-  if (data instanceof Blob) {
-    try {
-      const json = JSON.parse(await data.text())
-      if (json?.message) return json.message
-    } catch {
-    }
-  }
-  return error?.message || t(fallbackKey)
-}
-
 const appliedKeyword = ref('')
 
 const normalizeStatus = (row) => String(row?.formStatus ?? '').trim().toLowerCase()
@@ -356,7 +340,7 @@ const getFormStatusTagType = (row) => {
   if (s === 'approved') return 'success'
   if (s === 'underreview') return 'warning'
   if (s === 'rejected') return 'danger'
-  if (s === 'voided') return 'info'
+  if (s === 'voided') return 'danger'
   return 'primary'
 }
 
@@ -406,7 +390,7 @@ const searchForm = reactive(defaultSearchForm())
 
 const pagination = reactive({
   pageIndex: 1,
-  pageSize: 10,
+  pageSize: 15,
   totalCount: 0
 })
 
@@ -416,13 +400,11 @@ const normalizeFilterValue = (value) =>
 const getFormGroupOptions = async () => {
   try {
     const res = await post(GET_FORMGROUP_DROPDOWN_API, {})
-    if (res?.code === 200) {
-      formGroupOptions.value = res.data || []
-      return
-    }
-    showMessage(res?.message || t('formbusiness.applyhistory.getFormGroupFailed'), Number(res?.code) === 400 ? 'warning' : 'error')
-  } catch {
-    showMessage(t('formbusiness.applyhistory.getFormGroupFailed'))
+
+    formGroupOptions.value = res.data || []
+    return
+  } catch (error) {
+    reportError(error, t('formbusiness.applyhistory.getFormGroupFailed'))
   }
 }
 
@@ -432,13 +414,11 @@ const getFormTypeOptions = async () => {
   if (isUnsetFilter(searchForm.formGroupId)) return
   try {
     const res = await post(GET_FORMTYPE_DROPDOWN_API, buildFormData({ formGroupId: String(searchForm.formGroupId) }), FORM_DATA_OPTIONS)
-    if (res?.code === 200) {
-      formTypeOptions.value = res.data || []
-      return
-    }
-    showMessage(res?.message || t('formbusiness.applyhistory.getFormTypeFailed'), Number(res?.code) === 400 ? 'warning' : 'error')
-  } catch {
-    showMessage(t('formbusiness.applyhistory.getFormTypeFailed'))
+
+    formTypeOptions.value = res.data || []
+    return
+  } catch (error) {
+    reportError(error, t('formbusiness.applyhistory.getFormTypeFailed'))
   }
 }
 
@@ -459,18 +439,15 @@ const getFormList = async () => {
       totalCount: String(pagination.totalCount || 0)
     }
     const res = await post(GET_APPLY_HISTORY_PAGE_API, params)
-    if (res?.code === 200) {
-      formList.value = res.data || []
-      pagination.totalCount = Number(res.totalCount || 0)
-      selectedRows.value = []
-      appliedKeyword.value = params.keyword
-      return
-    }
+
+    formList.value = res.data || []
+    pagination.totalCount = Number(res.totalCount || 0)
+    selectedRows.value = []
+    appliedKeyword.value = params.keyword
+    return
+  } catch (error) {
     formList.value = []
-    showMessage(res?.message || t('formbusiness.applyhistory.getApplyHistoryFailed'), Number(res?.code) === 400 ? 'warning' : 'error')
-  } catch {
-    formList.value = []
-    showMessage(t('formbusiness.applyhistory.getApplyHistoryFailed'))
+    reportError(error, t('formbusiness.applyhistory.getApplyHistoryFailed'))
   } finally {
     loading.value = false
   }
@@ -544,8 +521,6 @@ const openFormPage = (row) => {
   openPopupWindow(resolved.href)
 }
 
-const isSuccessCode = (code) => String(code) === '200'
-
 // 撤回：由后端按「审批中，或已驳回但未退回申请人步骤」返回 canWithdraw，避免前端猜步骤
 const canShowWithdraw = (row) => row?.canWithdraw === true
 
@@ -570,15 +545,16 @@ const loadFormPendingReviewers = async (row) => {
       buildFormData({ formId }),
       FORM_DATA_OPTIONS
     )
+
     if (seq !== reviewersRequestSeq) return
-    if (res?.code === 200) {
-      const list = Array.isArray(res.data) ? res.data : []
-      reviewersCache.set(formId, list)
-      formPendingReviewersList.value = list
-      return
-    }
-    formPendingReviewersError.value = res?.message || t('formbusiness.formpending.getFormPendingReviewersFailed')
-  } catch {
+
+    const list = Array.isArray(res.data) ? res.data : []
+    reviewersCache.set(formId, list)
+    formPendingReviewersList.value = list
+    return
+  } catch (error) {
+    reportError(error)
+
     if (seq !== reviewersRequestSeq) return
     formPendingReviewersError.value = t('formbusiness.formpending.getFormPendingReviewersFailed')
   } finally {
@@ -631,7 +607,7 @@ const handlePrintForm = async (row) => {
     document.body.removeChild(link)
     window.URL.revokeObjectURL(url)
   } catch (error) {
-    showMessage(await resolveBlobErrorMessage(error, 'formbusiness.applyhistory.printFailed'))
+    reportError(error)
   } finally {
     printingFormIds.value.delete(row.formId)
   }
@@ -686,7 +662,7 @@ const handleExportExcel = async () => {
     document.body.removeChild(link)
     window.URL.revokeObjectURL(url)
   } catch (error) {
-    showMessage(await resolveBlobErrorMessage(error, 'formbusiness.applyhistory.exportFailed'))
+    reportError(error)
   } finally {
     exporting.value = false
   }
@@ -735,7 +711,7 @@ const handleBatchPrintForm = async () => {
     formTableRef.value?.clearSelection()
     selectedRows.value = []
   } catch (error) {
-    showMessage(await resolveBlobErrorMessage(error, 'formbusiness.applyhistory.batchPrintFailed'))
+    reportError(error)
   } finally {
     batchPrinting.value = false
   }
@@ -759,17 +735,12 @@ const handleWithdrawForm = async (row) => {
       buildFormData({ formId: String(row.formId) }),
       FORM_DATA_OPTIONS
     )
-    if (isHandled(res)) {
-      // 错误已由 request.js 提示，无需再按成功处理
-    } else if (isSuccessCode(res?.code)) {
-      const successMsg = res?.message || res?.data || t('formbusiness.applyhistory.withdrawSuccess')
-      showMessage(typeof successMsg === 'string' ? successMsg : t('formbusiness.applyhistory.withdrawSuccess'), 'success')
-      await getFormList()
-    } else {
-      showMessage(res?.message || t('formbusiness.applyhistory.withdrawFailed'), Number(res?.code) === 400 ? 'warning' : 'error')
-    }
-  } catch {
-    showMessage(t('formbusiness.applyhistory.withdrawFailed'))
+
+    const successMsg = res?.message || res?.data || t('formbusiness.applyhistory.withdrawSuccess')
+    showMessage(typeof successMsg === 'string' ? successMsg : t('formbusiness.applyhistory.withdrawSuccess'), 'success')
+    await getFormList()
+  } catch (error) {
+    reportError(error, t('formbusiness.applyhistory.withdrawFailed'))
   } finally {
     loading.value = false
   }
@@ -793,17 +764,12 @@ const handleWithdrawAndVoidForm = async (row) => {
       buildFormData({ formId: String(row.formId) }),
       FORM_DATA_OPTIONS
     )
-    if (isHandled(res)) {
-      // 错误已由 request.js 提示，无需再按成功处理
-    } else if (isSuccessCode(res?.code)) {
-      const successMsg = res?.message || res?.data || t('formbusiness.applyhistory.withdrawAndVoidSuccess')
-      showMessage(typeof successMsg === 'string' ? successMsg : t('formbusiness.applyhistory.withdrawAndVoidSuccess'), 'success')
-      await getFormList()
-    } else {
-      showMessage(res?.message || t('formbusiness.applyhistory.withdrawAndVoidFailed'), Number(res?.code) === 400 ? 'warning' : 'error')
-    }
-  } catch {
-    showMessage(t('formbusiness.applyhistory.withdrawAndVoidFailed'))
+
+    const successMsg = res?.message || res?.data || t('formbusiness.applyhistory.withdrawAndVoidSuccess')
+    showMessage(typeof successMsg === 'string' ? successMsg : t('formbusiness.applyhistory.withdrawAndVoidSuccess'), 'success')
+    await getFormList()
+  } catch (error) {
+    reportError(error, t('formbusiness.applyhistory.withdrawAndVoidFailed'))
   } finally {
     loading.value = false
   }

@@ -219,10 +219,11 @@
 
 <script setup>
 import { ref, reactive, onMounted, nextTick } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessageBox } from 'element-plus'
+import { ElMessage, reportError } from '@/utils/message'
 import { UploadFilled, Filter, RefreshLeft } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
-import { post, postBlob, isHandled } from '@/utils/request'
+import { post, postBlob } from '@/utils/request'
 import { emptyToNull } from '@/utils/payload'
 import {
   GET_CUSTOMER_NUMBER_LIST_API,
@@ -313,9 +314,6 @@ const showMessage = (message, type = 'error') => {
 }
 
 /** 业务码失败提示：400 视为告警，其余视为错误 */
-const showApiError = (res, fallbackKey) => {
-  showMessage(res?.message || t(fallbackKey), Number(res?.code) === 400 ? 'warning' : 'error')
-}
 
 /** 分页列表与导出共用的查询参数 */
 const buildQueryParams = () => ({
@@ -362,9 +360,8 @@ const downloadBlob = (blob, fileName) => {
 
 const fetchCustomerDropdown = async () => {
   const res = await post(GET_CUSTOMER_DROP_API.GET_CUSTOMER_DROP)
-  if (res?.code === 200) {
-    customerOptions.value = res.data || []
-  }
+
+  customerOptions.value = res.data || []
 }
 
 const fetchCustomerNumberList = async () => {
@@ -372,20 +369,12 @@ const fetchCustomerNumberList = async () => {
   try {
     const res = await post(GET_CUSTOMER_NUMBER_LIST_API.GET_CUSTOMER_NUMBER_LIST, buildQueryParams())
 
-    if (isHandled(res)) {
-      customerNumberList.value = []
-      return
-    }
+    customerNumberList.value = res.data || []
+    pagination.totalCount = res.totalCount || 0
+  } catch (error) {
+    customerNumberList.value = []
 
-    if (res?.code === 200) {
-      customerNumberList.value = res.data || []
-      pagination.totalCount = res.totalCount || 0
-    } else {
-      showApiError(res, 'custmat.customernumber.getFailed')
-      customerNumberList.value = []
-    }
-  } catch {
-    showMessage(t('custmat.customernumber.getFailed'))
+    reportError(error, t('custmat.customernumber.getFailed'))
     customerNumberList.value = []
   } finally {
     loading.value = false
@@ -435,10 +424,14 @@ const handleAdd = async () => {
   isEdit.value = false
   dialogVisible.value = true
   dialogLoading.value = true
-  await fetchCustomerDropdown()
-  if (customerOptions.value.length) editForm.customerCode = customerOptions.value[0].customerCode
-  dialogLoading.value = false
-  nextTick(() => editFormRef.value?.clearValidate())
+  try {
+    await fetchCustomerDropdown()
+    if (customerOptions.value.length) editForm.customerCode = customerOptions.value[0].customerCode
+
+    nextTick(() => editFormRef.value?.clearValidate())
+  } finally {
+    dialogLoading.value = false
+  }
 }
 
 const handleEdit = async (row) => {
@@ -454,28 +447,20 @@ const handleEdit = async (row) => {
       FORM_URLENCODED
     )
 
-    if (isHandled(res)) {
-      dialogVisible.value = false
-      return
-    }
+    Object.assign(editForm, {
+      partNumberId: res.data.partNumberId,
+      partNumber: res.data.partNumber,
+      customerCode: res.data.customerCode,
+      partNameCn: res.data.partNameCn,
+      partNameEn: res.data.partNameEn,
+      specification: res.data.specification,
+      unit: res.data.unit,
+      status: Number(res.data.status) === 1
+    })
+  } catch (error) {
+    dialogVisible.value = false
 
-    if (res?.code === 200) {
-      Object.assign(editForm, {
-        partNumberId: res.data.partNumberId,
-        partNumber: res.data.partNumber,
-        customerCode: res.data.customerCode,
-        partNameCn: res.data.partNameCn,
-        partNameEn: res.data.partNameEn,
-        specification: res.data.specification,
-        unit: res.data.unit,
-        status: Number(res.data.status) === 1
-      })
-    } else {
-      showApiError(res, 'custmat.customernumber.getFailed')
-      dialogVisible.value = false
-    }
-  } catch {
-    showMessage(t('custmat.customernumber.getFailed'))
+    reportError(error, t('custmat.customernumber.getFailed'))
     dialogVisible.value = false
   } finally {
     dialogLoading.value = false
@@ -501,16 +486,10 @@ const handleDelete = async (row) => {
       FORM_URLENCODED
     )
 
-    if (isHandled(res)) return
-
-    if (res?.code === 200) {
-      showMessage(res.message, 'success')
-      fetchCustomerNumberList()
-    } else {
-      showApiError(res, 'custmat.customernumber.operationFailed')
-    }
-  } catch {
-    showMessage(t('custmat.customernumber.operationFailed'))
+    showMessage(res.message, 'success')
+    fetchCustomerNumberList()
+  } catch (error) {
+    reportError(error, t('custmat.customernumber.operationFailed'))
   }
 }
 
@@ -535,17 +514,11 @@ const handleSave = async () => {
       status: editForm.status ? 1 : 0
     }, formRules, ['partNumberId']))
 
-    if (isHandled(res)) return
-
-    if (res?.code === 200) {
-      showMessage(res.message, 'success')
-      dialogVisible.value = false
-      fetchCustomerNumberList()
-    } else {
-      showApiError(res, 'custmat.customernumber.operationFailed')
-    }
-  } catch {
-    showMessage(t('custmat.customernumber.operationFailed'))
+    showMessage(res.message, 'success')
+    dialogVisible.value = false
+    fetchCustomerNumberList()
+  } catch (error) {
+    reportError(error, t('custmat.customernumber.operationFailed'))
   } finally {
     submitLoading.value = false
   }
@@ -591,7 +564,7 @@ const handleDownloadTemplate = async () => {
     await assertDownloadableBlob(res?.data, 'custmat.customernumber.downloadTemplateFailed')
     downloadBlob(res.data, `${t('custmat.customernumber.templateFileName')}.xlsx`)
   } catch (error) {
-    showMessage(error?.message || t('custmat.customernumber.downloadTemplateFailed'))
+    reportError(error, error?.message || t('custmat.customernumber.downloadTemplateFailed'))
   } finally {
     templateLoading.value = false
   }
@@ -604,7 +577,7 @@ const handleExport = async () => {
     await assertDownloadableBlob(res?.data, 'custmat.customernumber.exportFailed')
     downloadBlob(res.data, `${t('custmat.customernumber.exportFileName')}.xlsx`)
   } catch (error) {
-    showMessage(error?.message || t('custmat.customernumber.exportFailed'))
+    reportError(error, error?.message || t('custmat.customernumber.exportFailed'))
   } finally {
     exportLoading.value = false
   }
@@ -617,8 +590,8 @@ const handleImportSubmit = async () => {
   // （表现为上传时 net::ERR_UPLOAD_FILE_CHANGED），这里提前尝试读取以给出明确提示
   try {
     await importFile.value.slice(0, 1).arrayBuffer()
-  } catch {
-    showMessage(t('custmat.customernumber.fileChangedError'))
+  } catch (error) {
+    reportError(error, t('custmat.customernumber.fileChangedError'))
     importFile.value = null
     importFileList.value = []
     return
@@ -631,17 +604,11 @@ const handleImportSubmit = async () => {
 
     const res = await post(IMPORT_CUSTOMER_NUMBER_API.IMPORT_CUSTOMER_NUMBER, formData)
 
-    if (isHandled(res)) return
-
-    if (res?.code === 200) {
-      showMessage(res.message || t('common.success'), 'success')
-      importDialogVisible.value = false
-      fetchCustomerNumberList()
-    } else {
-      showApiError(res, 'custmat.customernumber.operationFailed')
-    }
-  } catch {
-    showMessage(t('custmat.customernumber.operationFailed'))
+    showMessage(res.message || t('common.success'), 'success')
+    importDialogVisible.value = false
+    fetchCustomerNumberList()
+  } catch (error) {
+    reportError(error, t('custmat.customernumber.operationFailed'))
   } finally {
     importLoading.value = false
   }

@@ -79,8 +79,8 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
-import { post, postBlob, isHandled } from '@/utils/request'
+import { ElMessage, reportError } from '@/utils/message'
+import { post, postBlob } from '@/utils/request'
 import {
   GET_FO_WEEKLY_DETAIL_API,
   GET_FO_WEEKLY_ARCHIVE_DETAIL_API,
@@ -172,24 +172,18 @@ const fetchSalesUserOptions = async () => {
   try {
     const res = await post(GET_SALES_USER_DROP_API.GET_SALES_USER_DROP, {})
 
-    if (isHandled(res)) return
-
-    if (res?.code === 200) {
-      salesUserOptions.value = Array.isArray(res.data) ? res.data : []
-      const queryStr = route.query.salesUserId !== undefined && route.query.salesUserId !== null
-        ? String(route.query.salesUserId)
-        : ''
-      const matched = queryStr && salesUserOptions.value.some((item) => String(item.salesUserId) === queryStr)
-      if (matched) {
-        salesUserId.value = queryStr
-      } else if (salesUserOptions.value.length) {
-        salesUserId.value = salesUserOptions.value[0].salesUserId
-      }
-    } else {
-      showApiError(res, 'custmat.forecastdetailweeklydata.getSalesUserFailed')
+    salesUserOptions.value = Array.isArray(res.data) ? res.data : []
+    const queryStr = route.query.salesUserId !== undefined && route.query.salesUserId !== null
+      ? String(route.query.salesUserId)
+      : ''
+    const matched = queryStr && salesUserOptions.value.some((item) => String(item.salesUserId) === queryStr)
+    if (matched) {
+      salesUserId.value = queryStr
+    } else if (salesUserOptions.value.length) {
+      salesUserId.value = salesUserOptions.value[0].salesUserId
     }
-  } catch {
-    showMessage(t('custmat.forecastdetailweeklydata.getSalesUserFailed'))
+  } catch (error) {
+    reportError(error, t('custmat.forecastdetailweeklydata.getSalesUserFailed'))
   }
 }
 
@@ -210,9 +204,7 @@ const fetchFoWeeklyDetail = async () => {
       FORM_URLENCODED
     )
 
-    if (isHandled(res)) return
-
-    if (res?.code === 200 && res.data) {
+    if (res.data) {
       const data = res.data
       header.versionId = data.versionId || ''
       header.versionCode = data.versionCode || ''
@@ -222,8 +214,8 @@ const fetchFoWeeklyDetail = async () => {
     } else {
       showApiError(res, 'custmat.forecastdetailweeklydata.getFailed')
     }
-  } catch {
-    showMessage(t('custmat.forecastdetailweeklydata.getFailed'))
+  } catch (error) {
+    reportError(error, t('custmat.forecastdetailweeklydata.getFailed'))
   } finally {
     loading.value = false
   }
@@ -273,7 +265,7 @@ const handleExportData = async () => {
     await assertDownloadableBlob(res?.data, 'custmat.forecastdetailweeklydata.exportDataFailed')
     downloadBlob(res.data, `${t('custmat.forecastdetailweeklydata.exportDataFileName')}_${header.versionCode}.xlsx`)
   } catch (error) {
-    showMessage(error?.message || t('custmat.forecastdetailweeklydata.exportDataFailed'))
+    reportError(error, error?.message || t('custmat.forecastdetailweeklydata.exportDataFailed'))
   } finally {
     exportDataLoading.value = false
   }

@@ -89,9 +89,9 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, reportError } from '@/utils/message'
 import { useI18n } from 'vue-i18n'
-import { post, isHandled } from '@/utils/request'
+import { post } from '@/utils/request'
 import { GET_SALES_NUMBER_PAGE_API, GET_PART_NUMBER_DETAIL_API } from '@/config/api/custmat/sales-mgmt/salesnumber'
 
 const { t } = useI18n()
@@ -136,20 +136,12 @@ const fetchSalesNumberList = async () => {
       totalCount: pagination.totalCount
     })
 
-    if (isHandled(res)) {
-      salesNumberList.value = []
-      return
-    }
+    salesNumberList.value = res.data || []
+    pagination.totalCount = res.totalCount || 0
+  } catch (error) {
+    salesNumberList.value = []
 
-    if (res?.code === 200) {
-      salesNumberList.value = res.data || []
-      pagination.totalCount = res.totalCount || 0
-    } else {
-      showApiError(res, 'custmat.salesnumber.getFailed')
-      salesNumberList.value = []
-    }
-  } catch {
-    showMessage(t('custmat.salesnumber.getFailed'))
+    reportError(error, t('custmat.salesnumber.getFailed'))
     salesNumberList.value = []
   } finally {
     loading.value = false
@@ -177,16 +169,14 @@ const handleShowPartNumberDetail = async (partNumber) => {
       FORM_URLENCODED
     )
 
-    if (isHandled(res)) return
-
-    if (res?.code === 200 && res.data) {
+    if (res.data) {
       partNumberDetail.value = res.data
       partNumberDetailFor.value = partNumber
     } else {
       showApiError(res, 'custmat.salesnumber.getPartNumberDetailFailed')
     }
-  } catch {
-    showMessage(t('custmat.salesnumber.getPartNumberDetailFailed'))
+  } catch (error) {
+    reportError(error, t('custmat.salesnumber.getPartNumberDetailFailed'))
   } finally {
     partNumberDetailLoading.value = false
   }

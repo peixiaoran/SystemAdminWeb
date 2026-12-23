@@ -555,7 +555,7 @@
           :data="addReviewUserList"
           border
           stripe
-          max-height="400"
+          max-height="370"
           class="add-review-select-table dialog-select-table"
           :row-class-name="({ row }) => (getAddReviewDisabledReason(row) ? 'add-review-row-disabled' : '')"
           :header-cell-style="{ background: '#f5f7fa' }"
@@ -621,7 +621,8 @@
 <script setup>
 import { reactive, ref, computed, onMounted, onBeforeUnmount, nextTick, watch } from 'vue'
 import i18n from '@/i18n'
-import { ElMessage, ElMessageBox, ElNotification } from 'element-plus'
+import { ElMessageBox } from 'element-plus'
+import { ElMessage, ElNotification, reportError } from '@/utils/message'
 import zhCn from 'element-plus/dist/locale/zh-cn.mjs'
 import en from 'element-plus/dist/locale/en.mjs'
 import { Upload, Lock, Rank, Plus } from '@element-plus/icons-vue'
@@ -631,7 +632,7 @@ import FormSkeleton from '../components/formskeleton.vue'
 import WorkflowDrawer from '../components/workflowdrawer.vue'
 import RejectDialog from '../components/rejectdialog.vue'
 import { useFormReviewActions } from '@/composables/useFormReviewActions'
-import { post, isHandled } from '@/utils/request'
+import { post } from '@/utils/request'
 import {
   GET_SYSTEM_DROP_API,
   GET_SITE_DROP_API,
@@ -752,15 +753,15 @@ const submitRules = computed(() => {
   const namesRule = (fieldKey) =>
     isStepFieldEditable(fieldKey)
       ? [{
-          validator: (_rule, _value, callback) => {
-            if (String(form.requesterUserNameCn || '').trim() || String(form.requesterUserNameEn || '').trim()) {
-              callback()
-            } else {
-              callback(new Error(t('formbusiness.systemaccountrequest.requesterUserNameRequired')))
-            }
-          },
-          trigger: 'change'
-        }]
+        validator: (_rule, _value, callback) => {
+          if (String(form.requesterUserNameCn || '').trim() || String(form.requesterUserNameEn || '').trim()) {
+            callback()
+          } else {
+            callback(new Error(t('formbusiness.systemaccountrequest.requesterUserNameRequired')))
+          }
+        },
+        trigger: 'change'
+      }]
       : []
 
   return {
@@ -773,9 +774,9 @@ const submitRules = computed(() => {
     requesterGender: requiredWhenEditable('RequesterGender', 'formbusiness.systemaccountrequest.pleaseSelectRequesterGender'),
     requesterEmail: isStepFieldEditable('RequesterEmail')
       ? [
-          { required: true, message: t('formbusiness.systemaccountrequest.pleaseInputRequesterEmail'), trigger: 'change' },
-          { type: 'email', message: t('formbusiness.systemaccountrequest.requesterEmailInvalid'), trigger: 'change' }
-        ]
+        { required: true, message: t('formbusiness.systemaccountrequest.pleaseInputRequesterEmail'), trigger: 'change' },
+        { type: 'email', message: t('formbusiness.systemaccountrequest.requesterEmailInvalid'), trigger: 'change' }
+      ]
       : [],
     reason: requiredWhenEditable('Reason', 'formbusiness.systemaccountrequest.pleaseInputReason')
   }
@@ -785,27 +786,6 @@ const isSubmitScenario = ref(false)
 const rules = computed(() => (isSubmitScenario.value ? submitRules.value : draftRules))
 
 /* ---------------- 响应判断 ---------------- */
-
-function getResCode (res) {
-  return res?.code ?? res?.Code
-}
-
-function isOk (res) {
-  return Number(getResCode(res)) === 200
-}
-
-function isForbiddenCode (code) {
-  return String(code) === '403'
-}
-
-/** 402：业务性校验未通过，以告警而非错误呈现 */
-function isValidationWarningCode (code) {
-  return String(code) === '402'
-}
-
-function isBadRequestResponse (res) {
-  return Number(getResCode(res)) === 400
-}
 
 /* ---------------- 下拉数据 ---------------- */
 
@@ -839,9 +819,12 @@ const nationalityOptions = ref([])
 async function loadNationalityOptions () {
   try {
     const res = await post(GET_NATIONALITY_DROP_API, {})
-    const raw = isOk(res) && Array.isArray(res.data) ? res.data : []
+
+    const raw = Array.isArray(res.data) ? res.data : []
     nationalityOptions.value = raw.map((item) => ({ code: String(item.nationalityId), name: item.nationName }))
-  } catch {
+  } catch (error) {
+    reportError(error)
+
     nationalityOptions.value = []
   }
 }
@@ -854,7 +837,8 @@ function filterDepartmentNode (value, data) {
 async function loadDepartmentOptions () {
   try {
     const res = await post(GET_DEPARTMENT_DROP_API, {})
-    const raw = isOk(res) && Array.isArray(res.data) ? res.data : []
+
+    const raw = Array.isArray(res.data) ? res.data : []
     // 部门 Id 统一转字符串，与保存/回显的 requesterUserDept 对齐
     const normalize = (dept) => ({
       ...dept,
@@ -862,7 +846,9 @@ async function loadDepartmentOptions () {
       departmentChildList: Array.isArray(dept.departmentChildList) ? dept.departmentChildList.map(normalize) : []
     })
     departmentOptions.value = raw.filter((dept) => dept && dept.departmentId != null).map(normalize)
-  } catch {
+  } catch (error) {
+    reportError(error)
+
     departmentOptions.value = []
   }
 }
@@ -870,9 +856,12 @@ async function loadDepartmentOptions () {
 async function loadSystemOptions () {
   try {
     const res = await post(GET_SYSTEM_DROP_API, {})
-    const raw = isOk(res) && Array.isArray(res.data) ? res.data : []
+
+    const raw = Array.isArray(res.data) ? res.data : []
     systemOptions.value = raw.map((item) => ({ code: String(item.system), name: item.systemName }))
-  } catch {
+  } catch (error) {
+    reportError(error)
+
     systemOptions.value = []
   }
 }
@@ -880,9 +869,12 @@ async function loadSystemOptions () {
 async function loadSiteOptions () {
   try {
     const res = await post(GET_SITE_DROP_API, {})
-    const raw = isOk(res) && Array.isArray(res.data) ? res.data : []
+
+    const raw = Array.isArray(res.data) ? res.data : []
     siteOptions.value = raw.map((item) => ({ code: String(item.site), name: item.siteName }))
-  } catch {
+  } catch (error) {
+    reportError(error)
+
     siteOptions.value = []
   }
 }
@@ -900,13 +892,14 @@ async function fetchPermissionsBySite (system, site) {
     headers: { 'Content-Type': 'multipart/form-data' },
     silentForbiddenError: false
   })
-  const raw = isOk(res) && Array.isArray(res.data) ? res.data : []
+
+  const raw = Array.isArray(res.data) ? res.data : []
   const list = raw.map((item) => ({
     code: String(item.permissions),
     name: item.permissionsName,
     notes: item.permissionsNotes
   }))
-  if (isOk(res)) permissionCache.set(key, list)
+  permissionCache.set(key, list)
   return list
 }
 
@@ -990,7 +983,9 @@ async function runDraftSave () {
   draftSaving = true
   try {
     await saveSystemAccountRequestRequest()
-  } catch {
+  } catch (error) {
+    reportError(error)
+
     // 静默：用户点击保存/送审时仍会完整校验并保存
   } finally {
     draftSaving = false
@@ -1091,7 +1086,6 @@ onBeforeUnmount(() => {
   destroyAddReviewSortable()
 })
 
-
 const uploading = ref(false)
 const uploadedAttachments = ref([])
 const fileInputRef = ref(null)
@@ -1163,15 +1157,14 @@ async function fetchAddReviewUserList () {
       pageSize: String(addReviewPagination.pageSize),
       totalCount: String(addReviewPagination.totalCount || 0)
     }, { silentForbiddenError: false })
+
     if (requestId !== addReviewListRequestId) return
-    if (!isOk(res)) {
-      addReviewUserList.value = []
-      addReviewPagination.totalCount = 0
-      return
-    }
+
     addReviewUserList.value = Array.isArray(res.data) ? res.data : []
     addReviewPagination.totalCount = Number(res.totalCount) || 0
-  } catch {
+  } catch (error) {
+    reportError(error)
+
     if (requestId !== addReviewListRequestId) return
     addReviewUserList.value = []
     addReviewPagination.totalCount = 0
@@ -1306,16 +1299,17 @@ async function saveAddReviewRow (row, isUpdate) {
       userName: row.userName || null,
       sortOrder: String(row.sortOrder)
     }
-    const res = await post(
+    await post(
       INSERT_FORM_ADD_REVIEW_API,
       payload,
       { silentForbiddenError: false }
     )
-    if (isOk(res)) {
-      row.persisted = true
-      row.dirty = false
-    }
-  } catch {
+
+    row.persisted = true
+    row.dirty = false
+  } catch (error) {
+    reportError(error)
+
     // 静默：失败时保留 dirty，保存表单时再补一次
   }
 }
@@ -1356,7 +1350,9 @@ async function deleteAddReviewRecord (sortOrder, userId) {
       skipDedupe: true,
       silentForbiddenError: false
     })
-  } catch {
+  } catch (error) {
+    reportError(error)
+
     // 静默：删除失败不打断页面操作
   }
 }
@@ -1466,18 +1462,17 @@ async function saveAddReviewRowsBatch (rows) {
     }))
   if (!list.length) return
   try {
-    const res = await post(UPDATE_FORM_ADD_REVIEW_API, list, { silentForbiddenError: false })
-    if (isOk(res)) {
-      rows.forEach((row) => {
-        if (row.userId) {
-          row.persisted = true
-          row.dirty = false
-        }
-      })
-    } else if (isBadRequestResponse(res)) {
-      showFormActionNotice(res?.message || t('formbusiness.systemaccountrequest.addReviewReorderFailed'), 'warning')
-    }
-  } catch {
+    await post(UPDATE_FORM_ADD_REVIEW_API, list, { silentForbiddenError: false })
+
+    rows.forEach((row) => {
+      if (row.userId) {
+        row.persisted = true
+        row.dirty = false
+      }
+    })
+  } catch (error) {
+    reportError(error)
+
     // 静默：失败时保留 dirty，保存表单时再补一次
   }
 }
@@ -1504,29 +1499,20 @@ async function fetchFullReviewFlow () {
       headers: { 'Content-Type': 'multipart/form-data' },
       silentForbiddenError: false
     })
-    if (isForbiddenCode(getResCode(res))) {
-      showForbiddenResult()
-      workflowDrawerVisible.value = false
-      return
-    }
-    if (!isOk(res)) {
-      workflowDrawerVisible.value = false
-      if (isBadRequestResponse(res)) {
-        showBadRequestResult(res?.message)
-      } else {
-        const message = res?.message || t('formbusiness.systemaccountrequest.workflowLoadFailed')
-        showFormActionNotice(message, 'error')
-      }
-      return
-    }
+
     const data = res.data || {}
     workflowOverview.formId = data.formId || ''
     workflowOverview.rejectCount = Number(data.rejectCount) || 0
     workflowOverview.stepReviewList = Array.isArray(data.stepReviewList)
       ? data.stepReviewList
       : (Array.isArray(data.stepReviewFlowList) ? data.stepReviewFlowList : [])
-  } catch {
-    showFormActionNotice(t('formbusiness.systemaccountrequest.workflowLoadFailed'), 'error')
+  } catch (error) {
+    if (error.code === 403) showForbiddenResult()
+    if (error.code === 400) showBadRequestResult(error.message)
+
+    workflowDrawerVisible.value = false
+
+    reportError(error, t('formbusiness.systemaccountrequest.workflowLoadFailed'))
   } finally {
     workflowDrawerLoading.value = false
   }
@@ -1667,7 +1653,7 @@ async function ensureFormbusinessModuleSelected () {
   }
   try {
     const res = await post(MODULE_API.GET_MODULES)
-    if (!isOk(res)) return false
+
     const list = Array.isArray(res.data) ? res.data : []
     const matched = list.find((m) => {
       const seg = String(m?.path || '').split('/').filter(Boolean)[0]
@@ -1687,7 +1673,9 @@ async function ensureFormbusinessModuleSelected () {
       nameEn
     )
     return !!matched.moduleId
-  } catch {
+  } catch (error) {
+    reportError(error)
+
     return false
   }
 }
@@ -1795,24 +1783,16 @@ async function getSystemAccountRequestDetail (formId) {
         silentForbiddenError: false
       }
     )
-    if (!res) return
-    if (isForbiddenCode(getResCode(res))) {
-      showForbiddenResult()
-      return
-    }
-    if (!isOk(res)) {
-      if (isBadRequestResponse(res)) {
-        showBadRequestResult(res?.message)
-      } else {
-        showFormActionNotice(res.message, 'error')
-      }
-      return
-    }
+
     await bindFormData(res.data || {})
     if (isStepFieldVisible('Reject')) {
       await fetchRejectStepDrop()
     }
-  } catch {}
+  } catch (error) {
+    if (error.code === 403) showForbiddenResult()
+    if (error.code === 400) showBadRequestResult(error.message)
+    reportError(error)
+  }
 }
 
 /** InitSystemAccountRequest：新建申请单初始化，只创建表单实例，不创建明细 */
@@ -1824,18 +1804,7 @@ async function initSystemAccountRequest () {
       headers: { 'Content-Type': 'multipart/form-data' },
       silentForbiddenError: false
     })
-    if (isForbiddenCode(getResCode(res))) {
-      showForbiddenResult()
-      return
-    }
-    if (!isOk(res)) {
-      if (isBadRequestResponse(res)) {
-        showBadRequestResult(res?.message)
-      } else if (res?.message) {
-        showFormActionNotice(res.message, 'error')
-      }
-      return
-    }
+
     const raw = res.data
     if (raw == null) return
     if (typeof raw === 'object' && !Array.isArray(raw)) {
@@ -1845,7 +1814,11 @@ async function initSystemAccountRequest () {
     const newFormId = String(raw)
     form.formId = newFormId
     await getSystemAccountRequestDetail(newFormId)
-  } catch {}
+  } catch (error) {
+    if (error.code === 403) showForbiddenResult()
+    if (error.code === 400) showBadRequestResult(error.message)
+    reportError(error)
+  }
 }
 
 /* ---------------- 保存 / 送审 / 驳回 ---------------- */
@@ -1901,48 +1874,23 @@ async function onSubmit () {
   saving.value = true
   try {
     const res = await saveSystemAccountRequestRequest()
-    if (isForbiddenCode(getResCode(res))) {
-      showFormActionNotice(t('formbusiness.systemaccountrequest.forbiddenResultSubTitle'), 'warning')
-    } else if (isHandled(res)) {
-      // 请求未真正到达后端，request.js 已提示过一次
-    } else if (isOk(res)) {
-      isSubmitScenario.value = false
-      formRef.value?.clearValidate()
-      form.systems.forEach((row) => {
-        row._errors = { system: '', sites: '', permissions: '', rating: '' }
-      })
-      showFormActionNotice(res.message || t('messages.saveSuccess'), 'success')
-    } else if (isValidationWarningCode(getResCode(res))) {
-      showFormActionNotice(res?.message, 'warning')
-    } else if (isBadRequestResponse(res)) {
-      showFormActionNotice(res?.message || t('formbusiness.systemaccountrequest.badRequestFallbackMessage'), 'warning')
-    } else {
-      showFormActionNotice(res?.message || t('messages.saveError'), 'error')
-    }
-  } catch {} finally {
+
+    isSubmitScenario.value = false
+    formRef.value?.clearValidate()
+    form.systems.forEach((row) => {
+      row._errors = { system: '', sites: '', permissions: '', rating: '' }
+    })
+    showFormActionNotice(res.message || t('messages.saveSuccess'), 'success')
+  } catch (error) {
+    reportError(error)
+  } finally {
     saving.value = false
   }
 }
 
 async function saveSystemAccountRequestBeforeSubmit () {
-  const saveRes = await saveSystemAccountRequestRequest()
-  if (isForbiddenCode(getResCode(saveRes))) {
-    showFormActionNotice(t('formbusiness.systemaccountrequest.forbiddenResultSubTitle'), 'warning')
-    return false
-  }
-  if (isHandled(saveRes)) {
-    return false
-  }
-  if (!isOk(saveRes)) {
-    if (isValidationWarningCode(getResCode(saveRes))) {
-      showFormActionNotice(saveRes?.message, 'warning')
-    } else if (isBadRequestResponse(saveRes)) {
-      showFormActionNotice(saveRes?.message || t('formbusiness.systemaccountrequest.badRequestFallbackMessage'), 'warning')
-    } else {
-      showFormActionNotice(saveRes?.message || t('messages.saveError'), 'error')
-    }
-    return false
-  }
+  await saveSystemAccountRequestRequest()
+
   return true
 }
 
@@ -1998,16 +1946,11 @@ async function batchUpload (filesToUpload) {
       skipDedupe: true,
       timeout: UPLOAD_API_TIMEOUT
     })
-    if (isOk(res)) {
-      const files = Array.isArray(res.data) ? res.data : []
-      uploadedAttachments.value = [...uploadedAttachments.value, ...files]
-    } else if (isHandled(res)) {
-      // 请求未真正到达后端，request.js 已提示过一次
-    } else {
-      showFormActionNotice(res?.message || t('formbusiness.systemaccountrequest.uploadFailed'), 'error')
-    }
-  } catch {
-    showFormActionNotice(t('formbusiness.systemaccountrequest.uploadFailed'), 'error')
+
+    const files = Array.isArray(res.data) ? res.data : []
+    uploadedAttachments.value = [...uploadedAttachments.value, ...files]
+  } catch (error) {
+    reportError(error, t('formbusiness.systemaccountrequest.uploadFailed'))
   } finally {
     uploading.value = false
     if (fileInputRef.value) {
@@ -2066,19 +2009,16 @@ async function removeAttachment (file, idx) {
     const formData = new window.FormData()
     formData.append('attachmentId', String(getAttachmentId(file)))
     formData.append('attachmentPath', String(getAttachmentPath(file)))
-    const res = await post(DELETE_FILE_API, formData, {
+    await post(DELETE_FILE_API, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
       skipDedupe: true
     })
-    if (isOk(res)) {
-      uploadedAttachments.value.splice(idx, 1)
-    } else if (isBadRequestResponse(res)) {
-      showBadRequestResult(res?.message)
-    } else {
-      showFormActionNotice(res?.message || t('formbusiness.systemaccountrequest.deleteFailed'), 'error')
-    }
-  } catch {
-    showFormActionNotice(t('formbusiness.systemaccountrequest.deleteFailed'), 'error')
+
+    uploadedAttachments.value.splice(idx, 1)
+  } catch (error) {
+    if (error.code === 400) showBadRequestResult(error.message)
+
+    reportError(error, t('formbusiness.systemaccountrequest.deleteFailed'))
   } finally {
     attachmentActionKeys.delete(key)
   }
@@ -2115,21 +2055,16 @@ async function resolveTokenFormId (tokenValue) {
       silentForbiddenError: false,
       useServerAuthMessage: true
     })
-    if (isForbiddenCode(getResCode(res))) {
-      showForbiddenResult()
-      return ''
-    }
-    if (!isOk(res)) {
-      if (isBadRequestResponse(res)) {
-        showBadRequestResult(res?.message)
-      }
-      return ''
-    }
+
     const data = res.data || {}
     const loginNo = data.loginNo ?? data.userNo ?? data.LoginNo ?? data.UserNo
     if (loginNo) userStore.loginNo = String(loginNo)
     return data.formId != null ? String(data.formId) : ''
-  } catch {
+  } catch (error) {
+    if (error.code === 403) showForbiddenResult()
+    if (error.code === 400) showBadRequestResult(error.message)
+    reportError(error)
+
     return ''
   }
 }
@@ -2176,8 +2111,8 @@ onMounted(async () => {
     } else {
       await initSystemAccountRequest()
     }
-  } catch {
-    ElMessage.error(t('formbusiness.messages.loadError'))
+  } catch (error) {
+    reportError(error, t('formbusiness.messages.loadError'))
   } finally {
     loading.value = false
   }
@@ -2712,7 +2647,7 @@ onMounted(async () => {
 
 .add-review-table-wrap {
   position: relative;
-  min-height: 360px;
+  min-height: 330px;
   margin-bottom: 16px;
 }
 
@@ -2727,6 +2662,14 @@ onMounted(async () => {
 
 .add-review-select-table {
   width: 100%;
+}
+
+.dialog-footer-row {
+  padding-top: 0;
+}
+
+.add-review-filter-form .el-form-item {
+  margin-bottom: 0;
 }
 
 </style>

@@ -55,7 +55,7 @@ export default {
     requestTimeoutMessage: '请求超时',
     yes: '是',
     no: '否',
-    automaticApprovalHint: '此单还需再次手动审批一次，请点击下方“再次审批”继续。',
+    automaticApprovalHint: '此单还需再次手动审批一次，请点击下方“再次审批”继续',
     approveAgain: '再次审批',
     refresh: '刷新',
     months: {
@@ -285,6 +285,19 @@ export default {
     },
 
     // 流程步骤配置
+    workflowhandover: {
+      pending: '当前待审交接', assigned: '指定人员交接',
+      pendingTip: '将原人员当前全部待审批任务交给接手人，不修改申请人、已完成记录或流程配置；仅作为代理人的任务不在此范围。无需将原人员设为离职',
+      assignedTip: '替换全部流程步骤配置中的指定审批人员，不要求原人员离职。仅影响之后生成的审批任务（包括驳回后重新进入），当前待审批任务保持原人员。接手人已在同一步骤配置中时自动合并',
+      source: '原审批人员', target: '接手审批人员', preview: '查询影响范围', execute: '确认交接',
+      scope: '共 {count} 项，确认后将交接全部查询结果，包含其他分页。接手人必须在职、未冻结，无需审批权限',
+      formNo: '表单编号', formType: '表单类别', step: '流程步骤', mode: '审批方式',
+      userNo: '用户工号', userName: '用户姓名', department: '部门', position: '职级',
+      resigned: '离职', frozen: '冻结', Review: '单审', OrReview: '或审', AndReview: '会审',
+      chooseUsers: '请选择不同的原审批人员和接手审批人员',
+      confirm: '确定将「{source}」的全部 {count} 项查询结果交接给「{target}」吗？',
+      success: '成功交接 {count} 项'
+    },
     workflowstep: {
       ariaFilterLabel: '流程步骤筛选',
       formGroupName: '表单组别',
@@ -328,8 +341,12 @@ export default {
       pleaseSelectDepartment: '请选择部门',
       userNo: '用户工号',
       userName: '用户姓名',
+      selectUser: '选择用户',
+      selectedUsers: '已选用户',
       searchUser: '查询用户',
-      pleaseSelectUser: '请从下方表格选择用户',
+      singleUserOnly: '单审只能选择一名审批人',
+      singleUserReselect: '已切换为单审，请重新选择一名审批人',
+      pleaseSelectUser: '请选择指定审批人',
       userTableDepartment: '部门',
       userTablePosition: '职级',
       userTableLabor: '工种',
@@ -358,7 +375,7 @@ export default {
       updateFieldPermissionSuccess: '栏位权限保存成功',
       updateFieldPermissionFailed: '栏位权限保存失败',
       overwriteAllStepFieldPermission: '覆盖全部步骤',
-      overwriteAllFieldPermissionConfirm: '确定要用当前设置覆盖该表单类别下所有步骤的栏位权限吗？此操作不可撤销。',
+      overwriteAllFieldPermissionConfirm: '确定要用当前设置覆盖该表单类别下所有步骤的栏位权限吗？此操作不可撤销',
       overwriteAllFieldPermissionSuccess: '已覆盖全部步骤的栏位权限',
       overwriteAllFieldPermissionFailed: '覆盖全部步骤栏位权限失败',
     },
@@ -550,7 +567,7 @@ export default {
       getVoidedFormsFailed: '获取已作废表单列表失败',
       getFailed: '获取数据失败',
       delete: '彻底删除',
-      deleteConfirm: '确定要彻底删除该表单吗？删除后不可恢复。',
+      deleteConfirm: '确定要彻底删除该表单吗？删除后不可恢复',
       deleteSuccess: '彻底删除成功',
       deleteFailed: '彻底删除失败',
       filterQuery: '筛选查询',
@@ -665,13 +682,13 @@ export default {
       getBasicFormQueryFailed: '获取表单查询数据失败',
       getFailed: '获取表单查询数据失败',
       operation: '操作',
-      printPdf: '生成PDF',
-      printing: '生成中...',
-      printFailed: '生成PDF失败',
-      batchPrint: '批量生成PDF',
-      batchPrinting: '生成中...',
-      batchPrintFailed: '批量生成PDF失败',
-      pleaseSelectFormsToPrint: '请先勾选要生成PDF的表单',
+      printPdf: '导出表单',
+      printing: '导出中...',
+      printFailed: '导出表单失败',
+      batchPrint: '批量导出表单',
+      batchPrinting: '导出中...',
+      batchPrintFailed: '批量导出表单失败',
+      pleaseSelectFormsToPrint: '请先勾选要导出的表单',
       filterQuery: '筛选查询',
       clearAll: '清除全部条件',
       dateRange: '申请日期范围',
@@ -702,13 +719,13 @@ export default {
       getGeneralFormQueryFailed: '获取表单查询数据失败',
       getFailed: '获取表单查询数据失败',
       operation: '操作',
-      printPdf: '生成PDF',
-      printing: '生成中...',
-      printFailed: '生成PDF失败',
-      batchPrint: '批量生成PDF',
-      batchPrinting: '生成中...',
-      batchPrintFailed: '批量生成PDF失败',
-      pleaseSelectFormsToPrint: '请先勾选要生成PDF的表单',
+      printPdf: '导出表单',
+      printing: '导出中...',
+      printFailed: '导出表单失败',
+      batchPrint: '批量导出表单',
+      batchPrinting: '导出中...',
+      batchPrintFailed: '批量导出表单失败',
+      pleaseSelectFormsToPrint: '请先勾选要导出的表单',
       filterQuery: '筛选查询',
       clearAll: '清除全部条件',
       dateRange: '申请日期范围',
@@ -784,17 +801,17 @@ export default {
         submitFailed: '送审失败',
         validateFailed: '请假单校验未通过',
         approvalResultTitle: '送审成功',
-        approvalResultSubTitle: '表单已成功送审，请等待审批处理。',
-        forbiddenResultSubTitle: '当前表单操作受限，请确认操作是否符合流程规范。',
+        approvalResultSubTitle: '表单已成功送审，请等待审批处理',
+        forbiddenResultSubTitle: '当前表单操作受限，请确认操作是否符合流程规范',
         forbiddenReviewEyebrow: '审批受限',
         forbiddenReviewTitle: '无法审批该请假单',
-        forbiddenReviewSubTitle: '您不是当前节点的审批人，或该请假单已被处理，请返回待签核列表刷新后确认。',
+        forbiddenReviewSubTitle: '您不是当前节点的审批人，或该请假单已被处理，请返回待签核列表刷新后确认',
         forbiddenViewEyebrow: '访问受限',
         forbiddenViewTitle: '无法查看该请假单',
-        forbiddenViewSubTitle: '您没有该请假单的查看权限，请确认访问链接是否正确，或联系系统管理员。',
+        forbiddenViewSubTitle: '您没有该请假单的查看权限，请确认访问链接是否正确，或联系系统管理员',
         badRequestTitle: '请求无法完成',
-        badRequestFallbackMessage: '服务器未返回详细说明。',
-        badRequestHint: '这通常表示请求参数无效、当前状态不允许打开本页，或无访问权限。请核对访问链接与表单类型是否正确；若问题持续，请联系系统管理员。',
+        badRequestFallbackMessage: '服务器未返回详细说明',
+        badRequestHint: '这通常表示请求参数无效、当前状态不允许打开本页，或无访问权限。请核对访问链接与表单类型是否正确；若问题持续，请联系系统管理员',
         backToFormPending: '待签核列表',
         viewFormDetail: '查看表单详情',
         attachments: '附件',
@@ -813,7 +830,7 @@ export default {
         attachmentTipNursing: '护理假需上传被护理人医疗或住院证明',
         attachmentTipBereavement: '丧假需上传讣告、死亡证明或关系证明',
         leavePolicy: {
-          emptyHint: '请先选择假别，才能查看对应的假别规则。',
+          emptyHint: '请先选择假别，才能查看对应的假别规则',
           annual: {
             title: '特休',
             rules: []
@@ -827,151 +844,151 @@ export default {
           sick: {
             title: '病假',
             rules: [
-              '请假1日(含)以上者，需检附诊断证明或医疗收据。未满1日者，免附请假证明。',
-              '未住院者，1年内合计不得超过30日。',
-              '住院者，2年内合计不得超过1年。',
-              '未住院 + 住院者，2年内合计不得超过1年。',
-              '全年30日内半薪，超过30日不给薪。'
+              '请假1日(含)以上者，需检附诊断证明或医疗收据。未满1日者，免附请假证明',
+              '未住院者，1年内合计不得超过30日',
+              '住院者，2年内合计不得超过1年',
+              '未住院 + 住院者，2年内合计不得超过1年',
+              '全年30日内半薪，超过30日不给薪'
             ]
           },
           menstrual: {
             title: '生理假',
             rules: [
-              '限女性因生理日致工作有困难者，每月得申请1日。',
-              '生理假薪资，减半发给。',
-              '免附请假证明。'
+              '限女性因生理日致工作有困难者，每月得申请1日',
+              '生理假薪资，减半发给',
+              '免附请假证明'
             ]
           },
           domesticOuting: {
             title: '国内公出（单日往返）',
             rules: [
-              '因公司任务外出当天来回者，经主管核准，始可申请国内公出。'
+              '因公司任务外出当天来回者，经主管核准，始可申请国内公出'
             ]
           },
           overseasOuting: {
             title: '国外公出（单日往返）',
             rules: [
-              '因公司任务外出当天来回者，经主管核准，始可申请国外公出。'
+              '因公司任务外出当天来回者，经主管核准，始可申请国外公出'
             ]
           },
           domesticTrip: {
             title: '国内出差（跨日外出）',
             rules: [
-              '因公司任务外出且需跨日者，经主管核准，始可申请国内出差。'
+              '因公司任务外出且需跨日者，经主管核准，始可申请国内出差'
             ]
           },
           compensatory: {
             title: '补休',
             rules: [
-              '加班换补休者。'
+              '加班换补休者'
             ]
           },
           shiftAdjust: {
             title: '调休',
             rules: [
-              '经公司同意调换休息时间者。'
+              '经公司同意调换休息时间者'
             ]
           },
           marriage: {
             title: '婚假',
             rules: [
-              '自结婚登记日前10日起3个月内请休。',
-              '给假8日，以一次请毕为原则。',
-              '须附请假证明：户口名簿或结婚登记证或依当地习俗佐证文件。'
+              '自结婚登记日前10日起3个月内请休',
+              '给假8日，以一次请毕为原则',
+              '须附请假证明：户口名簿或结婚登记证或依当地习俗佐证文件'
             ]
           },
           bereavement: {
             title: '丧假',
             rules: [
-              '父母、养父母、继父母、配偶丧亡者，给假8日。',
-              '祖父母、子女、配偶之父母、配偶之养父母或继父母丧亡者，给假6日。',
-              '曾祖父母、兄弟姊妹、配偶之祖父母丧亡者，给假3日。',
-              '于事实发生日(即过世日期)起，依习惯得分次于百日内请毕。',
-              '须附请假证明：讣闻或死亡证明或依当地习俗佐证文件。'
+              '父母、养父母、继父母、配偶丧亡者，给假8日',
+              '祖父母、子女、配偶之父母、配偶之养父母或继父母丧亡者，给假6日',
+              '曾祖父母、兄弟姊妹、配偶之祖父母丧亡者，给假3日',
+              '于事实发生日(即过世日期)起，依习惯得分次于百日内请毕',
+              '须附请假证明：讣闻或死亡证明或依当地习俗佐证文件'
             ]
           },
           bedRest: {
             title: '安胎假',
             rules: [
-              '限女性于妊娠期间经医师诊断需安胎休养者。',
-              '安胎假视为病假，其休养期间无论是否住院，皆以住院病假计算。',
-              '须附请假证明：诊断证明。'
+              '限女性于妊娠期间经医师诊断需安胎休养者',
+              '安胎假视为病假，其休养期间无论是否住院，皆以住院病假计算',
+              '须附请假证明：诊断证明'
             ]
           },
           prenatalCheckup: {
             title: '产检假',
             rules: [
-              '限女性于妊娠期间有产检之事实及需求，给假7日。',
-              '得分次申请，每次以0.5小时为单位，每日以申请1次为限。给假期间，为受雇者妊娠期间，不得保留至分娩后。',
-              '须附请假证明：妈妈手册之产检纪录。'
+              '限女性于妊娠期间有产检之事实及需求，给假7日',
+              '得分次申请，每次以0.5小时为单位，每日以申请1次为限。给假期间，为受雇者妊娠期间，不得保留至分娩后',
+              '须附请假证明：妈妈手册之产检纪录'
             ]
           },
           paternity: {
             title: '陪产检及陪产假',
             rules: [
-              '限男性。',
-              '陪产假期间：陪伴其配偶分娩当日及其前后合计15日内，择7日申请。',
-              '陪产检假：陪伴其配偶妊娠期间产检，给假7日。',
-              '须附请假证明：(陪产检)妈妈手册之产检纪录、(陪产假)出生证明。'
+              '限男性',
+              '陪产假期间：陪伴其配偶分娩当日及其前后合计15日内，择7日申请',
+              '陪产检假：陪伴其配偶妊娠期间产检，给假7日',
+              '须附请假证明：(陪产检)妈妈手册之产检纪录、(陪产假)出生证明'
             ]
           },
           maternity: {
             title: '产假',
             rules: [
-              '于分娩前后，给假56日。',
-              '须一次请毕，产假期间应依日历天连续计算(假日也需计算)，不得提前上班。',
-              '请假日最迟为分娩日。',
-              '到职满6个月以上者，停止工作期间薪资照给；到职未满6个月者，停止工作期间减半发给。',
-              '须附请假证明：出生证明。'
+              '于分娩前后，给假56日',
+              '须一次请毕，产假期间应依日历天连续计算(假日也需计算)，不得提前上班',
+              '请假日最迟为分娩日',
+              '到职满6个月以上者，停止工作期间薪资照给；到职未满6个月者，停止工作期间减半发给',
+              '须附请假证明：出生证明'
             ]
           },
           miscarriage3Plus: {
             title: '流产假（妊娠三个月以上）',
             rules: [
-              '限事实发生日(手术日)起始可申请28日，不可提前申请。',
-              '须一次请毕，流产期间应依日历天连续计算(假日也需计算)，不得提前上班。',
-              '到职满6个月以上者，停止工作期间薪资照给；到职未满6个月者，停止工作期间减半发给。',
-              '须附请假证明：诊断证明。'
+              '限事实发生日(手术日)起始可申请28日，不可提前申请',
+              '须一次请毕，流产期间应依日历天连续计算(假日也需计算)，不得提前上班',
+              '到职满6个月以上者，停止工作期间薪资照给；到职未满6个月者，停止工作期间减半发给',
+              '须附请假证明：诊断证明'
             ]
           },
           miscarriage2To3: {
             title: '流产假（妊娠二个月以上未满三个月）',
             rules: [
-              '限事实发生日(手术日)起始可申请28日，不可提前申请。',
-              '须一次请毕，流产期间应依日历天连续计算(假日也需计算)，不得提前上班。',
-              '到职满6个月以上者，停止工作期间薪资照给；到职未满6个月者，停止工作期间减半发给。',
-              '须附请假证明：诊断证明。'
+              '限事实发生日(手术日)起始可申请28日，不可提前申请',
+              '须一次请毕，流产期间应依日历天连续计算(假日也需计算)，不得提前上班',
+              '到职满6个月以上者，停止工作期间薪资照给；到职未满6个月者，停止工作期间减半发给',
+              '须附请假证明：诊断证明'
             ]
           },
           miscarriageUnder2: {
             title: '流产假（妊娠未满二个月）',
             rules: [
-              '限事实发生日(手术日)起始可申请5日，不可提前申请。',
-              '须一次请毕，流产期间应依日历天连续计算(假日也需计算)，不得提前上班。',
-              '若女性劳工未请流产假，而选择申请病假，1年内未超过30日部分，工资折半发给。',
-              '须附请假证明：诊断证明。'
+              '限事实发生日(手术日)起始可申请5日，不可提前申请',
+              '须一次请毕，流产期间应依日历天连续计算(假日也需计算)，不得提前上班',
+              '若女性劳工未请流产假，而选择申请病假，1年内未超过30日部分，工资折半发给',
+              '须附请假证明：诊断证明'
             ]
           },
           companyOfficial: {
             title: '公司公假',
             rules: [
-              '合乎公司规定并经准予给假者。'
+              '合乎公司规定并经准予给假者'
             ]
           },
           governmentOfficial: {
             title: '政府公假',
             rules: [
-              '依合乎法令规定事由须请公假者。',
-              '须附请假证明：相关证明文件。'
+              '依合乎法令规定事由须请公假者',
+              '须附请假证明：相关证明文件'
             ]
           },
           workInjury: {
             title: '公伤病假',
             rules: [
-              '员工因职业灾害而致失能、伤害或疾病者，其治疗、休养期间，给予公伤病假。另若是上下班、出差或因从事二份以上工作而往返于劳动场所间之应经途中发生事故而致之伤害，视为职业伤害，依公伤病假规定办理。',
-              '劳工因公受伤得检具有关证明文件，经核准后，给予公伤病假。',
-              '若已恢复工作能力但仍需复健，其复健期间仍给予公伤病假。',
-              '若公司对于职灾劳工申请公伤病假期间有疑义，得要求员工至职业伤害专业门诊之医疗院所，进行工作能力评估，员工无正当理由不得拒绝。'
+              '员工因职业灾害而致失能、伤害或疾病者，其治疗、休养期间，给予公伤病假。另若是上下班、出差或因从事二份以上工作而往返于劳动场所间之应经途中发生事故而致之伤害，视为职业伤害，依公伤病假规定办理',
+              '劳工因公受伤得检具有关证明文件，经核准后，给予公伤病假',
+              '若已恢复工作能力但仍需复健，其复健期间仍给予公伤病假',
+              '若公司对于职灾劳工申请公伤病假期间有疑义，得要求员工至职业伤害专业门诊之医疗院所，进行工作能力评估，员工无正当理由不得拒绝'
             ]
           },
         },
@@ -1013,7 +1030,7 @@ export default {
         rejectReasonRequired: '意见为必填项',
         rejectStepRequired: '请选择驳回至步骤',
         rejectResultTitle: '驳回成功',
-        rejectResultSubTitle: '表单已成功驳回。',
+        rejectResultSubTitle: '表单已成功驳回',
         rejectFailed: '驳回失败'
       },
 
@@ -1059,21 +1076,21 @@ export default {
         saveButton: '保存',
         submitButton: '送审',
         submitConfirmTitle: '确认送审',
-        submitConfirmMessage: '确定要提交送审吗？提交后将进入审批流程。',
+        submitConfirmMessage: '确定要提交送审吗？提交后将进入审批流程',
         submitFailed: '送审失败',
         workflowNeedFormId: '请先保存表单后再操作',
         workflowLoadFailed: '加载流程失败',
         approvalResultTitle: '送审成功',
-        approvalResultSubTitle: '表单已成功送审，请等待审批处理。',
-        forbiddenResultSubTitle: '当前表单操作受限，请确认操作是否符合流程规范。',
+        approvalResultSubTitle: '表单已成功送审，请等待审批处理',
+        forbiddenResultSubTitle: '当前表单操作受限，请确认操作是否符合流程规范',
         forbiddenReviewEyebrow: '审批受限',
         forbiddenReviewTitle: '无法审批该销假单',
-        forbiddenReviewSubTitle: '您不是当前节点的审批人，或该销假单已被处理，请返回待签核列表刷新后确认。',
+        forbiddenReviewSubTitle: '您不是当前节点的审批人，或该销假单已被处理，请返回待签核列表刷新后确认',
         forbiddenViewEyebrow: '访问受限',
         forbiddenViewTitle: '无法查看该销假单',
-        forbiddenViewSubTitle: '您没有该销假单的查看权限，请确认访问链接是否正确，或联系系统管理员。',
-        badRequestFallbackMessage: '服务器未返回详细说明。',
-        badRequestHint: '这通常表示请求参数无效、当前状态不允许打开本页，或无访问权限。请核对访问链接与表单类型是否正确；若问题持续，请联系系统管理员。',
+        forbiddenViewSubTitle: '您没有该销假单的查看权限，请确认访问链接是否正确，或联系系统管理员',
+        badRequestFallbackMessage: '服务器未返回详细说明',
+        badRequestHint: '这通常表示请求参数无效、当前状态不允许打开本页，或无访问权限。请核对访问链接与表单类型是否正确；若问题持续，请联系系统管理员',
         backToFormPending: '待签核列表',
         viewFormDetail: '查看表单详情',
         approvalComment: '送审意见',
@@ -1105,7 +1122,7 @@ export default {
         rejectReasonRequired: '意见为必填项',
         rejectStepRequired: '请选择驳回至步骤',
         rejectResultTitle: '驳回成功',
-        rejectResultSubTitle: '表单已成功驳回。',
+        rejectResultSubTitle: '表单已成功驳回',
         rejectFailed: '驳回失败'
       },
 
@@ -1162,20 +1179,20 @@ export default {
         saveButton: '保存',
         submitButton: '送审',
         submitConfirmTitle: '确认送审',
-        submitConfirmMessage: '确定要提交送审吗？提交后将进入审批流程。',
+        submitConfirmMessage: '确定要提交送审吗？提交后将进入审批流程',
         submitFailed: '送审失败',
         validateFailed: '传签单校验未通过',
         approvalResultTitle: '送审成功',
-        approvalResultSubTitle: '表单已成功送审，请等待审批处理。',
-        forbiddenResultSubTitle: '当前表单操作受限，请确认操作是否符合流程规范。',
+        approvalResultSubTitle: '表单已成功送审，请等待审批处理',
+        forbiddenResultSubTitle: '当前表单操作受限，请确认操作是否符合流程规范',
         forbiddenReviewEyebrow: '审批受限',
         forbiddenReviewTitle: '无法审批该传签单',
-        forbiddenReviewSubTitle: '您不是当前节点的审批人，或该传签单已被处理，请返回待签核列表刷新后确认。',
+        forbiddenReviewSubTitle: '您不是当前节点的审批人，或该传签单已被处理，请返回待签核列表刷新后确认',
         forbiddenViewEyebrow: '访问受限',
         forbiddenViewTitle: '无法查看该传签单',
-        forbiddenViewSubTitle: '您没有该传签单的查看权限，请确认访问链接是否正确，或联系系统管理员。',
-        badRequestFallbackMessage: '服务器未返回详细说明。',
-        badRequestHint: '这通常表示请求参数无效、当前状态不允许打开本页，或无访问权限。请核对访问链接与表单类型是否正确；若问题持续，请联系系统管理员。',
+        forbiddenViewSubTitle: '您没有该传签单的查看权限，请确认访问链接是否正确，或联系系统管理员',
+        badRequestFallbackMessage: '服务器未返回详细说明',
+        badRequestHint: '这通常表示请求参数无效、当前状态不允许打开本页，或无访问权限。请核对访问链接与表单类型是否正确；若问题持续，请联系系统管理员',
         backToFormPending: '待签核列表',
         viewFormDetail: '查看表单详情',
         approvalComment: '送审意见',
@@ -1210,7 +1227,7 @@ export default {
         rejectReasonRequired: '意见为必填项',
         rejectStepRequired: '请选择驳回至步骤',
         rejectResultTitle: '驳回成功',
-        rejectResultSubTitle: '表单已成功驳回。',
+        rejectResultSubTitle: '表单已成功驳回',
         rejectFailed: '驳回失败'
       },
 
@@ -1266,20 +1283,20 @@ export default {
         saveButton: '保存',
         submitButton: '送审',
         submitConfirmTitle: '确认送审',
-        submitConfirmMessage: '确定要提交送审吗？提交后将进入审批流程。',
+        submitConfirmMessage: '确定要提交送审吗？提交后将进入审批流程',
         submitFailed: '送审失败',
         validateFailed: '资讯需求单校验未通过',
         approvalResultTitle: '送审成功',
-        approvalResultSubTitle: '表单已成功送审，请等待审批处理。',
-        forbiddenResultSubTitle: '当前表单操作受限，请确认操作是否符合流程规范。',
+        approvalResultSubTitle: '表单已成功送审，请等待审批处理',
+        forbiddenResultSubTitle: '当前表单操作受限，请确认操作是否符合流程规范',
         forbiddenReviewEyebrow: '审批受限',
         forbiddenReviewTitle: '无法审批该资讯需求单',
-        forbiddenReviewSubTitle: '您不是当前节点的审批人，或该资讯需求单已被处理，请返回待签核列表刷新后确认。',
+        forbiddenReviewSubTitle: '您不是当前节点的审批人，或该资讯需求单已被处理，请返回待签核列表刷新后确认',
         forbiddenViewEyebrow: '访问受限',
         forbiddenViewTitle: '无法查看该资讯需求单',
-        forbiddenViewSubTitle: '您没有该资讯需求单的查看权限，请确认访问链接是否正确，或联系系统管理员。',
-        badRequestFallbackMessage: '服务器未返回详细说明。',
-        badRequestHint: '这通常表示请求参数无效、当前状态不允许打开本页，或无访问权限。请核对访问链接与表单类型是否正确；若问题持续，请联系系统管理员。',
+        forbiddenViewSubTitle: '您没有该资讯需求单的查看权限，请确认访问链接是否正确，或联系系统管理员',
+        badRequestFallbackMessage: '服务器未返回详细说明',
+        badRequestHint: '这通常表示请求参数无效、当前状态不允许打开本页，或无访问权限。请核对访问链接与表单类型是否正确；若问题持续，请联系系统管理员',
         backToFormPending: '待签核列表',
         viewFormDetail: '查看表单详情',
         approvalComment: '送审意见',
@@ -1314,7 +1331,7 @@ export default {
         rejectReasonRequired: '意见为必填项',
         rejectStepRequired: '请选择驳回至步骤',
         rejectResultTitle: '驳回成功',
-        rejectResultSubTitle: '表单已成功驳回。',
+        rejectResultSubTitle: '表单已成功驳回',
         rejectFailed: '驳回失败'
       },
 
@@ -1392,19 +1409,19 @@ export default {
         saveButton: '保存',
         submitButton: '送审',
         submitConfirmTitle: '确认送审',
-        submitConfirmMessage: '确定要提交送审吗？提交后将进入审批流程。',
+        submitConfirmMessage: '确定要提交送审吗？提交后将进入审批流程',
         submitFailed: '送审失败',
         approvalResultTitle: '送审成功',
-        approvalResultSubTitle: '表单已成功送审，请等待审批处理。',
-        forbiddenResultSubTitle: '当前表单操作受限，请确认操作是否符合流程规范。',
+        approvalResultSubTitle: '表单已成功送审，请等待审批处理',
+        forbiddenResultSubTitle: '当前表单操作受限，请确认操作是否符合流程规范',
         forbiddenReviewEyebrow: '审批受限',
         forbiddenReviewTitle: '无法审批该系统账号申请单',
-        forbiddenReviewSubTitle: '您不是当前节点的审批人，或该申请单已被处理，请返回待签核列表刷新后确认。',
+        forbiddenReviewSubTitle: '您不是当前节点的审批人，或该申请单已被处理，请返回待签核列表刷新后确认',
         forbiddenViewEyebrow: '访问受限',
         forbiddenViewTitle: '无法查看该系统账号申请单',
-        forbiddenViewSubTitle: '您没有该申请单的查看权限，请确认访问链接是否正确，或联系系统管理员。',
-        badRequestFallbackMessage: '服务器未返回详细说明。',
-        badRequestHint: '这通常表示请求参数无效、当前状态不允许打开本页，或无访问权限。请核对访问链接与表单类型是否正确；若问题持续，请联系系统管理员。',
+        forbiddenViewSubTitle: '您没有该申请单的查看权限，请确认访问链接是否正确，或联系系统管理员',
+        badRequestFallbackMessage: '服务器未返回详细说明',
+        badRequestHint: '这通常表示请求参数无效、当前状态不允许打开本页，或无访问权限。请核对访问链接与表单类型是否正确；若问题持续，请联系系统管理员',
         backToFormPending: '待签核列表',
         viewFormDetail: '查看表单详情',
         approvalComment: '送审意见',
@@ -1439,7 +1456,7 @@ export default {
         rejectReasonRequired: '意见为必填项',
         rejectStepRequired: '请选择驳回至步骤',
         rejectResultTitle: '驳回成功',
-        rejectResultSubTitle: '表单已成功驳回。',
+        rejectResultSubTitle: '表单已成功驳回',
         rejectFailed: '驳回失败'
       },
 
@@ -1456,8 +1473,8 @@ export default {
         destinationSite: '目的厂区',
         pleaseSelectDestinationSite: '请选择目的厂区',
         destinationSiteSameAsDeparture: '目的厂区不能与出发厂区相同',
-        siteAllowanceDesc: '出差补贴：从已选出发厂区到各厂区的每日补助金额（美金），厂区距离越远，每日补助越高。',
-        siteAllowanceEmpty: '请先选择出发厂区，才能查看对应的出差补贴。',
+        siteAllowanceDesc: '出差补贴：从已选出发厂区到各厂区的每日补助金额（美金），厂区距离越远，每日补助越高',
+        siteAllowanceEmpty: '请先选择出发厂区，才能查看对应的出差补贴',
         siteAllowanceDestLabel: '目的厂区',
         siteAllowanceAmountLabel: '每日补助（美金）',
         siteAllowanceNames: {
@@ -1511,20 +1528,20 @@ export default {
         saveButton: '保存',
         submitButton: '送审',
         submitConfirmTitle: '确认送审',
-        submitConfirmMessage: '确定要提交送审吗？提交后将进入审批流程。',
+        submitConfirmMessage: '确定要提交送审吗？提交后将进入审批流程',
         submitFailed: '送审失败',
         validateFailed: '出差申请单校验未通过',
         approvalResultTitle: '送审成功',
-        approvalResultSubTitle: '表单已成功送审，请等待审批处理。',
-        forbiddenResultSubTitle: '当前表单操作受限，请确认操作是否符合流程规范。',
+        approvalResultSubTitle: '表单已成功送审，请等待审批处理',
+        forbiddenResultSubTitle: '当前表单操作受限，请确认操作是否符合流程规范',
         forbiddenReviewEyebrow: '审批受限',
         forbiddenReviewTitle: '无法审批该出差申请单',
-        forbiddenReviewSubTitle: '您不是当前节点的审批人，或该出差申请单已被处理，请返回待签核列表刷新后确认。',
+        forbiddenReviewSubTitle: '您不是当前节点的审批人，或该出差申请单已被处理，请返回待签核列表刷新后确认',
         forbiddenViewEyebrow: '访问受限',
         forbiddenViewTitle: '无法查看该出差申请单',
-        forbiddenViewSubTitle: '您没有该出差申请单的查看权限，请确认访问链接是否正确，或联系系统管理员。',
-        badRequestFallbackMessage: '服务器未返回详细说明。',
-        badRequestHint: '这通常表示请求参数无效、当前状态不允许打开本页，或无访问权限。请核对访问链接与表单类型是否正确；若问题持续，请联系系统管理员。',
+        forbiddenViewSubTitle: '您没有该出差申请单的查看权限，请确认访问链接是否正确，或联系系统管理员',
+        badRequestFallbackMessage: '服务器未返回详细说明',
+        badRequestHint: '这通常表示请求参数无效、当前状态不允许打开本页，或无访问权限。请核对访问链接与表单类型是否正确；若问题持续，请联系系统管理员',
         backToFormPending: '待签核列表',
         viewFormDetail: '查看表单详情',
         approvalComment: '送审意见',
@@ -1559,7 +1576,7 @@ export default {
         rejectReasonRequired: '意见为必填项',
         rejectStepRequired: '请选择驳回至步骤',
         rejectResultTitle: '驳回成功',
-        rejectResultSubTitle: '表单已成功驳回。',
+        rejectResultSubTitle: '表单已成功驳回',
         rejectFailed: '驳回失败'
       },
 
@@ -1608,14 +1625,14 @@ export default {
     denied: '拒绝',
     eyebrow403: '访问受限',
     title403: '访问受限',
-    desc403: '当前账号没有访问该资源的权限。你可以返回模块选择页，或联系管理员开通对应权限。',
-    desc403Line1: '抱歉，您当前没有权限访问此页面。',
-    desc403Line2: '这可能是因为您的账号角色限制，或页面已被设为私有。',
+    desc403: '当前账号没有访问该资源的权限。你可以返回模块选择页，或联系管理员开通对应权限',
+    desc403Line1: '抱歉，您当前没有权限访问此页面',
+    desc403Line2: '这可能是因为您的账号角色限制，或页面已被设为私有',
     eyebrow404: '页面未找到',
     title404: '迷失在数字宇宙',
-    desc404: '你访问的地址不存在，或页面已经被移动。可以回到模块选择页，重新进入需要的功能。',
-    desc404Line1: '抱歉，您要寻找的页面似乎已经不存在或被移动了。',
-    desc404Line2: '就像宇宙中的一颗流星，它已经消失在茫茫星海中。',
+    desc404: '你访问的地址不存在，或页面已经被移动。可以回到模块选择页，重新进入需要的功能',
+    desc404Line1: '抱歉，您要寻找的页面似乎已经不存在或被移动了',
+    desc404Line2: '就像宇宙中的一颗流星，它已经消失在茫茫星海中',
     backToPrev: '返回上一页',
     backToModuleSelect: '返回模块选择',
     backToOrigin: '原路返回',
@@ -1692,34 +1709,34 @@ export default {
   privacy: {
     noticePrefix: '继续即表示您确认已知悉我们的',
     linkText: '隐私政策',
-    noticeSuffix: '。',
+    noticeSuffix: '',
     title: '隐私政策',
     updatedAt: '最后更新日期：2026 年 12 月 18 日',
-    intro: '我们重视您的个人信息与账号安全。本隐私政策说明本系统在您登录和使用过程中如何收集、使用、存储和保护您的信息。',
+    intro: '我们重视您的个人信息与账号安全。本隐私政策说明本系统在您登录和使用过程中如何收集、使用、存储和保护您的信息',
     sections: {
       collection: {
         title: '一、我们收集的信息',
-        body: '为提供身份认证与业务功能，系统会收集您的账号与身份信息（如工号、姓名、部门、职位、工作邮箱）、登录与安全信息（如登录时间、IP 地址、浏览器与设备信息、密码与账号状态），以及您在使用过程中主动填写或上传的业务数据。'
+        body: '为提供身份认证与业务功能，系统会收集您的账号与身份信息（如工号、姓名、部门、职位、工作邮箱）、登录与安全信息（如登录时间、IP 地址、浏览器与设备信息、密码与账号状态），以及您在使用过程中主动填写或上传的业务数据'
       },
       usage: {
         title: '二、信息的使用',
-        body: '上述信息仅用于身份验证、权限校验、审批流转、消息通知、系统运维与安全审计，不会用于与上述目的无关的用途。'
+        body: '上述信息仅用于身份验证、权限校验、审批流转、消息通知、系统运维与安全审计，不会用于与上述目的无关的用途'
       },
       storage: {
         title: '三、信息的存储与保护',
-        body: '您的信息存储于公司内部服务器与数据库中，我们采取传输加密、访问控制、操作日志等措施保护信息安全，并仅在实现上述目的所需的期限内保留。'
+        body: '您的信息存储于公司内部服务器与数据库中，我们采取传输加密、访问控制、操作日志等措施保护信息安全，并仅在实现上述目的所需的期限内保留'
       },
       sharing: {
         title: '四、信息的共享',
-        body: '除法律法规要求或公司内部管理需要外，我们不会向第三方提供您的个人信息；系统发送的业务通知邮件仅送达与业务相关的收件人。'
+        body: '除法律法规要求或公司内部管理需要外，我们不会向第三方提供您的个人信息；系统发送的业务通知邮件仅送达与业务相关的收件人'
       },
       rights: {
         title: '五、您的权利',
-        body: '您可以登录系统在个人信息页面查询、更正部分个人资料，或联系系统管理员申请更正、删除个人信息或停用账号。'
+        body: '您可以登录系统在个人信息页面查询、更正部分个人资料，或联系系统管理员申请更正、删除个人信息或停用账号'
       },
       contact: {
         title: '六、政策更新与联系我们',
-        body: '本政策可能随系统功能或法规变化而更新，更新后将在本页面公布。如对本政策有任何疑问，请联系系统管理员或公司信息部门。'
+        body: '本政策可能随系统功能或法规变化而更新，更新后将在本页面公布。如对本政策有任何疑问，请联系系统管理员或公司信息部门'
       }
     }
   },
@@ -1787,6 +1804,7 @@ export default {
     formTypeField: '表单栏位维护',
     formworkflow: '表单流程配置',
     workflowstep: '流程步骤维护',
+    workflowhandover: '审批人员交接',
     workflowrule: '流程规则维护',
     workflowrulestep: '流程规则步骤',
     formoperate: '表单操作',
@@ -2002,6 +2020,10 @@ export default {
     },
     // 用户信息
     userInfo: {
+      reviewHandoverTitle: '离职交接',
+      reviewHandoverTip: '该用户有 {count} 项待交接内容。交接人接收当前待审批任务、在途请假代理职责及兼任关系。仅继承未过期的代理他人关系；若已代理同一人，完整保留交接人的原配置和时间。新迁入关系从交接时或原定未来时间开始。离职人的全部代理关系（含双方关系）会清除。相同本职或兼任不重复配置。交接人须在职、未冻结，且当前不能被离职人以外的其他人代理；接手后的安排不能产生请假或代理冲突',
+      pleaseSelectReviewReplacement: '请选择交接人员',
+      confirmReviewHandover: '交接并保存离职',
       ariaFilterLabel: '用户搜索表单',
       ariaEditLabel: '用户编辑表单',
       title: '用户信息',
@@ -2116,6 +2138,7 @@ export default {
     },
     // 用户代理
     userAgent: {
+      relationRuleTip: '同一时间可代理多人，每人只能被一人代理，不允许代理链或互相代理',
       ariaFilterLabel: '用户代理搜索表单',
       ariaAgentTimeLabel: '代理时间设置表单',
       ariaUserSelectLabel: '代理人选择搜索表单',
@@ -2146,8 +2169,8 @@ export default {
       pleaseSelectStartTime: '请选择开始时间',
       pleaseSelectEndTime: '请选择结束时间',
       confirmDeleteAgent: '确定要删除代理人 {name} 吗？',
-      startTimeCannotLaterThanEndTime: '开始时间不能大于结束时间',
-      endTimeCannotEarlierThanStartTime: '结束时间不能小于开始时间',
+      startTimeCannotLaterThanEndTime: '开始时间必须早于结束时间',
+      endTimeCannotEarlierThanStartTime: '结束时间必须晚于开始时间',
       // 用户代理页面专用字段
       userNo: '用户工号',
       userName: '用户姓名',
@@ -2669,6 +2692,8 @@ export default {
     },
 
     userPartTime: {
+      timeInvalid: '请选择有效的日期时间',
+      timeOrderInvalid: '开始时间必须早于结束时间',
       ariaFilterLabel: '用户兼任搜索表单',
       ariaEditLabel: '兼任信息编辑表单',
       ariaUserSelectLabel: '兼任人员选择搜索表单',

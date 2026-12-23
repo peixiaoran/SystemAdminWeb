@@ -184,9 +184,10 @@
 
 <script setup>
 import { ref, reactive, onMounted, onUnmounted, nextTick } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessageBox } from 'element-plus'
+import { ElMessage, reportError } from '@/utils/message'
 import { useI18n } from 'vue-i18n'
-import { post, isHandled } from '@/utils/request'
+import { post } from '@/utils/request'
 import { emptyToNull } from '@/utils/payload'
 import {
   GET_SMENU_PAGES_API,
@@ -289,6 +290,7 @@ const showMessage = (message, type = 'error') => {
 /** 拉取模块下拉数据，统一供初始化与新增/编辑弹窗复用 */
 const fetchModuleDropdown = async () => {
   const res = await post(GET_MODULE_DROP_API.GET_MODULE_DROP)
+
   moduleOptions.value = res?.data || []
   return moduleOptions.value.find(item => !item.disabled)
 }
@@ -301,14 +303,15 @@ const fetchPMenuDropdownByModule = async (moduleId) => {
     headers: { 'Content-Type': 'multipart/form-data' },
     skipDedupe: true
   })
+
   return res?.data || []
 }
 
 const fetchFormPMenuDropdown = async () => {
   try {
     pmenuOptions.value = await fetchPMenuDropdownByModule(editForm.moduleId)
-  } catch {
-    showMessage(t('systembasicmgmt.getParentMenuDataFailed'))
+  } catch (error) {
+    reportError(error, t('systembasicmgmt.getParentMenuDataFailed'))
   }
 }
 
@@ -319,8 +322,8 @@ const fetchFilterPMenuDropdown = async () => {
     if (firstEnabledPMenu) {
       filters.parentMenuId = firstEnabledPMenu.menuId
     }
-  } catch {
-    showMessage(t('systembasicmgmt.getParentMenuDataFailed'))
+  } catch (error) {
+    reportError(error, t('systembasicmgmt.getParentMenuDataFailed'))
   }
 }
 
@@ -332,10 +335,11 @@ const fetchSMenuPages = async () => {
       pageIndex: pagination.pageIndex,
       pageSize: pagination.pageSize
     })
+
     smenuList.value = res?.data || []
     pagination.totalCount = res?.totalCount || 0
-  } catch {
-    showMessage(t('systembasicmgmt.getDataFailed'))
+  } catch (error) {
+    reportError(error, t('systembasicmgmt.getDataFailed'))
   } finally {
     loading.value = false
   }
@@ -346,7 +350,7 @@ const fetchSMenuEntity = async (menuId) => {
     const formData = new FormData()
     formData.append('menuId', menuId)
     const res = await post(GET_SMENU_ENTITY_API.GET_SMENU_ENTITY, formData)
-    if (res?.code !== 200) return
+
     const data = res.data
     const originalParentMenuId = data.parentMenuId
     Object.assign(editForm, {
@@ -370,41 +374,37 @@ const fetchSMenuEntity = async (menuId) => {
       await fetchFormPMenuDropdown()
       editForm.parentMenuId = originalParentMenuId
     }
-  } catch {
-    showMessage(t('systembasicmgmt.getEntityFailed'))
+  } catch (error) {
+    reportError(error, t('systembasicmgmt.getEntityFailed'))
   }
 }
 
 const insertSMenu = async () => {
   submitLoading.value = true
-  const res = await post(INSERT_SMENU_API.INSERT_SMENU, emptyToNull({ ...editForm }, formRules, ['menuId']))
-  if (isHandled(res)) {
-    // 错误已由 request.js 提示，无需再按成功处理
-  } else if (res?.code === 200) {
+  try {
+    const res = await post(INSERT_SMENU_API.INSERT_SMENU, emptyToNull({ ...editForm }, formRules, ['menuId']))
+
     showMessage(res.message, 'success')
     resetEditForm()
     dialogVisible.value = false
     fetchSMenuPages()
-  } else {
-    showMessage(res?.message, Number(res?.code) === 400 ? 'warning' : 'error')
+  } finally {
+    submitLoading.value = false
   }
-  submitLoading.value = false
 }
 
 const updateSMenu = async () => {
   submitLoading.value = true
-  const res = await post(UPDATE_SMENU_API.UPDATE_SMENU, emptyToNull({ ...editForm }, formRules, ['menuId']))
-  if (isHandled(res)) {
-    // 错误已由 request.js 提示，无需再按成功处理
-  } else if (res?.code === 200) {
+  try {
+    const res = await post(UPDATE_SMENU_API.UPDATE_SMENU, emptyToNull({ ...editForm }, formRules, ['menuId']))
+
     showMessage(res.message, 'success')
     resetEditForm()
     dialogVisible.value = false
     fetchSMenuPages()
-  } else {
-    showMessage(res?.message, Number(res?.code) === 400 ? 'warning' : 'error')
+  } finally {
+    submitLoading.value = false
   }
-  submitLoading.value = false
 }
 
 const deleteSMenu = async (menuId) => {
@@ -415,17 +415,12 @@ const deleteSMenu = async (menuId) => {
   const formData = new FormData()
   formData.append('menuId', menuId)
   const res = await post(DELETE_SMENU_API.DELETE_SMENU, formData)
-  if (isHandled(res)) {
-    // 错误已由 request.js 提示，无需再按成功处理
-  } else if (res?.code === 200) {
-    showMessage(res.message, 'success')
-    if (smenuList.value.length === 1 && pagination.pageIndex > 1) {
-      pagination.pageIndex -= 1
-    }
-    fetchSMenuPages()
-  } else {
-    showMessage(res?.message, Number(res?.code) === 400 ? 'warning' : 'error')
+
+  showMessage(res.message, 'success')
+  if (smenuList.value.length === 1 && pagination.pageIndex > 1) {
+    pagination.pageIndex -= 1
   }
+  fetchSMenuPages()
 }
 
 const scheduleSearch = () => {
@@ -472,11 +467,15 @@ const handleReset = async () => {
 
 const handleFilterModuleChange = async () => {
   loading.value = true
-  filters.parentMenuId = ''
-  // 先等父菜单下拉拉取完成（其内部会赋默认 parentMenuId），再触发查询，
-  // 否则查询可能读到尚未更新的空 parentMenuId，导致结果与所选模块不一致
-  await fetchFilterPMenuDropdown()
-  scheduleSearch()
+  try {
+    filters.parentMenuId = ''
+    // 先等父菜单下拉拉取完成（其内部会赋默认 parentMenuId），再触发查询，
+    // 否则查询可能读到尚未更新的空 parentMenuId，导致结果与所选模块不一致
+    await fetchFilterPMenuDropdown()
+    scheduleSearch()
+  } finally {
+    loading.value = false
+  }
 }
 
 const handleFilterParentMenuChange = () => scheduleSearch()
@@ -511,21 +510,25 @@ const handleAdd = async () => {
   dialogTitle.value = t('systembasicmgmt.smenu.addSMenu')
   dialogVisible.value = true
   dialogLoading.value = true
-  await clearStaleValidate()
   try {
-    const firstEnabledModule = await fetchModuleDropdown()
-    if (firstEnabledModule) {
-      editForm.moduleId = firstEnabledModule.moduleId
-      await fetchFormPMenuDropdown()
+    await clearStaleValidate()
+    try {
+      const firstEnabledModule = await fetchModuleDropdown()
+      if (firstEnabledModule) {
+        editForm.moduleId = firstEnabledModule.moduleId
+        await fetchFormPMenuDropdown()
+      }
+    } catch (error) {
+      reportError(error, t('systembasicmgmt.getModuleDataFailed'))
     }
-  } catch {
-    showMessage(t('systembasicmgmt.getModuleDataFailed'))
-  }
-  // 下拉数据与回填值都就绪后再清校验、收起遮罩，避免请求期间短暂显示必填红字
-  nextTick(() => {
-    editFormRef.value?.clearValidate()
+    // 下拉数据与回填值都就绪后再清校验、收起遮罩，避免请求期间短暂显示必填红字
+    nextTick(() => {
+      editFormRef.value?.clearValidate()
+      dialogLoading.value = false
+    })
+  } finally {
     dialogLoading.value = false
-  })
+  }
 }
 
 const handleEdit = async (row) => {
@@ -533,18 +536,22 @@ const handleEdit = async (row) => {
   dialogTitle.value = t('systembasicmgmt.smenu.editSMenu')
   dialogVisible.value = true
   dialogLoading.value = true
-  await clearStaleValidate()
   try {
-    await fetchModuleDropdown()
-  } catch {
-    showMessage(t('systembasicmgmt.getModuleDataFailed'))
-  }
-  await fetchSMenuEntity(row.menuId)
-  // 下拉数据与回填值都就绪后再清校验、收起遮罩，避免请求期间短暂显示必填红字
-  nextTick(() => {
-    editFormRef.value?.clearValidate()
+    await clearStaleValidate()
+    try {
+      await fetchModuleDropdown()
+    } catch (error) {
+      reportError(error, t('systembasicmgmt.getModuleDataFailed'))
+    }
+    await fetchSMenuEntity(row.menuId)
+    // 下拉数据与回填值都就绪后再清校验、收起遮罩，避免请求期间短暂显示必填红字
+    nextTick(() => {
+      editFormRef.value?.clearValidate()
+      dialogLoading.value = false
+    })
+  } finally {
     dialogLoading.value = false
-  })
+  }
 }
 
 const handleDelete = async (row) => {
@@ -584,8 +591,8 @@ onMounted(async () => {
       filters.moduleId = firstEnabledModule.moduleId
       await fetchFilterPMenuDropdown()
     }
-  } catch {
-    showMessage(t('systembasicmgmt.initDataFailed'))
+  } catch (error) {
+    reportError(error, t('systembasicmgmt.initDataFailed'))
   }
   fetchSMenuPages()
 })

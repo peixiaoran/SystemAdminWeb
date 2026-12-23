@@ -117,9 +117,10 @@
 
 <script setup>
 import { ref, reactive, onMounted, onUnmounted, nextTick } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessageBox } from 'element-plus'
+import { ElMessage, reportError } from '@/utils/message'
 import { useI18n } from 'vue-i18n'
-import { post, isHandled } from '@/utils/request'
+import { post } from '@/utils/request'
 import { emptyToNull } from '@/utils/payload'
 import {
   GET_DEPARTMENT_LEVEL_LIST_API,
@@ -184,29 +185,27 @@ const showMessage = (message, type = 'error') => {
 
 const fetchDepartmentLevelList = async () => {
   loading.value = true
-  const res = await post(GET_DEPARTMENT_LEVEL_LIST_API.GET_DEPARTMENT_LEVEL_LIST, {
-    departmentLevelCode: filters.departmentLevelCode,
-    departmentLevelName: filters.departmentLevelName,
-    pageIndex: pagination.pageIndex,
-    pageSize: pagination.pageSize
-  })
-  if (res?.code === 200) {
+  try {
+    const res = await post(GET_DEPARTMENT_LEVEL_LIST_API.GET_DEPARTMENT_LEVEL_LIST, {
+      departmentLevelCode: filters.departmentLevelCode,
+      departmentLevelName: filters.departmentLevelName,
+      pageIndex: pagination.pageIndex,
+      pageSize: pagination.pageSize
+    })
+
     departmentLevelList.value = res.data || []
     pagination.totalCount = res.totalCount || 0
-  } else if (res) {
-    showMessage(res.message, Number(res?.code) === 400 ? 'warning' : 'error')
-    departmentLevelList.value = []
+  } finally {
+    loading.value = false
   }
-  loading.value = false
 }
 
 const fetchDepartmentLevelEntity = async (departmentLevelId) => {
   const formData = new FormData()
   formData.append('deptlevelId', departmentLevelId)
   const res = await post(GET_DEPARTMENT_LEVEL_ENTITY_API.GET_DEPARTMENT_LEVEL_ENTITY, formData)
-  if (res?.code === 200) {
-    Object.assign(editForm, res.data)
-  }
+
+  Object.assign(editForm, res.data)
 }
 
 const scheduleSearch = () => {
@@ -258,12 +257,16 @@ const handleEdit = async (row) => {
   dialogTitle.value = t('systembasicmgmt.departmentLevel.editDepartmentLevel')
   dialogVisible.value = true
   dialogLoading.value = true
-  await fetchDepartmentLevelEntity(row.departmentLevelId)
-  // 数据就绪后再清校验、收起遮罩，避免请求期间短暂显示必填红字
-  nextTick(() => {
-    editFormRef.value?.clearValidate()
+  try {
+    await fetchDepartmentLevelEntity(row.departmentLevelId)
+    // 数据就绪后再清校验、收起遮罩，避免请求期间短暂显示必填红字
+    nextTick(() => {
+      editFormRef.value?.clearValidate()
+      dialogLoading.value = false
+    })
+  } finally {
     dialogLoading.value = false
-  })
+  }
 }
 
 const handleDelete = async (row) => {
@@ -279,14 +282,9 @@ const handleDelete = async (row) => {
   const formData = new FormData()
   formData.append('deptlevelId', row.departmentLevelId)
   const res = await post(DELETE_DEPARTMENT_LEVEL_API.DELETE_DEPARTMENT_LEVEL, formData)
-  if (isHandled(res)) {
-    // 错误已由 request.js 提示，无需再按成功处理
-  } else if (res?.code === 200) {
-    showMessage(res.message || t('systembasicmgmt.departmentLevel.deleteSuccess'), 'success')
-    fetchDepartmentLevelList()
-  } else {
-    showMessage(res?.message || t('systembasicmgmt.departmentLevel.deleteFailed'), Number(res?.code) === 400 ? 'warning' : 'error')
-  }
+
+  showMessage(res.message || t('systembasicmgmt.departmentLevel.deleteSuccess'), 'success')
+  fetchDepartmentLevelList()
 }
 
 const handleSave = async () => {
@@ -299,17 +297,12 @@ const handleSave = async () => {
       ? UPDATE_DEPARTMENT_LEVEL_API.UPDATE_DEPARTMENT_LEVEL
       : INSERT_DEPARTMENT_LEVEL_API.INSERT_DEPARTMENT_LEVEL
     const res = await post(api, emptyToNull({ ...editForm }, formRules, ['departmentLevelId']))
-    if (isHandled(res)) {
-      // 错误已由 request.js 提示，无需再按成功处理
-    } else if (res?.code === 200) {
-      showMessage(res.message || t('systembasicmgmt.departmentLevel.saveSuccess'), 'success')
-      dialogVisible.value = false
-      fetchDepartmentLevelList()
-    } else {
-      showMessage(res?.message || t('systembasicmgmt.departmentLevel.saveFailed'), Number(res?.code) === 400 ? 'warning' : 'error')
-    }
-  } catch {
-    showMessage(t('systembasicmgmt.departmentLevel.saveFailed'))
+
+    showMessage(res.message || t('systembasicmgmt.departmentLevel.saveSuccess'), 'success')
+    dialogVisible.value = false
+    fetchDepartmentLevelList()
+  } catch (error) {
+    reportError(error, t('systembasicmgmt.departmentLevel.saveFailed'))
   } finally {
     submitLoading.value = false
   }

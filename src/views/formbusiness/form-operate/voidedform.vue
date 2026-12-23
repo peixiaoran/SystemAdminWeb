@@ -173,7 +173,7 @@
         <el-pagination
           v-model:current-page="pagination.pageIndex"
           v-model:page-size="pagination.pageSize"
-          :page-sizes="[10, 20, 50, 100]"
+          :page-sizes="[10, 15, 20, 50, 100]"
           :total="pagination.totalCount"
           layout="total, sizes, prev, pager, next, jumper"
           @size-change="handleSizeChange"
@@ -187,7 +187,8 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessageBox } from 'element-plus'
+import { ElMessage, reportError } from '@/utils/message'
 import { Filter } from '@element-plus/icons-vue'
 import service, { post } from '@/utils/request'
 import { useI18n } from 'vue-i18n'
@@ -230,19 +231,6 @@ const buildFormParams = (params) => {
 
 const showMessage = (message, type = 'error') => {
   ElMessage({ message, type, plain: true, showClose: true })
-}
-
-const resolveBlobErrorMessage = async (error, fallbackKey) => {
-  const data = error?.response?.data
-  if (data instanceof Blob) {
-    try {
-      const json = JSON.parse(await data.text())
-      if (json?.message) return json.message
-    } catch {
-      // 非 JSON 响应，回退到通用错误文案
-    }
-  }
-  return error?.message || t(fallbackKey)
 }
 
 const formatVoidedDate = (dateStr) => {
@@ -298,7 +286,7 @@ const searchForm = reactive(defaultSearchForm())
 
 const pagination = reactive({
   pageIndex: 1,
-  pageSize: 10,
+  pageSize: 15,
   totalCount: 0
 })
 
@@ -308,13 +296,11 @@ const normalizeFilterValue = (value) =>
 const getFormGroupOptions = async () => {
   try {
     const res = await post(GET_FORMGROUP_DROPDOWN_API, {})
-    if (res?.code === 200) {
-      formGroupOptions.value = res.data || []
-      return
-    }
-    showMessage(res?.message || t('formbusiness.voidedform.getFormGroupFailed'), Number(res?.code) === 400 ? 'warning' : 'error')
-  } catch {
-    showMessage(t('formbusiness.voidedform.getFormGroupFailed'))
+
+    formGroupOptions.value = res.data || []
+    return
+  } catch (error) {
+    reportError(error, t('formbusiness.voidedform.getFormGroupFailed'))
   }
 }
 
@@ -324,13 +310,11 @@ const getFormTypeOptions = async () => {
   if (isUnsetFilter(searchForm.formGroupId)) return
   try {
     const res = await post(GET_FORMTYPE_DROPDOWN_API, buildFormData({ formGroupId: String(searchForm.formGroupId) }), FORM_DATA_OPTIONS)
-    if (res?.code === 200) {
-      formTypeOptions.value = res.data || []
-      return
-    }
-    showMessage(res?.message || t('formbusiness.voidedform.getFormTypeFailed'), Number(res?.code) === 400 ? 'warning' : 'error')
-  } catch {
-    showMessage(t('formbusiness.voidedform.getFormTypeFailed'))
+
+    formTypeOptions.value = res.data || []
+    return
+  } catch (error) {
+    reportError(error, t('formbusiness.voidedform.getFormTypeFailed'))
   }
 }
 
@@ -350,16 +334,13 @@ const getFormVoidedList = async () => {
       totalCount: String(pagination.totalCount || 0)
     }
     const res = await post(GET_FORM_VOIDED_PAGE_API, params)
-    if (res?.code === 200) {
-      formVoidedList.value = res.data || []
-      pagination.totalCount = Number(res.totalCount || 0)
-      return
-    }
+
+    formVoidedList.value = res.data || []
+    pagination.totalCount = Number(res.totalCount || 0)
+    return
+  } catch (error) {
     formVoidedList.value = []
-    showMessage(res?.message || t('formbusiness.voidedform.getVoidedFormsFailed'), Number(res?.code) === 400 ? 'warning' : 'error')
-  } catch {
-    formVoidedList.value = []
-    showMessage(t('formbusiness.voidedform.getVoidedFormsFailed'))
+    reportError(error, t('formbusiness.voidedform.getVoidedFormsFailed'))
   } finally {
     loading.value = false
   }
@@ -433,7 +414,7 @@ const handlePrintForm = async (row) => {
     document.body.removeChild(link)
     window.URL.revokeObjectURL(url)
   } catch (error) {
-    showMessage(await resolveBlobErrorMessage(error, 'formbusiness.voidedform.printFailed'))
+    reportError(error)
   } finally {
     printingFormIds.value.delete(row.formId)
   }
@@ -486,7 +467,7 @@ const handleExportExcel = async () => {
     document.body.removeChild(link)
     window.URL.revokeObjectURL(url)
   } catch (error) {
-    showMessage(await resolveBlobErrorMessage(error, 'formbusiness.voidedform.exportFailed'))
+    reportError(error)
   } finally {
     exporting.value = false
   }
@@ -515,7 +496,8 @@ const handleDeleteForm = async (row) => {
       buildFormParams({ formId: String(formId) }),
       FORM_URLENCODED_CONFIG
     )
-    if (res?.code === 200 && res.data === true) {
+
+    if (res.data === true) {
       showMessage(t('formbusiness.voidedform.deleteSuccess'), 'success')
       // 删掉当前页最后一条时回退一页，避免停在空白页
       if (formVoidedList.value.length === 1 && pagination.pageIndex > 1) {
@@ -524,9 +506,9 @@ const handleDeleteForm = async (row) => {
       await getFormVoidedList()
       return
     }
-    showMessage(res?.message || t('formbusiness.voidedform.deleteFailed'), Number(res?.code) === 400 ? 'warning' : 'error')
-  } catch {
-    showMessage(t('formbusiness.voidedform.deleteFailed'))
+    showMessage(res?.message || t('formbusiness.voidedform.deleteFailed'), 'error')
+  } catch (error) {
+    reportError(error, t('formbusiness.voidedform.deleteFailed'))
   } finally {
     deleteLoading.value = false
     deletingFormId.value = null

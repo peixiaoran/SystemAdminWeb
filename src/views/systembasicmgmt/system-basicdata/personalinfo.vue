@@ -218,11 +218,11 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, reportError } from '@/utils/message'
 import { Plus } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { post, isHandled } from '@/utils/request'
+import { post } from '@/utils/request'
 import { emptyToNull } from '@/utils/payload'
 import { useUserStore } from '@/stores/user'
 import { resolveFileUrl } from '@/utils/fileUrl'
@@ -346,51 +346,59 @@ const filterNodeMethod = (value, data) => {
 
 const fetchPersonalInfo = async () => {
   loading.value = true
-  const res = await post(GET_PERSONAL_INFO_ENTITY_API.GET_PERSONAL_INFO_ENTITY, {})
-  if (res?.code === 200 && res.data) {
-    Object.assign(editForm, res.data)
-    const reviewRaw = res.data.isReview ?? res.data.isApproval ?? res.data.IsApproval
-    if (reviewRaw !== undefined && reviewRaw !== null && reviewRaw !== '') {
-      const reviewNum = Number(reviewRaw)
-      editForm.isReview = Number.isNaN(reviewNum) ? 0 : reviewNum
+  try {
+    const res = await post(GET_PERSONAL_INFO_ENTITY_API.GET_PERSONAL_INFO_ENTITY, {})
+
+    if (res.data) {
+      Object.assign(editForm, res.data)
+      const reviewRaw = res.data.isReview ?? res.data.isApproval ?? res.data.IsApproval
+      if (reviewRaw !== undefined && reviewRaw !== null && reviewRaw !== '') {
+        const reviewNum = Number(reviewRaw)
+        editForm.isReview = Number.isNaN(reviewNum) ? 0 : reviewNum
+      }
+      delete editForm.isApproval
+      delete editForm.IsApproval
+      editForm.gender = editForm.gender != null && editForm.gender !== '' ? Number(editForm.gender) : null
+      editForm.noticeLanguage = res.data.noticeLanguage ?? res.data.NoticeLanguage ?? editForm.noticeLanguage ?? 'zh-CN'
+      editForm.password = ''
+      if (res.data.avatarAddress) {
+        avatarUrl.value = resolveFileUrl(res.data.avatarAddress)
+      }
+      Object.assign(originalFormData, res.data)
+      originalFormData.password = ''
+    } else {
+      showMessage(
+        res?.message || t('systembasicmgmt.personalInfo.getPersonalInfoFailed'),
+        'error'
+      )
     }
-    delete editForm.isApproval
-    delete editForm.IsApproval
-    editForm.gender = editForm.gender != null && editForm.gender !== '' ? Number(editForm.gender) : null
-    editForm.noticeLanguage = res.data.noticeLanguage ?? res.data.NoticeLanguage ?? editForm.noticeLanguage ?? 'zh-CN'
-    editForm.password = ''
-    if (res.data.avatarAddress) {
-      avatarUrl.value = resolveFileUrl(res.data.avatarAddress)
-    }
-    Object.assign(originalFormData, res.data)
-    originalFormData.password = ''
-  } else if (res?.code !== 401 && res?.code !== 403) {
-    showMessage(
-      res?.message || t('systembasicmgmt.personalInfo.getPersonalInfoFailed'),
-      Number(res?.code) === 400 ? 'warning' : 'error'
-    )
+  } finally {
+    loading.value = false
   }
-  loading.value = false
 }
 
 const fetchDepartmentDropdown = async () => {
   const res = await post(GET_DEPARTMENT_DROPDOWN_API.GET_DEPARTMENT_DROPDOWN, {})
-  departmentOptions.value = res?.code === 200 && res.data ? res.data : []
+
+  departmentOptions.value = res.data ? res.data : []
 }
 
 const fetchPositionDropdown = async () => {
   const res = await post(GET_USER_POSITION_DROPDOWN_API.GET_USER_POSITION_DROPDOWN, {})
-  positionOptions.value = res?.code === 200 && res.data ? res.data : []
+
+  positionOptions.value = res.data ? res.data : []
 }
 
 const fetchRoleDropdown = async () => {
   const res = await post(GET_ROLE_DROPDOWN_API.GET_ROLE_DROPDOWN, {})
-  roleOptions.value = res?.code === 200 && res.data ? res.data : []
+
+  roleOptions.value = res.data ? res.data : []
 }
 
 const fetchLaborTypeDropdown = async () => {
   const res = await post(GET_LABOR_TYPE_DROPDOWN_API.GET_LABOR_TYPE_DROPDOWN, {})
-  if (res?.code === 200 && res.data) {
+
+  if (res.data) {
     laborTypeOptions.value = res.data.filter(item =>
       item && item.laborId !== undefined && item.laborId !== null &&
       item.laborName !== undefined && item.laborName !== null
@@ -426,14 +434,13 @@ const customUpload = async (options) => {
       'Content-Type': 'multipart/form-data'
     }
   })
-  if (res?.code === 200) {
-    return res
-  }
-  throw new Error(res?.message || t('common.operationFailed'))
+
+  return res
 }
 
 const handleAvatarError = (error) => {
-  showMessage(error?.message || t('systembasicmgmt.personalInfo.avatarUploadFailed'))
+
+  reportError(error)
 }
 
 const handleAvatarSuccess = (res) => {
@@ -456,41 +463,36 @@ const handleSave = async () => {
   if (!valid) return
 
   submitLoading.value = true
-  const params = {
-    userId: editForm.userId,
-    userNameCn: editForm.userNameCn,
-    userNameEn: editForm.userNameEn,
-    email: editForm.email,
-    phoneNumber: editForm.phoneNumber,
-    PassWord: editForm.password,
-    avatarAddress: editForm.avatarAddress,
-    isRealtimeNotification: editForm.isRealtimeNotification,
-    isScheduledNotification: editForm.isScheduledNotification,
-    noticeLanguage: editForm.noticeLanguage
-  }
+  try {
+    const params = {
+      userId: editForm.userId,
+      userNameCn: editForm.userNameCn,
+      userNameEn: editForm.userNameEn,
+      email: editForm.email,
+      phoneNumber: editForm.phoneNumber,
+      PassWord: editForm.password,
+      avatarAddress: editForm.avatarAddress,
+      isRealtimeNotification: editForm.isRealtimeNotification,
+      isScheduledNotification: editForm.isScheduledNotification,
+      noticeLanguage: editForm.noticeLanguage
+    }
 
-  const res = await post(UPDATE_PERSONAL_INFO_API.UPDATE_PERSONAL_INFO, emptyToNull(params, formRules))
-  if (isHandled(res)) {
-    // 错误已由 request.js 提示，无需再按成功处理
-  } else if (res?.code === 200) {
+    const res = await post(UPDATE_PERSONAL_INFO_API.UPDATE_PERSONAL_INFO, emptyToNull(params, formRules))
+
     showMessage(res.message, 'success')
 
     // 修改过密码需要重新登录
     if (editForm.password && editForm.password.trim() !== '') {
       await userStore.logout()
       router.push('/login')
-      submitLoading.value = false
+
       return
     }
 
     await fetchPersonalInfo()
-  } else if (res?.code !== 401 && res?.code !== 403) {
-    showMessage(
-      res?.message || t('systembasicmgmt.personalInfo.savePersonalInfoFailed'),
-      Number(res?.code) === 400 ? 'warning' : 'error'
-    )
+  } finally {
+    submitLoading.value = false
   }
-  submitLoading.value = false
 }
 
 onMounted(async () => {

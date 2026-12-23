@@ -118,8 +118,9 @@
 
 <script setup>
 import { ref, reactive, onMounted, nextTick } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { post, isHandled } from '@/utils/request'
+import { ElMessageBox } from 'element-plus'
+import { ElMessage, reportError } from '@/utils/message'
+import { post } from '@/utils/request'
 import { emptyToNull } from '@/utils/payload'
 import {
   GET_FORMGROUP_LIST_API,
@@ -177,15 +178,11 @@ const getFormGroupList = async () => {
       pageSize:      pagination.pageSize,
       totalCount:    pagination.totalCount
     })
-    if (res.code === 200) {
-      formGroupList.value = res.data || []
-      pagination.totalCount = res.totalCount || 0
-    } else {
-      showMessage(res.message, Number(res?.code) === 400 ? 'warning' : 'error')
-      formGroupList.value = []
-    }
-  } catch {
-    showMessage(t('formbusiness.formgroup.getFailed'))
+
+    formGroupList.value = res.data || []
+    pagination.totalCount = res.totalCount || 0
+  } catch (error) {
+    reportError(error, t('formbusiness.formgroup.getFailed'))
     formGroupList.value = []
   } finally {
     loading.value = false
@@ -232,18 +229,14 @@ const handleEdit = async (row) => {
   isEdit.value = true
   try {
     const res = await post(GET_FORMGROUP_ENTITY_API, buildFormData({ formGroupId: row.formGroupId }))
-    if (res.code === 200) {
-      const d = res.data
-      form.formGroupId     = d.formGroupId
-      form.formGroupNameCn = d.formGroupNameCn
-      form.formGroupNameEn = d.formGroupNameEn
-      form.sortOrder       = d.sortOrder
-    } else {
-      showMessage(res.message, Number(res?.code) === 400 ? 'warning' : 'error')
-      dialogVisible.value = false
-    }
-  } catch {
-    showMessage(t('formbusiness.formgroup.getFailed'))
+
+    const d = res.data
+    form.formGroupId     = d.formGroupId
+    form.formGroupNameCn = d.formGroupNameCn
+    form.formGroupNameEn = d.formGroupNameEn
+    form.sortOrder       = d.sortOrder
+  } catch (error) {
+    reportError(error, t('formbusiness.formgroup.getFailed'))
     dialogVisible.value = false
   } finally {
     // 数据就绪后再清校验、收起遮罩，避免请求期间短暂显示必填红字
@@ -264,16 +257,11 @@ const handleDelete = async (row) => {
   }
   try {
     const res = await post(DELETE_FORMGROUP_ENTITY_API, buildFormData({ formGroupId: row.formGroupId }))
-    if (isHandled(res)) {
-      // 错误已由 request.js 提示，无需再按成功处理
-    } else if (res.code === 200) {
-      showMessage(res.message, 'success')
-      getFormGroupList()
-    } else {
-      showMessage(res.message, Number(res?.code) === 400 ? 'warning' : 'error')
-    }
-  } catch {
-    showMessage(t('formbusiness.formgroup.operationFailed'))
+
+    showMessage(res.message, 'success')
+    getFormGroupList()
+  } catch (error) {
+    reportError(error, t('formbusiness.formgroup.operationFailed'))
   }
 }
 
@@ -293,17 +281,12 @@ const handleSubmit = async () => {
       formGroupNameEn: form.formGroupNameEn,
       sortOrder:       form.sortOrder
     }, rules, ['formGroupId']))
-    if (isHandled(res)) {
-      // 错误已由 request.js 提示，无需再按成功处理
-    } else if (res.code === 200) {
-      showMessage(res.message, 'success')
-      dialogVisible.value = false
-      getFormGroupList()
-    } else {
-      showMessage(res.message, Number(res?.code) === 400 ? 'warning' : 'error')
-    }
-  } catch {
-    showMessage(t('formbusiness.formgroup.operationFailed'))
+
+    showMessage(res.message, 'success')
+    dialogVisible.value = false
+    getFormGroupList()
+  } catch (error) {
+    reportError(error, t('formbusiness.formgroup.operationFailed'))
   } finally {
     submitLoading.value = false
   }

@@ -102,7 +102,7 @@
           </div>
         </el-form>
 
-        <el-divider style="margin: 20px 0" />
+        <el-divider style="margin: 0" />
 
         <el-form :inline="true"
                  :model="userSelectFilters"
@@ -133,7 +133,7 @@
                   :header-cell-style="{ background: '#f5f7fa' }"
                   v-loading="userSelectLoading"
                   class="conventional-table dialog-select-table dialog-user-select-table"
-                  height="300"
+                  height="270"
                   @row-click="handleUserSelectRowClick"
                   :empty-text="$t('common.noData')"
                   >
@@ -180,9 +180,10 @@
 
 <script setup>
 import { ref, reactive, onMounted, nextTick } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessageBox } from 'element-plus'
+import { ElMessage, reportError } from '@/utils/message'
 import { useI18n } from 'vue-i18n'
-import { post, isHandled } from '@/utils/request'
+import { post } from '@/utils/request'
 import { emptyToNull } from '@/utils/payload'
 import {
   GET_SALES_USER_PAGE_API,
@@ -277,25 +278,18 @@ const resetEditForm = () => {
 const fetchSalesTypeOptions = async () => {
   try {
     const res = await post(GET_SALES_TYPE_DROP_API.GET_SALES_TYPE_DROP, {})
-    if (isHandled(res)) {
-      salesTypeOptions.value = []
-      return
-    }
-    if (res?.code === 200) {
-      const seen = new Map()
-      for (const item of (Array.isArray(res.data) ? res.data : [])) {
-        if (item?.salesType !== undefined && item?.salesType !== null && !seen.has(item.salesType)) {
-          seen.set(item.salesType, { salesType: item.salesType, salesTypeName: item.salesTypeName })
-        }
+
+    const seen = new Map()
+    for (const item of (Array.isArray(res.data) ? res.data : [])) {
+      if (item?.salesType !== undefined && item?.salesType !== null && !seen.has(item.salesType)) {
+        seen.set(item.salesType, { salesType: item.salesType, salesTypeName: item.salesTypeName })
       }
-      salesTypeOptions.value = Array.from(seen.values())
-    } else {
-      salesTypeOptions.value = []
-      showApiError(res, 'custmat.salesuser.getSalesTypeFailed')
     }
-  } catch {
+    salesTypeOptions.value = Array.from(seen.values())
+  } catch (error) {
     salesTypeOptions.value = []
-    showMessage(t('custmat.salesuser.getSalesTypeFailed'))
+
+    reportError(error, t('custmat.salesuser.getSalesTypeFailed'))
   }
 }
 
@@ -311,20 +305,12 @@ const fetchSalesUserList = async () => {
       totalCount: pagination.totalCount
     })
 
-    if (isHandled(res)) {
-      salesUserList.value = []
-      return
-    }
+    salesUserList.value = res.data || []
+    pagination.totalCount = res.totalCount || 0
+  } catch (error) {
+    salesUserList.value = []
 
-    if (res?.code === 200) {
-      salesUserList.value = res.data || []
-      pagination.totalCount = res.totalCount || 0
-    } else {
-      showApiError(res, 'custmat.salesuser.getFailed')
-      salesUserList.value = []
-    }
-  } catch {
-    showMessage(t('custmat.salesuser.getFailed'))
+    reportError(error, t('custmat.salesuser.getFailed'))
     salesUserList.value = []
   } finally {
     loading.value = false
@@ -342,21 +328,12 @@ const fetchUserSelectList = async () => {
       totalCount: userSelectPagination.totalCount
     })
 
-    if (isHandled(res)) {
-      userSelectList.value = []
-      return
-    }
-
-    if (res?.code === 200) {
-      userSelectList.value = res.data || []
-      userSelectPagination.totalCount = res.totalCount || 0
-    } else {
-      userSelectList.value = []
-      showApiError(res, 'custmat.salesuser.getUserFailed')
-    }
-  } catch {
+    userSelectList.value = res.data || []
+    userSelectPagination.totalCount = res.totalCount || 0
+  } catch (error) {
     userSelectList.value = []
-    showMessage(t('custmat.salesuser.getUserFailed'))
+
+    reportError(error, t('custmat.salesuser.getUserFailed'))
   } finally {
     userSelectLoading.value = false
   }
@@ -430,14 +407,18 @@ const handleAdd = async () => {
   isEdit.value = false
   dialogVisible.value = true
   dialogLoading.value = true
+  try {
 
-  if (salesTypeOptions.value.length === 0) await fetchSalesTypeOptions()
-  if (!editForm.salesType && salesTypeOptions.value.length) editForm.salesType = salesTypeOptions.value[0].salesType
+    if (salesTypeOptions.value.length === 0) await fetchSalesTypeOptions()
+    if (!editForm.salesType && salesTypeOptions.value.length) editForm.salesType = salesTypeOptions.value[0].salesType
 
-  await nextTick()
-  editFormRef.value?.clearValidate()
-  dialogLoading.value = false
-  await fetchUserSelectList()
+    await nextTick()
+    editFormRef.value?.clearValidate()
+
+    await fetchUserSelectList()
+  } finally {
+    dialogLoading.value = false
+  }
 }
 
 const handleEdit = async (row) => {
@@ -454,12 +435,7 @@ const handleEdit = async (row) => {
       FORM_URLENCODED
     )
 
-    if (isHandled(res)) {
-      dialogVisible.value = false
-      return
-    }
-
-    if (res?.code === 200 && res.data) {
+    if (res.data) {
       const data = Array.isArray(res.data) ? res.data[0] : res.data
       Object.assign(editForm, {
         salesUserId: data.salesUserId ? String(data.salesUserId) : '',
@@ -483,8 +459,10 @@ const handleEdit = async (row) => {
     await nextTick()
     editFormRef.value?.clearValidate()
     await fetchUserSelectList()
-  } catch {
-    showMessage(t('custmat.salesuser.getSalesUserDetailFailed'))
+  } catch (error) {
+    dialogVisible.value = false
+
+    reportError(error, t('custmat.salesuser.getSalesUserDetailFailed'))
     dialogVisible.value = false
   } finally {
     dialogLoading.value = false
@@ -509,16 +487,10 @@ const handleDelete = async (row) => {
       FORM_URLENCODED
     )
 
-    if (isHandled(res)) return
-
-    if (res?.code === 200) {
-      showMessage(res.message || t('custmat.salesuser.deleteSalesUserSuccess'), 'success')
-      fetchSalesUserList()
-    } else {
-      showApiError(res, 'custmat.salesuser.operationFailed')
-    }
-  } catch {
-    showMessage(t('custmat.salesuser.operationFailed'))
+    showMessage(res.message || t('custmat.salesuser.deleteSalesUserSuccess'), 'success')
+    fetchSalesUserList()
+  } catch (error) {
+    reportError(error, t('custmat.salesuser.operationFailed'))
   }
 }
 
@@ -542,17 +514,11 @@ const handleSave = async () => {
       salesType: editForm.salesType
     }, formRules, ['salesUserId']))
 
-    if (isHandled(res)) return
-
-    if (res?.code === 200) {
-      showMessage(res.message || (isEdit.value ? t('custmat.salesuser.editSalesUserSuccess') : t('custmat.salesuser.addSalesUserSuccess')), 'success')
-      dialogVisible.value = false
-      handleSearch()
-    } else {
-      showApiError(res, 'custmat.salesuser.operationFailed')
-    }
-  } catch {
-    showMessage(t('custmat.salesuser.operationFailed'))
+    showMessage(res.message || (isEdit.value ? t('custmat.salesuser.editSalesUserSuccess') : t('custmat.salesuser.addSalesUserSuccess')), 'success')
+    dialogVisible.value = false
+    handleSearch()
+  } catch (error) {
+    reportError(error, t('custmat.salesuser.operationFailed'))
   } finally {
     submitLoading.value = false
   }
@@ -574,7 +540,7 @@ onMounted(async () => {
 @import '@/assets/styles/conventionalTablePage.css';
 
 .dialog-top-form {
-  padding: 4px 0 0;
+  padding: 4px 0 16px;
 }
 
 .dialog-top-row {
@@ -592,11 +558,15 @@ onMounted(async () => {
 }
 
 .user-select-filter-form {
-  padding-top: 0;
+  padding-top: 16px;
 }
 
 .dialog-user-select-table {
   margin-bottom: 16px;
+}
+
+.dialog-footer-row {
+  padding-top: 0;
 }
 
 </style>

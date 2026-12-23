@@ -214,8 +214,9 @@
 
 <script setup>
 import { ref, reactive, onMounted, nextTick } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { post, isHandled } from '@/utils/request'
+import { ElMessageBox } from 'element-plus'
+import { ElMessage, reportError } from '@/utils/message'
+import { post } from '@/utils/request'
 import { emptyToNull } from '@/utils/payload'
 import {
   GET_FORMGROUP_DROPDOWN_API,
@@ -241,8 +242,6 @@ const buildFormData = (params) => {
   return fd
 }
 
-const isSuccess = (code) => code === 200 || code === '200'
-
 const loading = ref(false)
 const ruleList = ref([])
 const formGroupOptions = ref([])
@@ -260,26 +259,24 @@ const showMessage = (message, type = 'error') => {
 const getPositionOptions = async () => {
   try {
     const res = await post(GET_POSITION_LIST_API, {})
-    if (res.code === 200) positionOptions.value = res.data || []
-  } catch {
-    showMessage(t('formbusiness.workflowrule.getPositionFailed'))
+
+    positionOptions.value = res.data || []
+  } catch (error) {
+    reportError(error, t('formbusiness.workflowrule.getPositionFailed'))
   }
 }
 
 const getFormGroupOptions = async () => {
   try {
     const res = await post(GET_FORMGROUP_DROPDOWN_API, {})
-    if (res.code === 200) {
-      formGroupOptions.value = res.data || []
-      if (formGroupOptions.value.length > 0 && !searchForm.formGroupId) {
-        searchForm.formGroupId = formGroupOptions.value[0].formGroupId
-        await getFormTypeOptions(searchForm.formGroupId)
-      }
-    } else {
-      showMessage(res.message, Number(res?.code) === 400 ? 'warning' : 'error')
+
+    formGroupOptions.value = res.data || []
+    if (formGroupOptions.value.length > 0 && !searchForm.formGroupId) {
+      searchForm.formGroupId = formGroupOptions.value[0].formGroupId
+      await getFormTypeOptions(searchForm.formGroupId)
     }
-  } catch {
-    showMessage(t('formbusiness.workflowrule.getFormGroupFailed'))
+  } catch (error) {
+    reportError(error, t('formbusiness.workflowrule.getFormGroupFailed'))
   }
 }
 
@@ -292,16 +289,11 @@ const getFormTypeOptions = async (formGroupId) => {
   }
   try {
     const res = await post(GET_FORMTYPE_DROPDOWN_API, buildFormData({ formGroupId }), FORM_DATA_OPTIONS)
-    if (res.code === 200) {
-      formTypeOptions.value = res.data || []
-      searchForm.formTypeId = formTypeOptions.value[0]?.formTypeId ?? ''
-    } else {
-      showMessage(res.message, Number(res?.code) === 400 ? 'warning' : 'error')
-      formTypeOptions.value = []
-      searchForm.formTypeId = ''
-    }
-  } catch {
-    showMessage(t('formbusiness.workflowrule.getFormTypeFailed'))
+
+    formTypeOptions.value = res.data || []
+    searchForm.formTypeId = formTypeOptions.value[0]?.formTypeId ?? ''
+  } catch (error) {
+    reportError(error, t('formbusiness.workflowrule.getFormTypeFailed'))
     formTypeOptions.value = []
     searchForm.formTypeId = ''
   }
@@ -326,16 +318,13 @@ const getRuleList = async () => {
       pageSize: pagination.pageSize,
       totalCount: pagination.totalCount
     })
+
     if (seq !== ruleListSeq) return
-    if (res.code === 200) {
-      ruleList.value = res.data || []
-      pagination.totalCount = res.totalCount || 0
-    } else {
-      showMessage(res.message, Number(res?.code) === 400 ? 'warning' : 'error')
-      ruleList.value = []
-    }
-  } catch {
-    if (seq === ruleListSeq) showMessage(t('formbusiness.workflowrule.getFailed'))
+
+    ruleList.value = res.data || []
+    pagination.totalCount = res.totalCount || 0
+  } catch (error) {
+    if (seq === ruleListSeq) reportError(error, t('formbusiness.workflowrule.getFailed'))
     ruleList.value = []
   } finally {
     if (seq === ruleListSeq) {
@@ -402,8 +391,11 @@ const loadDialogFormTypeOptions = async (formGroupId) => {
   if (!formGroupId) { dialogFormTypeOptions.value = []; return }
   try {
     const res = await post(GET_FORMTYPE_DROPDOWN_API, buildFormData({ formGroupId }), FORM_DATA_OPTIONS)
-    dialogFormTypeOptions.value = res.code === 200 ? (res.data || []) : []
-  } catch {
+
+    dialogFormTypeOptions.value = res.data || []
+  } catch (error) {
+    reportError(error)
+
     dialogFormTypeOptions.value = []
   }
 }
@@ -458,7 +450,8 @@ const handleEdit = async (row) => {
   dialogFormRef.value?.clearValidate()
   try {
     const res = await post(GET_WORKFLOWRULE_ENTITY_API, buildFormData({ ruleId: row.ruleId }), FORM_DATA_OPTIONS)
-    if (res.code === 200 && res.data) {
+
+    if (res.data) {
       isEditMode.value = true
       const d = res.data
       dialogForm.ruleId      = d.ruleId      || ''
@@ -476,11 +469,11 @@ const handleEdit = async (row) => {
       nextTick(() => dialogFormRef.value?.clearValidate())
     } else {
       dialogVisible.value = false
-      showMessage(res.message || t('formbusiness.workflowrule.getEntityFailed'), Number(res?.code) === 400 ? 'warning' : 'error')
+      showMessage(res.message || t('formbusiness.workflowrule.getEntityFailed'), 'error')
     }
-  } catch {
+  } catch (error) {
     dialogVisible.value = false
-    showMessage(t('formbusiness.workflowrule.getEntityFailed'))
+    reportError(error, t('formbusiness.workflowrule.getEntityFailed'))
   } finally {
     dialogLoading.value = false
   }
@@ -519,19 +512,14 @@ const handleSubmit = async () => {
     }
     const api        = isEdit ? UPDATE_WORKFLOWRULE_API : INSERT_WORKFLOWRULE_API
     const successKey = isEdit ? 'editSuccess' : 'addSuccess'
-    const failKey    = isEdit ? 'editFailed'  : 'addFailed'
+
     const res = await post(api, emptyToNull(params, dialogFormRules, ['ruleId']))
-    if (isHandled(res)) {
-      // 错误已由 request.js 提示，无需再按成功处理
-    } else if (isSuccess(res.code)) {
-      showMessage(res.message || t(`formbusiness.workflowrule.${successKey}`), 'success')
-      dialogVisible.value = false
-      if (dialogForm.formTypeId === searchForm.formTypeId) await getRuleList()
-    } else {
-      showMessage(res.message || t(`formbusiness.workflowrule.${failKey}`), Number(res?.code) === 400 ? 'warning' : 'error')
-    }
-  } catch {
-    showMessage(t(`formbusiness.workflowrule.${isEdit ? 'editFailed' : 'addFailed'}`))
+
+    showMessage(res.message || t(`formbusiness.workflowrule.${successKey}`), 'success')
+    dialogVisible.value = false
+    if (dialogForm.formTypeId === searchForm.formTypeId) await getRuleList()
+  } catch (error) {
+    reportError(error, t(`formbusiness.workflowrule.${isEdit ? 'editFailed' : 'addFailed'}`))
   } finally {
     submitLoading.value = false
   }
@@ -550,17 +538,12 @@ const handleDelete = async (row) => {
   loading.value = true
   try {
     const res = await post(DELETE_WORKFLOWRULE_API, buildFormData({ ruleId: row.ruleId }), FORM_DATA_OPTIONS)
-    if (isHandled(res)) {
-      // 错误已由 request.js 提示，无需再按成功处理
-    } else if (isSuccess(res.code)) {
-      showMessage(res.message || t('formbusiness.workflowrule.deleteSuccess'), 'success')
-      if (ruleList.value.length === 1 && pagination.pageIndex > 1) pagination.pageIndex--
-      await getRuleList()
-    } else {
-      showMessage(res.message || t('formbusiness.workflowrule.deleteFailed'), Number(res?.code) === 400 ? 'warning' : 'error')
-    }
-  } catch {
-    showMessage(t('formbusiness.workflowrule.deleteFailed'))
+
+    showMessage(res.message || t('formbusiness.workflowrule.deleteSuccess'), 'success')
+    if (ruleList.value.length === 1 && pagination.pageIndex > 1) pagination.pageIndex--
+    await getRuleList()
+  } catch (error) {
+    reportError(error, t('formbusiness.workflowrule.deleteFailed'))
   } finally {
     loading.value = false
   }

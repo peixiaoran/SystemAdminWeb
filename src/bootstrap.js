@@ -12,6 +12,8 @@ import pinia from './stores'
 import i18n from './i18n'
 import { updateRouteTitle } from './utils/updateRouteTitle'
 import { useUserStore } from './stores/user'
+import { ElMessage, reportError } from './utils/message'
+import { RequestError } from './utils/request'
 
 // 企业标准化：清理历史遗留的 ?_logout=xxx（仅移除该参数，保留当前路由与 query）
 try {
@@ -23,7 +25,6 @@ try {
     window.history.replaceState(null, '', normalized)
   }
 } catch (e) {
-  // ignore
   void e
 }
 
@@ -47,12 +48,25 @@ const app = createApp(App)
 app.use(pinia)
 app.use(router)
 app.use(i18n) // 先注册i18n
-app.use(ElementPlus, { 
-  size: 'default', 
+app.use(ElementPlus, {
+  size: 'default',
   zIndex: 2200,
   locale: getElementLocale(language),
   // 全局配置所有对话框默认添加到 body
   namespace: 'el'
+})
+
+app.config.globalProperties.$message = ElMessage
+
+app.config.errorHandler = (error) => {
+  reportError(error)
+  // eslint-disable-next-line no-console -- 保留程序异常日志
+  if (!(error instanceof RequestError)) console.error(error)
+}
+
+window.addEventListener('unhandledrejection', (event) => {
+  reportError(event.reason)
+  if (event.reason instanceof RequestError) event.preventDefault()
 })
 
 // 导入所有图标并注册
@@ -88,41 +102,41 @@ router.isReady().then(async () => {
 
   // 初始化标题
   updateRouteTitle()
-  
+
   // 挂载应用
   app.mount('#app')
-  
+
   // 优化的对话框处理 - 即时处理避免闪烁
   let dialogObserver
-  
+
   // 创建一个高效且即时的对话框处理函数
   const handleDialogElements = () => {
     const dialogWrappers = document.querySelectorAll('.el-dialog__wrapper')
     const overlays = document.querySelectorAll('.el-overlay')
-    
+
     dialogWrappers.forEach((wrapper) => {
       if (wrapper.parentNode !== document.body) {
         document.body.appendChild(wrapper)
       }
     })
-    
+
     overlays.forEach((overlay) => {
       if (overlay.parentNode !== document.body) {
         document.body.appendChild(overlay)
       }
     })
   }
-  
+
   // 优化的观察器回调 - 立即处理对话框相关元素
   const optimizedObserverCallback = (mutations) => {
     let needsDialogHandling = false
-    
+
     // 检查变化中是否包含对话框相关元素
     mutations.forEach((mutation) => {
       mutation.addedNodes.forEach((node) => {
         if (node.nodeType === 1) { // Element node
           // 检查是否是对话框相关元素
-          if (node.classList?.contains('el-dialog__wrapper') || 
+          if (node.classList?.contains('el-dialog__wrapper') ||
               node.classList?.contains('el-overlay') ||
               node.querySelector?.('.el-dialog__wrapper') ||
               node.querySelector?.('.el-overlay')) {
@@ -131,7 +145,7 @@ router.isReady().then(async () => {
         }
       })
     })
-    
+
     // 立即处理对话框相关变化
     if (needsDialogHandling) {
       // 使用双重requestAnimationFrame确保DOM完全更新
@@ -142,7 +156,7 @@ router.isReady().then(async () => {
       })
     }
   }
-  
+
   // 启用观察器
   dialogObserver = new MutationObserver(optimizedObserverCallback)
   dialogObserver.observe(document.body, {

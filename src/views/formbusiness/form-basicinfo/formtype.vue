@@ -164,8 +164,9 @@
 
 <script setup>
 import { ref, reactive, onMounted, nextTick } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { post, isHandled } from '@/utils/request'
+import { ElMessageBox } from 'element-plus'
+import { ElMessage, reportError } from '@/utils/message'
+import { post } from '@/utils/request'
 import { emptyToNull } from '@/utils/payload'
 import {
   GET_FORMTYPE_PAGE_API,
@@ -227,16 +228,13 @@ const rules = {
 const getFormGroupOptions = async () => {
   try {
     const res = await post(GET_FORMTYPE_DROPDOWN_API, {})
-    if (res.code === 200) {
-      formGroupOptions.value = res.data || []
-      if (formGroupOptions.value.length > 0 && !searchForm.formGroupId) {
-        searchForm.formGroupId = formGroupOptions.value[0].formGroupId
-      }
-    } else {
-      showMessage(res.message, Number(res?.code) === 400 ? 'warning' : 'error')
+
+    formGroupOptions.value = res.data || []
+    if (formGroupOptions.value.length > 0 && !searchForm.formGroupId) {
+      searchForm.formGroupId = formGroupOptions.value[0].formGroupId
     }
-  } catch {
-    showMessage(t('formbusiness.formtype.getFormGroupFailed'))
+  } catch (error) {
+    reportError(error, t('formbusiness.formtype.getFormGroupFailed'))
   }
 }
 
@@ -250,15 +248,11 @@ const getFormTypeList = async () => {
       pageSize:     pagination.pageSize,
       totalCount:   pagination.totalCount
     })
-    if (res.code === 200) {
-      formTypeList.value = res.data || []
-      pagination.totalCount = res.totalCount || 0
-    } else {
-      showMessage(res.message, Number(res?.code) === 400 ? 'warning' : 'error')
-      formTypeList.value = []
-    }
-  } catch {
-    showMessage(t('formbusiness.formtype.getFailed'))
+
+    formTypeList.value = res.data || []
+    pagination.totalCount = res.totalCount || 0
+  } catch (error) {
+    reportError(error, t('formbusiness.formtype.getFailed'))
     formTypeList.value = []
   } finally {
     loading.value = false
@@ -311,26 +305,22 @@ const handleEdit = async (row) => {
   isEdit.value = true
   try {
     const res = await post(GET_FORMTYPE_ENTITY_API, buildFormData({ fromTypeId: row.formTypeId }))
-    if (res.code === 200) {
-      const d = res.data
-      form.formTypeId     = d.formTypeId
-      form.formGroupId    = d.formGroupId
-      form.formTypeNameCn = d.formTypeNameCn
-      form.formTypeNameEn = d.formTypeNameEn
-      form.prefix         = d.prefix
-      form.sortOrder      = Number(d.sortOrder ?? 1)
-      form.descriptionCn  = d.descriptionCn
-      form.descriptionEn  = d.descriptionEn
-      form.reviewPath     = d.reviewPath || ''
-      form.viewPath       = d.viewPath     || ''
-      // 数据回填后清除验证，避免瞬间显示校验红框
-      nextTick(() => formRef.value?.clearValidate())
-    } else {
-      showMessage(res.message, Number(res?.code) === 400 ? 'warning' : 'error')
-      dialogVisible.value = false
-    }
-  } catch {
-    showMessage(t('formbusiness.formtype.getFailed'))
+
+    const d = res.data
+    form.formTypeId     = d.formTypeId
+    form.formGroupId    = d.formGroupId
+    form.formTypeNameCn = d.formTypeNameCn
+    form.formTypeNameEn = d.formTypeNameEn
+    form.prefix         = d.prefix
+    form.sortOrder      = Number(d.sortOrder ?? 1)
+    form.descriptionCn  = d.descriptionCn
+    form.descriptionEn  = d.descriptionEn
+    form.reviewPath     = d.reviewPath || ''
+    form.viewPath       = d.viewPath     || ''
+    // 数据回填后清除验证，避免瞬间显示校验红框
+    nextTick(() => formRef.value?.clearValidate())
+  } catch (error) {
+    reportError(error, t('formbusiness.formtype.getFailed'))
     dialogVisible.value = false
   } finally {
     dialogLoading.value = false
@@ -349,16 +339,11 @@ const handleDelete = async (row) => {
   }
   try {
     const res = await post(DELETE_FORMTYPE_ENTITY_API, buildFormData({ fromTypeId: row.formTypeId }))
-    if (isHandled(res)) {
-      // 错误已由 request.js 提示，无需再按成功处理
-    } else if (res.code === 200) {
-      showMessage(res.message, 'success')
-      getFormTypeList()
-    } else {
-      showMessage(res.message, Number(res?.code) === 400 ? 'warning' : 'error')
-    }
-  } catch {
-    showMessage(t('formbusiness.formtype.operationFailed'))
+
+    showMessage(res.message, 'success')
+    getFormTypeList()
+  } catch (error) {
+    reportError(error, t('formbusiness.formtype.operationFailed'))
   }
 }
 
@@ -384,17 +369,12 @@ const handleSubmit = async () => {
       reviewPath:     form.reviewPath,
       viewPath:       form.viewPath
     }, rules, ['formTypeId']))
-    if (isHandled(res)) {
-      // 错误已由 request.js 提示，无需再按成功处理
-    } else if (res.code === 200) {
-      showMessage(res.message, 'success')
-      dialogVisible.value = false
-      getFormTypeList()
-    } else {
-      showMessage(res.message, Number(res?.code) === 400 ? 'warning' : 'error')
-    }
-  } catch {
-    showMessage(t('formbusiness.formtype.operationFailed'))
+
+    showMessage(res.message, 'success')
+    dialogVisible.value = false
+    getFormTypeList()
+  } catch (error) {
+    reportError(error, t('formbusiness.formtype.operationFailed'))
   } finally {
     submitLoading.value = false
   }

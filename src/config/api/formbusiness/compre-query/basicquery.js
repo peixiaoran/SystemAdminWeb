@@ -1,7 +1,4 @@
-/**
- * API配置文件
- * 集中管理 basicquery 相关 API
- */
+// 全部表单查询接口
 
 export { ENV_MODE, IS_DEV, IS_PROD, BASE_API_URL, API_TIMEOUT, ENABLE_LOGS } from '@/config/api/base'
 
@@ -19,4 +16,4 @@ export const PRINT_FORM_PDF_API = 'FormBusiness/CompreQuery/BasicQuery/PrintForm
 
 export const PRINT_FORM_PDF_BATCH_API = 'FormBusiness/CompreQuery/BasicQuery/PrintFormPdfBatch'
 
-export const EXPORT_APPLY_HISTORY_EXCEL_API = 'FormBusiness/CompreQuery/BasicQuery/ExportFormQueryExcel'
+export const EXPORT_FORM_QUERY_EXCEL_API = 'FormBusiness/CompreQuery/BasicQuery/ExportFormQueryExcel'

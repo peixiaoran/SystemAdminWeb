@@ -1,7 +1,4 @@
-/**
- * API配置文件
- * 集中管理 generalquery 相关 API
- */
+// 综合查询接口
 
 export { ENV_MODE, IS_DEV, IS_PROD, BASE_API_URL, API_TIMEOUT, ENABLE_LOGS } from '@/config/api/base'
 
@@ -19,4 +16,4 @@ export const PRINT_FORM_PDF_API = 'FormBusiness/CompreQuery/GeneralQuery/PrintFo
 
 export const PRINT_FORM_PDF_BATCH_API = 'FormBusiness/CompreQuery/GeneralQuery/PrintFormPdfBatch'
 
-export const EXPORT_APPLY_HISTORY_EXCEL_API = 'FormBusiness/CompreQuery/GeneralQuery/ExportGeneralQueryExcel'
+export const EXPORT_GENERAL_QUERY_EXCEL_API = 'FormBusiness/CompreQuery/GeneralQuery/ExportGeneralQueryExcel'

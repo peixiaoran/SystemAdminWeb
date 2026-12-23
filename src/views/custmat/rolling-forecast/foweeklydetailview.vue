@@ -70,8 +70,8 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
-import { post, postBlob, isHandled } from '@/utils/request'
+import { ElMessage, reportError } from '@/utils/message'
+import { post, postBlob } from '@/utils/request'
 import {
   GET_FO_WEEKLY_DETAIL_API,
   GET_FO_WEEKLY_ARCHIVE_DETAIL_API,
@@ -171,9 +171,7 @@ const fetchFoWeeklyDetail = async () => {
       FORM_URLENCODED
     )
 
-    if (isHandled(res)) return
-
-    if (res?.code === 200 && res.data) {
+    if (res.data) {
       const data = res.data
       header.versionId = data.versionId || ''
       header.versionCode = data.versionCode || ''
@@ -183,8 +181,8 @@ const fetchFoWeeklyDetail = async () => {
     } else {
       showApiError(res, 'custmat.foweeklydetaildata.getFailed')
     }
-  } catch {
-    showMessage(t('custmat.foweeklydetaildata.getFailed'))
+  } catch (error) {
+    reportError(error, t('custmat.foweeklydetaildata.getFailed'))
   } finally {
     loading.value = false
   }
@@ -234,7 +232,7 @@ const handleExportData = async () => {
     await assertDownloadableBlob(res?.data, 'custmat.foweeklydetaildata.exportDataFailed')
     downloadBlob(res.data, `${t('custmat.foweeklydetaildata.exportDataFileName')}_${header.versionCode}.xlsx`)
   } catch (error) {
-    showMessage(error?.message || t('custmat.foweeklydetaildata.exportDataFailed'))
+    reportError(error, error?.message || t('custmat.foweeklydetaildata.exportDataFailed'))
   } finally {
     exportDataLoading.value = false
   }

@@ -183,9 +183,10 @@
 
 <script setup>
 import { ref, reactive, onMounted, onUnmounted, nextTick, computed } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessageBox } from 'element-plus'
+import { ElMessage } from '@/utils/message'
 import { useI18n } from 'vue-i18n'
-import { post, isHandled } from '@/utils/request'
+import { post } from '@/utils/request'
 import { emptyToNull } from '@/utils/payload'
 import {
   GET_ROLE_PAGES_API,
@@ -276,21 +277,25 @@ const showMessage = (message, type = 'error') => {
 
 const fetchRolePages = async () => {
   loading.value = true
-  const res = await post(GET_ROLE_PAGES_API.GET_ROLE_PAGES, {
-    ...filters,
-    pageIndex: pagination.pageIndex,
-    pageSize: pagination.pageSize
-  })
-  roleList.value = res?.data || []
-  pagination.totalCount = res?.totalCount || 0
-  loading.value = false
+  try {
+    const res = await post(GET_ROLE_PAGES_API.GET_ROLE_PAGES, {
+      ...filters,
+      pageIndex: pagination.pageIndex,
+      pageSize: pagination.pageSize
+    })
+
+    roleList.value = res?.data || []
+    pagination.totalCount = res?.totalCount || 0
+  } finally {
+    loading.value = false
+  }
 }
 
 const fetchRoleEntity = async (roleId) => {
   const formData = new FormData()
   formData.append('roleId', roleId)
   const res = await post(GET_ROLE_ENTITY_API.GET_ROLE_ENTITY, formData)
-  if (res?.code !== 200) return
+
   Object.assign(editForm, {
     roleId: res.data.roleId,
     roleCode: res.data.roleCode || '',
@@ -303,48 +308,44 @@ const fetchRoleEntity = async (roleId) => {
 
 const insertRole = async () => {
   submitLoading.value = true
-  const res = await post(INSERT_ROLE_API.INSERT_ROLE, emptyToNull({
-    roleId: '',
-    roleCode: editForm.roleCode,
-    roleNameCn: editForm.roleNameCn,
-    roleNameEn: editForm.roleNameEn,
-    description: editForm.description,
-    isEnabled: 1 // 前端不提供“是否启用”开关：新增默认启用
-  }, formRules, ['roleId']))
-  if (isHandled(res)) {
-    // 错误已由 request.js 提示，无需再按成功处理
-  } else if (res?.code === 200) {
+  try {
+    const res = await post(INSERT_ROLE_API.INSERT_ROLE, emptyToNull({
+      roleId: '',
+      roleCode: editForm.roleCode,
+      roleNameCn: editForm.roleNameCn,
+      roleNameEn: editForm.roleNameEn,
+      description: editForm.description,
+      isEnabled: 1 // 前端不提供“是否启用”开关：新增默认启用
+    }, formRules, ['roleId']))
+
     showMessage(res.message, 'success')
     resetEditForm()
     dialogVisible.value = false
     fetchRolePages()
-  } else {
-    showMessage(res?.message, Number(res?.code) === 400 ? 'warning' : 'error')
+  } finally {
+    submitLoading.value = false
   }
-  submitLoading.value = false
 }
 
 const updateRole = async () => {
   submitLoading.value = true
-  const res = await post(UPDATE_ROLE_API.UPDATE_ROLE, emptyToNull({
-    roleId: editForm.roleId,
-    roleCode: editForm.roleCode,
-    roleNameCn: editForm.roleNameCn,
-    roleNameEn: editForm.roleNameEn,
-    description: editForm.description,
-    isEnabled: editForm.isEnabled // 前端不提供“是否启用”开关：编辑时沿用后端原值，避免无意变更
-  }, formRules, ['roleId']))
-  if (isHandled(res)) {
-    // 错误已由 request.js 提示，无需再按成功处理
-  } else if (res?.code === 200) {
+  try {
+    const res = await post(UPDATE_ROLE_API.UPDATE_ROLE, emptyToNull({
+      roleId: editForm.roleId,
+      roleCode: editForm.roleCode,
+      roleNameCn: editForm.roleNameCn,
+      roleNameEn: editForm.roleNameEn,
+      description: editForm.description,
+      isEnabled: editForm.isEnabled // 前端不提供“是否启用”开关：编辑时沿用后端原值，避免无意变更
+    }, formRules, ['roleId']))
+
     showMessage(res.message, 'success')
     resetEditForm()
     dialogVisible.value = false
     fetchRolePages()
-  } else {
-    showMessage(res?.message, Number(res?.code) === 400 ? 'warning' : 'error')
+  } finally {
+    submitLoading.value = false
   }
-  submitLoading.value = false
 }
 
 const deleteRole = async (roleId) => {
@@ -355,17 +356,12 @@ const deleteRole = async (roleId) => {
   const formData = new FormData()
   formData.append('roleId', roleId)
   const res = await post(DELETE_ROLE_API.DELETE_ROLE, formData)
-  if (isHandled(res)) {
-    // 错误已由 request.js 提示，无需再按成功处理
-  } else if (res?.code === 200) {
-    showMessage(res.message, 'success')
-    if (roleList.value.length === 1 && pagination.pageIndex > 1) {
-      pagination.pageIndex -= 1
-    }
-    fetchRolePages()
-  } else {
-    showMessage(res?.message, Number(res?.code) === 400 ? 'warning' : 'error')
+
+  showMessage(res.message, 'success')
+  if (roleList.value.length === 1 && pagination.pageIndex > 1) {
+    pagination.pageIndex -= 1
   }
+  fetchRolePages()
 }
 
 const scheduleSearch = () => {
@@ -417,12 +413,16 @@ const handleEdit = async (row) => {
   dialogTitle.value = t('systembasicmgmt.role.editRole')
   dialogVisible.value = true
   dialogLoading.value = true
-  await fetchRoleEntity(row.roleId)
-  // 数据就绪后再清校验、收起遮罩，避免请求期间短暂显示必填红字
-  nextTick(() => {
-    editFormRef.value?.clearValidate()
+  try {
+    await fetchRoleEntity(row.roleId)
+    // 数据就绪后再清校验、收起遮罩，避免请求期间短暂显示必填红字
+    nextTick(() => {
+      editFormRef.value?.clearValidate()
+      dialogLoading.value = false
+    })
+  } finally {
     dialogLoading.value = false
-  })
+  }
 }
 
 const handleDelete = async (row) => {
@@ -524,8 +524,9 @@ const handleToggleAllMenus = (checked) => {
 
 const fetchPermissionConfig = async (roleId) => {
   configLoading.value = true
-  const res = await post(GET_ROLE_PERMISSION_CONFIG_API.GET_ROLE_PERMISSION_CONFIG, { roleId })
-  if (res?.code === 200) {
+  try {
+    const res = await post(GET_ROLE_PERMISSION_CONFIG_API.GET_ROLE_PERMISSION_CONFIG, { roleId })
+
     moduleList.value = res.data || []
     moduleList.value.forEach(module => {
       menuCheckedLeafMap[module.moduleId] = collectCheckedLeafMenuIds(module.menuChildren || [])
@@ -535,11 +536,9 @@ const fetchPermissionConfig = async (roleId) => {
       selectedModuleId.value = firstModule.moduleId
       defaultCheckedMenuKeys.value = [...(menuCheckedLeafMap[firstModule.moduleId] || [])]
     }
-  } else {
-    showMessage(res?.message || t('systembasicmgmt.role.fetchConfigFail'), Number(res?.code) === 400 ? 'warning' : 'error')
-    configDialogVisible.value = false
+  } finally {
+    configLoading.value = false
   }
-  configLoading.value = false
 }
 
 const handleConfigPermission = async (row) => {
@@ -581,14 +580,9 @@ const savePermissionConfig = async () => {
     selectedMenuIds
   })
   configSubmitting.value = false
-  if (isHandled(res)) {
-    // 错误已由 request.js 提示，无需再按成功处理
-  } else if (res?.code === 200) {
-    configDialogVisible.value = false
-    showMessage(res?.message || t('systembasicmgmt.role.configSaveSuccess'), 'success')
-  } else {
-    showMessage(res?.message || t('systembasicmgmt.role.configSaveFailed'), Number(res?.code) === 400 ? 'warning' : 'error')
-  }
+
+  configDialogVisible.value = false
+  showMessage(res?.message || t('systembasicmgmt.role.configSaveSuccess'), 'success')
 }
 
 const handleConfigDialogClose = () => {

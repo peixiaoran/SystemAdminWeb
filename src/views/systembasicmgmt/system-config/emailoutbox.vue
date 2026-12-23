@@ -204,7 +204,7 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, reportError } from '@/utils/message'
 import { useI18n } from 'vue-i18n'
 import { post, postBlob } from '@/utils/request'
 import { EMAIL_OUTBOX_API } from '@/config/api/systembasicmgmt/system-config/emailoutbox'
@@ -380,18 +380,7 @@ const handleDownloadAttachment = async (item) => {
     const fileName = parseFileNameFromDisposition(getHeaderValue(res?.headers, 'content-disposition')) || item.name
     triggerBlobDownload(blob, fileName)
   } catch (error) {
-    const blob = error?.response?.data
-    let message = ''
-    if (typeof Blob !== 'undefined' && blob instanceof Blob) {
-      const result = await parseBlobResult(blob)
-      if (result.isResult) message = result.message
-    }
-    ElMessage({
-      message: message || t('systembasicmgmt.emailOutbox.downloadFailed'),
-      type: 'error',
-      plain: true,
-      showClose: true
-    })
+    reportError(error, t('systembasicmgmt.emailOutbox.downloadFailed'))
   } finally {
     downloadingKeys.delete(item.key)
   }
@@ -400,11 +389,12 @@ const handleDownloadAttachment = async (item) => {
 const fetchStatusDrop = async () => {
   try {
     const res = await post(EMAIL_OUTBOX_API.GET_STATUS_DROP, {})
-    if (res?.code === 200 && res?.success !== false && Array.isArray(res.data) && res.data.length > 0) {
+
+    if (Array.isArray(res.data) && res.data.length > 0) {
       statusOptions.value = res.data
     }
-  } catch {
-    // 被去重取消的请求，忽略
+  } catch (error) {
+    reportError(error)
   }
 }
 
@@ -420,14 +410,11 @@ const fetchEmailOutboxPage = async () => {
       startTime: filters.startTime || null,
       endTime: filters.endTime || null
     })
-    if (res?.code === 200 && res?.success !== false) {
-      emailOutboxList.value = res.data || []
-      pagination.totalCount = res.totalCount || 0
-    } else if (res?.success !== false && res) {
-      ElMessage({ message: res.message || t('systembasicmgmt.emailOutbox.getFailed'), type: Number(res?.code) === 400 ? 'warning' : 'error', plain: true, showClose: true })
-    }
-  } catch {
-    // 被去重取消的请求，忽略
+
+    emailOutboxList.value = res.data || []
+    pagination.totalCount = res.totalCount || 0
+  } catch (error) {
+    reportError(error)
   } finally {
     loading.value = false
   }
@@ -441,13 +428,11 @@ const handleViewDetail = async (row) => {
     const res = await post(EMAIL_OUTBOX_API.GET_EMAIL_OUTBOX_ENTITY, {
       emailId: row.emailId
     })
-    if (res?.code === 200 && res?.success !== false) {
-      detail.value = res.data || null
-    } else if (res?.success !== false && res) {
-      ElMessage({ message: res.message || t('systembasicmgmt.emailOutbox.getDetailFailed'), type: Number(res?.code) === 400 ? 'warning' : 'error', plain: true, showClose: true })
-      detailDialogVisible.value = false
-    }
-  } catch {
+
+    detail.value = res.data || null
+  } catch (error) {
+    reportError(error)
+
     detailDialogVisible.value = false
   } finally {
     detailLoading.value = false

@@ -308,15 +308,66 @@
         <el-button type="primary" @click="handleSave" :loading="submitLoading">{{ $t('common.confirm') }}</el-button>
       </template>
     </el-dialog>
+
+    <el-dialog v-model="handoverVisible"
+               :title="$t('systembasicmgmt.userInfo.reviewHandoverTitle')"
+               width="70%" append-to-body
+               :close-on-click-modal="false"
+               :close-on-press-escape="!submitLoading"
+               :show-close="!submitLoading"
+               @closed="clearHandover">
+      <el-alert :title="$t('systembasicmgmt.userInfo.reviewHandoverTip', { count: handoverCount })"
+                type="warning" :closable="false" show-icon class="handover-tip" />
+      <el-form :inline="true" :model="handoverSearch" class="conventional-filter-form" @submit.prevent="searchHandoverUsers">
+        <el-form-item :label="$t('systembasicmgmt.userInfo.userNo')">
+          <el-input v-model="handoverSearch.userNo" clearable @keyup.enter="searchHandoverUsers" />
+        </el-form-item>
+        <el-form-item :label="$t('systembasicmgmt.userInfo.userName')">
+          <el-input v-model="handoverSearch.userName" clearable @keyup.enter="searchHandoverUsers" />
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" @click="searchHandoverUsers">{{ $t('common.search') }}</el-button>
+          <el-button @click="resetHandoverSearch">{{ $t('common.reset') }}</el-button>
+        </el-form-item>
+      </el-form>
+      <el-tag v-if="handoverSelection" class="handover-selection">{{ handoverUserLabel(handoverSelection) }}</el-tag>
+      <el-table :data="handoverUsers" v-loading="handoverLoading" row-key="userId" height="350" border stripe
+                :empty-text="$t('common.noData')" @row-click="selectHandoverUser">
+        <el-table-column width="48" align="center">
+          <template #default="{ row }">
+            <el-radio :model-value="String(handoverSelection?.userId || '')" :value="String(row.userId)"
+                      :aria-label="handoverUserLabel(row)" @click.stop="selectHandoverUser(row)"><span></span></el-radio>
+          </template>
+        </el-table-column>
+        <el-table-column prop="userNo" :label="$t('systembasicmgmt.userInfo.userNo')" min-width="140" />
+        <el-table-column :label="$t('systembasicmgmt.userInfo.userName')" min-width="180">
+          <template #default="{ row }">{{ handoverUserName(row) }}</template>
+        </el-table-column>
+        <el-table-column prop="departmentName" :label="$t('systembasicmgmt.userInfo.department')" min-width="160" />
+        <el-table-column prop="positionName" :label="$t('systembasicmgmt.userInfo.position')" min-width="120" />
+      </el-table>
+      <template #footer>
+        <div class="handover-footer">
+          <el-pagination v-model:current-page="handoverPage.pageIndex" v-model:page-size="handoverPage.pageSize"
+                         :page-sizes="[10, 20, 50]" :total="handoverPage.totalCount" layout="total, sizes, prev, pager, next"
+                         @current-change="fetchHandoverUsers" @size-change="searchHandoverUsers" />
+          <div>
+            <el-button :disabled="submitLoading" @click="handoverVisible = false">{{ $t('common.cancel') }}</el-button>
+            <el-button type="primary" :loading="submitLoading" @click="confirmHandover">{{ $t('systembasicmgmt.userInfo.confirmReviewHandover') }}</el-button>
+          </div>
+        </div>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup>
 import { ref, reactive, watch, onMounted, onUnmounted, nextTick } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessageBox } from 'element-plus'
+import { ElMessage, reportError } from '@/utils/message'
 import { Plus } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
-import service, { post, isHandled } from '@/utils/request'
+import service, { post } from '@/utils/request'
 import { emptyToNull } from '@/utils/payload'
 import { resolveFileUrl } from '@/utils/fileUrl'
 import {
@@ -325,6 +376,7 @@ import {
   DELETE_USER_API,
   GET_USER_ENTITY_API,
   UPDATE_USER_API,
+  REVIEW_HANDOVER_API,
   GET_DEPARTMENT_DROPDOWN_API,
   GET_USER_POSITION_DROPDOWN_API,
   GET_ROLE_DROPDOWN_API,
@@ -335,7 +387,7 @@ import {
   UPLOAD_AVATAR_INSERT_API
 } from '@/config/api/systembasicmgmt/system-basicdata/user'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 const DEBOUNCE_MS = 300
 let searchTimer = null
@@ -368,6 +420,89 @@ const filters = reactive({
 const dialogVisible = ref(false)
 const dialogLoading = ref(false)
 const dialogTitle = ref(t('systembasicmgmt.userInfo.editUser'))
+
+const handoverVisible = ref(false)
+const handoverCount = ref(0)
+const handoverLoading = ref(false)
+const handoverUsers = ref([])
+const handoverSelection = ref(null)
+const handoverUserId = ref('')
+const handoverSearch = reactive({ userNo: '', userName: '' })
+const handoverPage = reactive({ pageIndex: 1, pageSize: 10, totalCount: 0 })
+let handoverRequestId = 0
+
+const handoverUserName = (user) => locale.value === 'zh-CN' ? user.userNameCn : user.userNameEn
+const handoverUserLabel = (user) => [user.userNo, handoverUserName(user)].filter(Boolean).join(' / ')
+const selectHandoverUser = (user) => {
+  if (submitLoading.value || String(user.userId) === String(editForm.userId)) return
+  handoverSelection.value = { ...user, userId: String(user.userId) }
+}
+const clearHandover = () => {
+  handoverRequestId++
+  handoverSelection.value = null
+  handoverUsers.value = []
+  handoverUserId.value = ''
+  handoverCount.value = 0
+  handoverLoading.value = false
+}
+const fetchHandoverUsers = async () => {
+  const requestId = ++handoverRequestId
+  handoverLoading.value = true
+  try {
+    const res = await post(REVIEW_HANDOVER_API.USERS, {
+      ...handoverSearch, pageIndex: handoverPage.pageIndex, pageSize: handoverPage.pageSize, userId: handoverUserId.value
+    })
+    if (requestId !== handoverRequestId) return
+
+    handoverUsers.value = res.data || []
+    handoverPage.totalCount = res.totalCount || 0
+  } catch (error) {
+    reportError(error)
+  } finally {
+    if (requestId === handoverRequestId) handoverLoading.value = false
+  }
+}
+const searchHandoverUsers = () => {
+  handoverPage.pageIndex = 1
+  return fetchHandoverUsers()
+}
+const resetHandoverSearch = () => {
+  handoverSearch.userNo = ''
+  handoverSearch.userName = ''
+  return searchHandoverUsers()
+}
+
+// 保存前的检查只用于提示，提交接口会在事务中重新校验。
+const prepareHandover = async () => {
+  const userId = String(editForm.userId)
+  const body = new FormData()
+  body.append('userId', userId)
+  const res = await post(REVIEW_HANDOVER_API.COUNT, body)
+
+  if (!dialogVisible.value || String(editForm.userId) !== userId || editForm.isEmployed !== 0) return null
+  if (Number(res.data) <= 0) return false
+  clearHandover()
+  handoverCount.value = Number(res.data)
+  handoverUserId.value = userId
+  handoverSearch.userNo = ''
+  handoverSearch.userName = ''
+  handoverPage.pageIndex = 1
+  handoverPage.pageSize = 10
+  handoverPage.totalCount = 0
+  handoverVisible.value = true
+  await fetchHandoverUsers()
+  return true
+}
+const confirmHandover = async () => {
+  if (submitLoading.value) return
+  if (!handoverSelection.value || handoverSelection.value.userId === String(editForm.userId)) {
+    showMessage(t('systembasicmgmt.userInfo.pleaseSelectReviewReplacement'), 'warning')
+    return
+  }
+  if (editForm.isEmployed !== 0 || handoverUserId.value !== String(editForm.userId)) return
+  const valid = await editFormRef.value?.validate().catch(() => false)
+  if (valid) await updateUser(handoverSelection.value.userId)
+}
 
 const editForm = reactive({
   userId: '',
@@ -491,10 +626,6 @@ const showMessage = (message, type = 'error') => {
 }
 
 /** 401/403 由全局拦截器统一处理，这里不再重复提示 */
-const showApiError = (res, fallback = '') => {
-  if (res?.code === 401 || res?.code === 403) return
-  showMessage(res?.message || fallback, Number(res?.code) === 400 ? 'warning' : 'error')
-}
 
 // 规范化 0/1 开关字段：后端可能返回字符串 '0'/'1'，el-switch 使用数字 0/1 时会导致显示错误
 const to01 = (val) => {
@@ -592,10 +723,7 @@ const initGenderOptions = () => {
 /** 获取部门下拉数据；无 try/catch，按返回码处理 */
 const fetchDepartmentDropdown = async (setDefaultFilter = false, setDefaultForm = false) => {
   const res = await post(GET_DEPARTMENT_DROPDOWN_API.GET_DEPARTMENT_DROPDOWN, {})
-  if (res?.code !== 200) {
-    departmentOptions.value = []
-    return
-  }
+
   const validateDepartment = (dept) => {
     if (!dept || dept.departmentId === undefined || dept.departmentId === null ||
         dept.departmentName === undefined || dept.departmentName === null) {
@@ -620,10 +748,7 @@ const fetchDepartmentDropdown = async (setDefaultFilter = false, setDefaultForm 
 /** 获取职位下拉数据；无 try/catch，按返回码处理 */
 const fetchPositionDropdown = async (setDefaultForm = false) => {
   const res = await post(GET_USER_POSITION_DROPDOWN_API.GET_USER_POSITION_DROPDOWN, {})
-  if (res?.code !== 200) {
-    positionOptions.value = []
-    return
-  }
+
   positionOptions.value = (res.data || []).filter(item =>
     item && item.positionId !== undefined && item.positionId !== null &&
     item.positionName !== undefined && item.positionName !== null
@@ -637,10 +762,7 @@ const fetchPositionDropdown = async (setDefaultForm = false) => {
 /** 获取角色下拉数据；无 try/catch，按返回码处理 */
 const fetchRoleDropdown = async (setDefaultForm = false) => {
   const res = await post(GET_ROLE_DROPDOWN_API.GET_ROLE_DROPDOWN, {})
-  if (res?.code !== 200) {
-    roleOptions.value = []
-    return
-  }
+
   roleOptions.value = (res.data || []).filter(item =>
     item && item.roleId !== undefined && item.roleId !== null &&
     item.roleName !== undefined && item.roleName !== null
@@ -654,10 +776,7 @@ const fetchRoleDropdown = async (setDefaultForm = false) => {
 /** 获取国籍下拉数据（无 try/catch，按返回码处理） */
 const fetchNationalityDropdown = async () => {
   const res = await post(GET_NATIONALITY_DROPDOWN_API.GET_NATIONALITY_DROPDOWN, {})
-  if (res?.code !== 200) {
-    nationalityOptions.value = []
-    return
-  }
+
   nationalityOptions.value = (res.data || []).filter(item =>
     item && item.nationalityId !== undefined && item.nationalityId !== null &&
     item.nationName !== undefined && item.nationName !== null
@@ -667,10 +786,7 @@ const fetchNationalityDropdown = async () => {
 /** 获取就业类型下拉数据；无 try/catch，按返回码处理 */
 const fetchLaborTypeDropdown = async (setDefaultForm = false) => {
   const res = await post(GET_LABOR_TYPE_DROPDOWN_API.GET_LABOR_TYPE_DROPDOWN, {})
-  if (res?.code !== 200) {
-    laborTypeOptions.value = []
-    return
-  }
+
   laborTypeOptions.value = (res.data || []).filter(item =>
     item && item.laborId !== undefined && item.laborId !== null &&
     item.laborName !== undefined && item.laborName !== null
@@ -685,7 +801,8 @@ const fetchUserEntity = async (userId) => {
   const formData = new FormData()
   formData.append('userId', userId)
   const res = await post(GET_USER_ENTITY_API.GET_USER_ENTITY, formData)
-  if (!(res?.code === 200 && res.data)) return
+
+  if (!res.data) return
 
   isHydratingEditForm.value = true
   // 先保存通知状态，以便在 watch 触发前记录原始值
@@ -721,14 +838,15 @@ const fetchUserEntity = async (userId) => {
 
 const fetchUserPages = async () => {
   loading.value = true
-  const res = await post(GET_USER_PAGES_API.GET_USER_PAGES, {
-    departmentId: filters.departmentId,
-    userNo: filters.userNo,
-    userName: filters.userName,
-    pageIndex: pagination.pageIndex,
-    pageSize: pagination.pageSize
-  })
-  if (res?.code === 200) {
+  try {
+    const res = await post(GET_USER_PAGES_API.GET_USER_PAGES, {
+      departmentId: filters.departmentId,
+      userNo: filters.userNo,
+      userName: filters.userName,
+      pageIndex: pagination.pageIndex,
+      pageSize: pagination.pageSize
+    })
+
     // 列表字段也做 0/1 规范化，避免表格渲染判断使用 === 1 时不生效
     userList.value = (res.data || []).map((row) => ({
       ...row,
@@ -738,10 +856,9 @@ const fetchUserPages = async () => {
       isScheduledNotification: to01(row?.isScheduledNotification)
     }))
     pagination.totalCount = res.totalCount || 0
-  } else {
-    showMessage(res?.message, Number(res?.code) === 400 ? 'warning' : 'error')
+  } finally {
+    loading.value = false
   }
-  loading.value = false
 }
 
 const scheduleSearch = () => {
@@ -821,64 +938,60 @@ const resetEditForm = () => {
   avatarUrl.value = ''
 }
 
-/** 新增用户；错误处理遵循全局策略：code 401/403 不提示 */
+/** 新增用户 */
 const insertUser = async () => {
   submitLoading.value = true
-  const params = {
-    ...editForm,
-    hireDate: hireDateToDateTimePayload(editForm.hireDate)
-  }
-  // 后端不需要 PwdSalt，详情接口若带出该字段也不提交
-  delete params.pwdSalt
-  const res = await post(INSERT_USER_API.INSERT_USER, emptyToNull(params, formRules, ['userId']))
-  if (isHandled(res)) {
-    // 错误已由 request.js 提示，无需再按成功处理
-  } else if (res?.code === 200) {
+  try {
+    const params = {
+      ...editForm,
+      hireDate: hireDateToDateTimePayload(editForm.hireDate)
+    }
+    // 后端不需要 PwdSalt，详情接口若带出该字段也不提交
+    delete params.pwdSalt
+    const res = await post(INSERT_USER_API.INSERT_USER, emptyToNull(params, formRules, ['userId']))
+
     showMessage(res.message, 'success')
     resetEditForm()
     dialogVisible.value = false
     fetchUserPages()
-  } else {
-    showApiError(res)
+  } finally {
+    submitLoading.value = false
   }
-  submitLoading.value = false
 }
 
-/** 更新用户；错误处理遵循全局策略：code 401/403 不提示 */
-const updateUser = async () => {
+/** 更新用户 */
+const updateUser = async (reviewReplacementUserId = '') => {
   submitLoading.value = true
-  const params = {
-    ...editForm,
-    hireDate: hireDateToDateTimePayload(editForm.hireDate)
-  }
-  // 后端不需要 PwdSalt，详情接口若带出该字段也不提交
-  delete params.pwdSalt
-  const res = await post(UPDATE_USER_API.UPDATE_USER, emptyToNull(params, formRules, ['userId']))
-  if (isHandled(res)) {
-    // 错误已由 request.js 提示，无需再按成功处理
-  } else if (res?.code === 200) {
+  try {
+    const params = {
+      ...editForm,
+      reviewReplacementUserId: editForm.isEmployed === 0 ? reviewReplacementUserId : '',
+      hireDate: hireDateToDateTimePayload(editForm.hireDate)
+    }
+    // 后端不需要 PwdSalt，详情接口若带出该字段也不提交
+    delete params.pwdSalt
+    const res = await post(UPDATE_USER_API.UPDATE_USER, emptyToNull(params, formRules, ['userId']))
+
     showMessage(res.message, 'success')
+    handoverVisible.value = false
     dialogVisible.value = false
     fetchUserPages()
-  } else {
-    showApiError(res)
+  } catch (error) {
+    if (error.code === 409 && editForm.isEmployed === 0) await prepareHandover()
+    reportError(error)
+  } finally {
+    submitLoading.value = false
   }
-  submitLoading.value = false
 }
 
-/** 删除用户；错误处理遵循全局策略：code 401/403 不提示 */
+/** 删除用户 */
 const deleteUser = async (userId) => {
   const formData = new FormData()
   formData.append('userId', userId)
   const res = await post(DELETE_USER_API.DELETE_USER, formData)
-  if (isHandled(res)) {
-    // 错误已由 request.js 提示，无需再按成功处理
-  } else if (res?.code === 200) {
-    showMessage(res.message, 'success')
-    fetchUserPages()
-  } else {
-    showApiError(res)
-  }
+
+  showMessage(res.message, 'success')
+  fetchUserPages()
 }
 
 const handleSearch = () => scheduleSearch()
@@ -943,7 +1056,7 @@ const handleExport = async () => {
 
     showMessage(t('systembasicmgmt.userInfo.exportSuccess'), 'success')
   } catch (error) {
-    showMessage(error?.message || t('systembasicmgmt.userInfo.exportFailed'))
+    reportError(error, error?.message || t('systembasicmgmt.userInfo.exportFailed'))
   } finally {
     exportLoading.value = false
   }
@@ -955,14 +1068,17 @@ const handleAdd = async () => {
   dialogTitle.value = t('systembasicmgmt.userInfo.addUser')
   dialogVisible.value = true
   dialogLoading.value = true
-  await fetchDepartmentDropdown(false, true)
-  await fetchPositionDropdown(true)
-  await fetchRoleDropdown(true)
-  initGenderOptions()
-  await fetchLaborTypeDropdown(true)
-  // 数据就绪后再清校验、收起遮罩，避免请求期间短暂显示必填红字
-  clearFormValidate()
-  dialogLoading.value = false
+  try {
+    await fetchDepartmentDropdown(false, true)
+    await fetchPositionDropdown(true)
+    await fetchRoleDropdown(true)
+    initGenderOptions()
+    await fetchLaborTypeDropdown(true)
+    // 数据就绪后再清校验、收起遮罩，避免请求期间短暂显示必填红字
+    clearFormValidate()
+  } finally {
+    dialogLoading.value = false
+  }
 }
 
 const handleEdit = async (row) => {
@@ -970,17 +1086,20 @@ const handleEdit = async (row) => {
   dialogTitle.value = t('systembasicmgmt.userInfo.editUser')
   dialogVisible.value = true
   dialogLoading.value = true
+  try {
   // 重新获取下拉数据，编辑时不设置默认值
-  await fetchDepartmentDropdown(false, false)
-  await fetchPositionDropdown()
-  await fetchRoleDropdown()
-  initGenderOptions()
-  await fetchLaborTypeDropdown()
-  // 获取用户实体（内部已经初始化了 previousNotificationState）
-  await fetchUserEntity(row.userId)
-  // 数据就绪后再清校验、收起遮罩，避免请求期间短暂显示必填红字
-  clearFormValidate()
-  dialogLoading.value = false
+    await fetchDepartmentDropdown(false, false)
+    await fetchPositionDropdown()
+    await fetchRoleDropdown()
+    initGenderOptions()
+    await fetchLaborTypeDropdown()
+    // 获取用户实体（内部已经初始化了 previousNotificationState）
+    await fetchUserEntity(row.userId)
+    // 数据就绪后再清校验、收起遮罩，避免请求期间短暂显示必填红字
+    clearFormValidate()
+  } finally {
+    dialogLoading.value = false
+  }
 }
 
 const handleDelete = async (row) => {
@@ -997,13 +1116,26 @@ const handleDelete = async (row) => {
 }
 
 const handleSave = async () => {
+  if (submitLoading.value) return
   const valid = await editFormRef.value?.validate().catch(() => false)
   // 校验失败时 el-form 已在界面上标红，无需额外处理
   if (!valid) return
   if (!editForm.userId) {
-    insertUser()
+    await insertUser()
   } else {
-    updateUser()
+    if (editForm.isEmployed === 0) {
+      submitLoading.value = true
+      try {
+        const needsHandover = await prepareHandover()
+        if (needsHandover !== false) return
+      } catch (error) {
+        reportError(error)
+        return
+      } finally {
+        submitLoading.value = false
+      }
+    }
+    await updateUser()
   }
 }
 
@@ -1034,14 +1166,13 @@ const customUpload = async (options) => {
       'Content-Type': 'multipart/form-data'
     }
   })
-  if (res?.code === 200) {
-    return res
-  }
-  throw new Error(res?.message || t('common.operationFailed'))
+
+  return res
 }
 
 const handleAvatarError = (error) => {
-  showMessage(error?.message || t('systembasicmgmt.userInfo.avatarUploadFailed'))
+
+  reportError(error)
 }
 
 const handleAvatarSuccess = (res) => {
@@ -1056,6 +1187,8 @@ const handleAvatarSuccess = (res) => {
 }
 
 const handleDialogClose = () => {
+  handoverVisible.value = false
+  clearHandover()
   resetEditForm()
   dialogLoading.value = false
   editFormRef.value?.clearValidate()
@@ -1095,6 +1228,17 @@ onUnmounted(() => {
 
 <style scoped>
 @import '@/assets/styles/conventionalTablePage.css';
+
+.handover-tip, .handover-selection {
+  margin-bottom: 16px;
+}
+.handover-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
 
 .avatar-uploader {
   text-align: center;

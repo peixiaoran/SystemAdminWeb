@@ -55,10 +55,10 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
-import { ElMessage } from 'element-plus'
+import { reportError } from '@/utils/message'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { post, isHandled } from '@/utils/request'
+import { post } from '@/utils/request'
 import { GET_SALES_NUMBER_PAGE_API } from '@/config/api/custmat/rolling-forecast/numbertrend'
 
 const { t } = useI18n()
@@ -77,14 +77,7 @@ const filters = reactive({
   partNumber: ''
 })
 
-const showMessage = (message, type = 'error') => {
-  ElMessage({ message, type, plain: true, showClose: true })
-}
-
 /** 业务码失败提示：400 视为告警，其余视为错误 */
-const showApiError = (res, fallbackKey) => {
-  showMessage(res?.message || t(fallbackKey), Number(res?.code) === 400 ? 'warning' : 'error')
-}
 
 const buildQueryParams = () => ({
   partNumber: filters.partNumber,
@@ -98,20 +91,12 @@ const fetchNumberTrendList = async () => {
   try {
     const res = await post(GET_SALES_NUMBER_PAGE_API.GET_SALES_NUMBER_PAGE, buildQueryParams())
 
-    if (isHandled(res)) {
-      numberTrendList.value = []
-      return
-    }
+    numberTrendList.value = res.data || []
+    pagination.totalCount = res.totalCount || 0
+  } catch (error) {
+    numberTrendList.value = []
 
-    if (res?.code === 200) {
-      numberTrendList.value = res.data || []
-      pagination.totalCount = res.totalCount || 0
-    } else {
-      showApiError(res, 'custmat.numbertrend.getFailed')
-      numberTrendList.value = []
-    }
-  } catch {
-    showMessage(t('custmat.numbertrend.getFailed'))
+    reportError(error, t('custmat.numbertrend.getFailed'))
     numberTrendList.value = []
   } finally {
     loading.value = false

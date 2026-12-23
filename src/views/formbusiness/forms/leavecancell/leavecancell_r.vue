@@ -402,7 +402,8 @@
 <script setup>
 import { reactive, ref, computed, onMounted, nextTick } from 'vue'
 import i18n from '@/i18n'
-import { ElMessage, ElMessageBox, ElNotification } from 'element-plus'
+import { ElMessageBox } from 'element-plus'
+import { ElMessage, ElNotification, reportError } from '@/utils/message'
 import zhCn from 'element-plus/dist/locale/zh-cn.mjs'
 import en from 'element-plus/dist/locale/en.mjs'
 import { Lock, Search } from '@element-plus/icons-vue'
@@ -411,7 +412,7 @@ import FormSkeleton from '../components/formskeleton.vue'
 import WorkflowDrawer from '../components/workflowdrawer.vue'
 import RejectDialog from '../components/rejectdialog.vue'
 import { useFormReviewActions } from '@/composables/useFormReviewActions'
-import { post, isHandled } from '@/utils/request'
+import { post } from '@/utils/request'
 import {
   INIT_LEAVECANCELL_API,
   GET_LEAVEREQUEST_VIEW_API,
@@ -545,7 +546,6 @@ const leaveRequestPagination = reactive({
 })
 let leaveRequestListRequestId = 0
 
-
 async function fetchFullReviewFlow () {
   const formId = String(form.formId || '')
   if (!formId) return
@@ -558,28 +558,20 @@ async function fetchFullReviewFlow () {
       headers: { 'Content-Type': 'multipart/form-data' },
       silentForbiddenError: false
     })
-    if (isForbiddenCode(res?.code)) {
-      showForbiddenResult()
-      workflowDrawerVisible.value = false
-      return
-    }
-    if (!res || res.code !== 200) {
-      workflowDrawerVisible.value = false
-      if (isBadRequestResponse(res)) {
-        showBadRequestResult(res?.message)
-      } else {
-        if (Number(res?.code) === 400) { ElMessage.warning(res?.message || t('formbusiness.leavecancell.workflowLoadFailed')) } else { ElMessage.error(res?.message || t('formbusiness.leavecancell.workflowLoadFailed')) }
-      }
-      return
-    }
+
     const data = res.data || {}
     workflowOverview.formId = data.formId || ''
     workflowOverview.rejectCount = Number(data.rejectCount) || 0
     workflowOverview.stepReviewList = Array.isArray(data.stepReviewList)
       ? data.stepReviewList
       : (Array.isArray(data.stepReviewFlowList) ? data.stepReviewFlowList : [])
-  } catch {
-    ElMessage.error(t('formbusiness.leavecancell.workflowLoadFailed'))
+  } catch (error) {
+    if (error.code === 403) showForbiddenResult()
+    if (error.code === 400) showBadRequestResult(error.message)
+
+    workflowDrawerVisible.value = false
+
+    reportError(error, t('formbusiness.leavecancell.workflowLoadFailed'))
   } finally {
     workflowDrawerLoading.value = false
   }
@@ -662,9 +654,11 @@ async function fetchLeaveRequestDetail (leaveRequestId) {
       new URLSearchParams({ leaveRequestId: String(leaveRequestId) }),
       { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }
     )
-    if (!res || res.code !== 200) return null
+
     return res.data || null
-  } catch {
+  } catch (error) {
+    reportError(error)
+
     return null
   }
 }
@@ -732,25 +726,15 @@ async function getLeaveCancellDetail (formId) {
         silentForbiddenError: false
       }
     )
-    if (!res) return
-    if (isForbiddenCode(res.code)) {
-      showForbiddenResult()
-      return
-    }
-    if (res.code !== 200) {
-      if (isBadRequestResponse(res)) {
-        showBadRequestResult(res?.message)
-      } else {
-        if (Number(res?.code) === 400) { ElMessage.warning(res.message) } else { ElMessage.error(res.message) }
-      }
-      return
-    }
+
     await bindFormData(res.data || {})
     if (isStepFieldVisible('Reject')) {
       await fetchRejectStepDrop()
     }
-  } catch {
-    // ignore
+  } catch (error) {
+    if (error.code === 403) showForbiddenResult()
+    if (error.code === 400) showBadRequestResult(error.message)
+    reportError(error)
   }
 }
 
@@ -765,18 +749,7 @@ async function initLeaveCancell () {
         silentForbiddenError: false
       }
     )
-    if (isForbiddenCode(res?.code)) {
-      showForbiddenResult()
-      return
-    }
-    if (!res || res.code !== 200) {
-      if (isBadRequestResponse(res)) {
-        showBadRequestResult(res?.message)
-      } else if (res?.message) {
-        if (Number(res?.code) === 400) { ElMessage.warning(res.message) } else { ElMessage.error(res.message) }
-      }
-      return
-    }
+
     const raw = res.data
     if (raw == null) return
     if (typeof raw === 'object' && !Array.isArray(raw)) {
@@ -786,8 +759,10 @@ async function initLeaveCancell () {
     const newFormId = String(raw)
     form.formId = newFormId
     await getLeaveCancellDetail(newFormId)
-  } catch {
-    // ignore
+  } catch (error) {
+    if (error.code === 403) showForbiddenResult()
+    if (error.code === 400) showBadRequestResult(error.message)
+    reportError(error)
   }
 }
 
@@ -942,19 +917,10 @@ async function removeSelectedLeaveRequest () {
   leaveRequestRemoveLoading.value = true
   try {
     const res = await saveLeaveCancellRequest()
-    if (isForbiddenCode(res?.code)) {
-      showFormActionNotice(t('formbusiness.leavecancell.forbiddenResultSubTitle'), 'warning')
-      return
-    }
-    if (res && isSuccessCode(res.code)) {
-      if (!form.formId && res.data) form.formId = String(res.data)
-    } else if (isBadRequestResponse(res)) {
-      showFormActionNotice(res?.message || t('formbusiness.leavecancell.badRequestFallbackMessage'), 'warning')
-    } else {
-      showFormActionNotice(res?.message || t('messages.saveError'), 'error')
-    }
-  } catch {
-    showFormActionNotice(t('messages.saveError'), 'error')
+
+    if (!form.formId && res.data) form.formId = String(res.data)
+  } catch (error) {
+    reportError(error, t('messages.saveError'))
   } finally {
     leaveRequestRemoveLoading.value = false
   }
@@ -997,30 +963,19 @@ async function fetchLeaveRequestList () {
       pageSize: String(leaveRequestPagination.pageSize),
       totalCount: String(leaveRequestPagination.totalCount || 0)
     })
+
     if (requestId !== leaveRequestListRequestId) return
-    if (isForbiddenCode(res?.code)) {
-      showForbiddenResult()
-      leaveRequestList.value = []
-      leaveRequestPagination.totalCount = 0
-      return
-    }
-    if (!res || res.code !== 200) {
-      if (isBadRequestResponse(res)) {
-        showBadRequestResult(res?.message)
-      } else {
-        if (Number(res?.code) === 400) { ElMessage.warning(res?.message || t('formbusiness.leavecancell.getLeaveRequestListFailed')) } else { ElMessage.error(res?.message || t('formbusiness.leavecancell.getLeaveRequestListFailed')) }
-      }
-      leaveRequestList.value = []
-      leaveRequestPagination.totalCount = 0
-      return
-    }
+
     leaveRequestList.value = Array.isArray(res.data) ? res.data : []
     leaveRequestPagination.totalCount = Number(res.totalCount) || 0
-  } catch {
+  } catch (error) {
+    if (error.code === 403) showForbiddenResult()
+    if (error.code === 400) showBadRequestResult(error.message)
+
     if (requestId !== leaveRequestListRequestId) return
     leaveRequestList.value = []
     leaveRequestPagination.totalCount = 0
-    ElMessage.error(t('formbusiness.leavecancell.getLeaveRequestListFailed'))
+    reportError(error, t('formbusiness.leavecancell.getLeaveRequestListFailed'))
   } finally {
     if (requestId === leaveRequestListRequestId) {
       leaveRequestListLoading.value = false
@@ -1069,19 +1024,10 @@ async function confirmLeaveRequestSelect () {
     leaveRequestDialogVisible.value = false
     // 勾选确认即保存，无需校验表单必填项
     const res = await saveLeaveCancellRequest()
-    if (isForbiddenCode(res?.code)) {
-      showFormActionNotice(t('formbusiness.leavecancell.forbiddenResultSubTitle'), 'warning')
-      return
-    }
-    if (res && isSuccessCode(res.code)) {
-      if (!form.formId && res.data) form.formId = String(res.data)
-    } else if (isBadRequestResponse(res)) {
-      showFormActionNotice(res?.message || t('formbusiness.leavecancell.badRequestFallbackMessage'), 'warning')
-    } else {
-      showFormActionNotice(res?.message || t('messages.saveError'), 'error')
-    }
-  } catch {
-    showFormActionNotice(t('messages.saveError'), 'error')
+
+    if (!form.formId && res.data) form.formId = String(res.data)
+  } catch (error) {
+    reportError(error, t('messages.saveError'))
   } finally {
     leaveRequestConfirmLoading.value = false
   }
@@ -1142,19 +1088,6 @@ function isAnyStepFieldVisible (fieldKeys) {
   return fieldKeys.some(key => isStepFieldVisible(key))
 }
 
-function isForbiddenCode (code) {
-  return String(code) === '403'
-}
-
-/** 402：业务性校验未通过（如可销时数不足等），以告警而非错误呈现 */
-function isValidationWarningCode (code) {
-  return String(code) === '402'
-}
-
-function isBadRequestResponse (res) {
-  return Number(res?.code) === 400
-}
-
 function showResult (status, titleKey, subTitleKey) {
   resultState.variant = 'standard'
   resultState.detailMessage = ''
@@ -1163,10 +1096,6 @@ function showResult (status, titleKey, subTitleKey) {
   resultState.status = status
   resultState.titleKey = titleKey
   resultState.subTitleKey = subTitleKey
-}
-
-function isSuccessCode (code) {
-  return String(code) === '200'
 }
 
 function showFormActionNotice (message, type = 'success') {
@@ -1227,7 +1156,7 @@ async function ensureFormbusinessModuleSelected () {
   }
   try {
     const res = await post(MODULE_API.GET_MODULES)
-    if (!res || res.code !== 200) return false
+
     const list = Array.isArray(res.data) ? res.data : []
     const matched = list.find((m) => {
       const seg = String(m?.path || '').split('/').filter(Boolean)[0]
@@ -1247,7 +1176,9 @@ async function ensureFormbusinessModuleSelected () {
       nameEn
     )
     return !!matched.moduleId
-  } catch {
+  } catch (error) {
+    reportError(error)
+
     return false
   }
 }
@@ -1303,24 +1234,7 @@ async function validateLeaveCancellRequest () {
 /** 保存/送审前调用 ValidateLeaveCancell，校验通过（code=200 且 data=true）才返回 true */
 async function validateLeaveCancellBeforeAction () {
   const res = await validateLeaveCancellRequest()
-  if (isForbiddenCode(res?.code)) {
-    showFormActionNotice(t('formbusiness.leavecancell.forbiddenResultSubTitle'), 'warning')
-    return false
-  }
-  // 请求未真正到达后端（网络异常/超时等），request.js 已提示过一次，不能当作校验通过放行
-  if (isHandled(res)) {
-    return false
-  }
-  if (!res || !isSuccessCode(res.code)) {
-    if (isValidationWarningCode(res?.code)) {
-      showFormActionNotice(res?.message, 'warning')
-    } else if (isBadRequestResponse(res)) {
-      showFormActionNotice(res?.message || t('formbusiness.leavecancell.badRequestFallbackMessage'), 'warning')
-    } else {
-      showFormActionNotice(res?.message || t('formbusiness.leavecancell.validateFailed'), 'error')
-    }
-    return false
-  }
+
   if (res.data === false) {
     showFormActionNotice(res?.message || t('formbusiness.leavecancell.validateFailed'), 'warning')
     return false
@@ -1330,24 +1244,7 @@ async function validateLeaveCancellBeforeAction () {
 
 async function saveLeaveCancellBeforeSubmit () {
   const saveRes = await saveLeaveCancellRequest()
-  if (isForbiddenCode(saveRes?.code)) {
-    showFormActionNotice(t('formbusiness.leavecancell.forbiddenResultSubTitle'), 'warning')
-    return false
-  }
-  // 请求未真正到达后端（网络异常/超时等），request.js 已提示过一次，不能当作保存成功放行
-  if (isHandled(saveRes)) {
-    return false
-  }
-  if (!saveRes || !isSuccessCode(saveRes.code)) {
-    if (isValidationWarningCode(saveRes?.code)) {
-      showFormActionNotice(saveRes?.message, 'warning')
-    } else if (isBadRequestResponse(saveRes)) {
-      showFormActionNotice(saveRes?.message || t('formbusiness.leavecancell.badRequestFallbackMessage'), 'warning')
-    } else {
-      showFormActionNotice(saveRes?.message || t('messages.saveError'), 'error')
-    }
-    return false
-  }
+
   // formId 一旦建立即不可变：仅新建时才采纳 save 返回值，避免更新态下后端返回的状态标志覆盖真实 formId
   if (!form.formId && saveRes.data) form.formId = String(saveRes.data)
   return true
@@ -1358,24 +1255,13 @@ async function onSubmit () {
   saving.value = true
   try {
     const res = await saveLeaveCancellRequest()
-    if (isForbiddenCode(res?.code)) {
-      showFormActionNotice(t('formbusiness.leavecancell.forbiddenResultSubTitle'), 'warning')
-    } else if (isHandled(res)) {
-      // 请求未真正到达后端，request.js 已提示过一次
-    } else if (res && isSuccessCode(res.code)) {
-      if (!form.formId && res.data) form.formId = String(res.data)
-      isSubmitScenario.value = false
-      formRef.value?.clearValidate()
-      showFormActionNotice(res.message || t('messages.saveSuccess'), 'success')
-    } else if (isValidationWarningCode(res?.code)) {
-      showFormActionNotice(res?.message, 'warning')
-    } else if (isBadRequestResponse(res)) {
-      showFormActionNotice(res?.message || t('formbusiness.leavecancell.badRequestFallbackMessage'), 'warning')
-    } else {
-      showFormActionNotice(res?.message || t('messages.saveError'), 'error')
-    }
-  } catch {
-    // ignore
+
+    if (!form.formId && res.data) form.formId = String(res.data)
+    isSubmitScenario.value = false
+    formRef.value?.clearValidate()
+    showFormActionNotice(res.message || t('messages.saveSuccess'), 'success')
+  } catch (error) {
+    reportError(error)
   } finally {
     saving.value = false
   }
@@ -1434,8 +1320,8 @@ onMounted(async () => {
     } else {
       await initLeaveCancell()
     }
-  } catch {
-    ElMessage.error(t('formbusiness.messages.loadError'))
+  } catch (error) {
+    reportError(error, t('formbusiness.messages.loadError'))
   } finally {
     loading.value = false
   }
@@ -1887,6 +1773,5 @@ onMounted(async () => {
   cursor: not-allowed;
   pointer-events: none;
 }
-
 
 </style>

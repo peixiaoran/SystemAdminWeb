@@ -177,9 +177,10 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted, onUnmounted, nextTick } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessageBox } from 'element-plus'
+import { ElMessage, reportError } from '@/utils/message'
 import { useI18n } from 'vue-i18n'
-import { post, isHandled } from '@/utils/request'
+import { post } from '@/utils/request'
 import { emptyToNull } from '@/utils/payload'
 import {
   GET_DEPARTMENT_TREE_API,
@@ -263,10 +264,6 @@ const showMessage = (message, type = 'error') => {
 }
 
 /** 401/403 由全局拦截器统一处理，这里不再重复提示 */
-const showApiError = (res, fallbackKey = 'systembasicmgmt.departmentInfo.getFailed') => {
-  if (res?.code === 401 || res?.code === 403) return
-  showMessage(res?.message || t(fallbackKey), Number(res?.code) === 400 ? 'warning' : 'error')
-}
 
 const getFirstEnabledDepartmentLevelId = () => {
   return departmentLevelOptions.value.find(item => !item.disabled)?.departmentLevelId ?? ''
@@ -274,57 +271,40 @@ const getFirstEnabledDepartmentLevelId = () => {
 
 const fetchDepartmentTree = async () => {
   loading.value = true
-  const res = await post(GET_DEPARTMENT_TREE_API.GET_DEPARTMENT_TREE, {
-    departmentCode: filters.departmentCode,
-    departmentName: filters.departmentName
-  })
-  if (res?.code === 200) {
+  try {
+    const res = await post(GET_DEPARTMENT_TREE_API.GET_DEPARTMENT_TREE, {
+      departmentCode: filters.departmentCode,
+      departmentName: filters.departmentName
+    })
+
     departmentList.value = res.data || []
-  } else {
-    showApiError(res)
-    departmentList.value = []
+  } finally {
+    loading.value = false
   }
-  loading.value = false
 }
 
 const fetchDepartmentLevelDropdown = async () => {
   const res = await post(GET_DEPARTMENTLEVEL_DROPDOWN_API.GET_DEPARTMENTLEVEL_DROPDOWN, {})
-  if (res?.code === 200) {
-    departmentLevelOptions.value = res.data || []
-  } else {
-    showApiError(res)
-    departmentLevelOptions.value = []
-  }
+
+  departmentLevelOptions.value = res.data || []
 }
 
 const fetchDepartmentDropdown = async () => {
   const res = await post(GET_DEPARTMENT_TREE_DROPDOWN_API.GET_DEPARTMENT_TREE_DROPDOWN, {})
-  if (res?.code === 200) {
-    departmentOptions.value = res.data || []
-  } else {
-    showApiError(res)
-    departmentOptions.value = []
-  }
+
+  departmentOptions.value = res.data || []
 }
 
 const fetchSiteDropdown = async () => {
   const res = await post(GET_SITE_DROP_API.GET_SITE_DROP, {})
-  if (res?.code === 200) {
-    siteOptions.value = res.data || []
-  } else {
-    showApiError(res)
-    siteOptions.value = []
-  }
+
+  siteOptions.value = res.data || []
 }
 
 const fetchDepartmentFunctionsDropdown = async () => {
   const res = await post(GET_DEPARTMENT_FUNCTIONS_DROP_API.GET_DEPARTMENT_FUNCTIONS_DROP, {})
-  if (res?.code === 200) {
-    departmentFunctionsOptions.value = res.data || []
-  } else {
-    showApiError(res)
-    departmentFunctionsOptions.value = []
-  }
+
+  departmentFunctionsOptions.value = res.data || []
 }
 
 /** 列表只返回厂区编码，依赖厂区下拉数据把编码映射成名称展示 */
@@ -377,12 +357,16 @@ const handleAdd = async () => {
   isEdit.value = false
   dialogVisible.value = true
   dialogLoading.value = true
-  await Promise.all([fetchDepartmentDropdown(), fetchDepartmentLevelDropdown(), fetchSiteDropdown(), fetchDepartmentFunctionsDropdown()])
-  resetEditForm()
-  nextTick(() => {
-    editFormRef.value?.clearValidate()
+  try {
+    await Promise.all([fetchDepartmentDropdown(), fetchDepartmentLevelDropdown(), fetchSiteDropdown(), fetchDepartmentFunctionsDropdown()])
+    resetEditForm()
+    nextTick(() => {
+      editFormRef.value?.clearValidate()
+      dialogLoading.value = false
+    })
+  } finally {
     dialogLoading.value = false
-  })
+  }
 }
 
 const handleAddChild = async (row) => {
@@ -390,13 +374,17 @@ const handleAddChild = async (row) => {
   isEdit.value = false
   dialogVisible.value = true
   dialogLoading.value = true
-  await Promise.all([fetchDepartmentDropdown(), fetchDepartmentLevelDropdown(), fetchSiteDropdown(), fetchDepartmentFunctionsDropdown()])
-  resetEditForm()
-  editForm.parentId = row.departmentId
-  nextTick(() => {
-    editFormRef.value?.clearValidate()
+  try {
+    await Promise.all([fetchDepartmentDropdown(), fetchDepartmentLevelDropdown(), fetchSiteDropdown(), fetchDepartmentFunctionsDropdown()])
+    resetEditForm()
+    editForm.parentId = row.departmentId
+    nextTick(() => {
+      editFormRef.value?.clearValidate()
+      dialogLoading.value = false
+    })
+  } finally {
     dialogLoading.value = false
-  })
+  }
 }
 
 const handleEdit = async (row) => {
@@ -405,16 +393,17 @@ const handleEdit = async (row) => {
   isEdit.value = true
   dialogVisible.value = true
   dialogLoading.value = true
-  const formData = new FormData()
-  formData.append('deptId', row.departmentId)
-  const [res] = await Promise.all([
-    post(GET_DEPARTMENT_ENTITY_API.GET_DEPARTMENT_ENTITY, formData),
-    fetchDepartmentDropdown(),
-    fetchDepartmentLevelDropdown(),
-    fetchSiteDropdown(),
-    fetchDepartmentFunctionsDropdown()
-  ])
-  if (res?.code === 200) {
+  try {
+    const formData = new FormData()
+    formData.append('deptId', row.departmentId)
+    const [res] = await Promise.all([
+      post(GET_DEPARTMENT_ENTITY_API.GET_DEPARTMENT_ENTITY, formData),
+      fetchDepartmentDropdown(),
+      fetchDepartmentLevelDropdown(),
+      fetchSiteDropdown(),
+      fetchDepartmentFunctionsDropdown()
+    ])
+
     const data = res.data
     Object.assign(editForm, {
       departmentId: data.departmentId,
@@ -432,15 +421,18 @@ const handleEdit = async (row) => {
       address: data.address,
       isEnabled: data.isEnabled
     })
-  } else {
-    showApiError(res)
+
+    // 数据就绪后再清校验、收起遮罩，避免请求期间短暂显示必填红字
+    nextTick(() => {
+      editFormRef.value?.clearValidate()
+      dialogLoading.value = false
+    })
+  } catch (error) {
     dialogVisible.value = false
-  }
-  // 数据就绪后再清校验、收起遮罩，避免请求期间短暂显示必填红字
-  nextTick(() => {
-    editFormRef.value?.clearValidate()
+    reportError(error)
+  } finally {
     dialogLoading.value = false
-  })
+  }
 }
 
 const handleDelete = async (row) => {
@@ -456,14 +448,9 @@ const handleDelete = async (row) => {
   const formData = new FormData()
   formData.append('deptId', row.departmentId)
   const res = await post(DELETE_DEPARTMENT_API.DELETE_DEPARTMENT, formData)
-  if (isHandled(res)) {
-    // 错误已由 request.js 提示，无需再按成功处理
-  } else if (res?.code === 200) {
-    showMessage(res.message, 'success')
-    fetchDepartmentTree()
-  } else {
-    showApiError(res)
-  }
+
+  showMessage(res.message, 'success')
+  fetchDepartmentTree()
 }
 
 const handleSave = async () => {
@@ -471,39 +458,37 @@ const handleSave = async () => {
   if (!valid) return
 
   submitLoading.value = true
-  const params = {
-    departmentCode: editForm.departmentCode,
-    departmentNameCn: editForm.departmentNameCn,
-    departmentNameEn: editForm.departmentNameEn,
-    parentId: editForm.parentId,
-    departmentLevelId: editForm.departmentLevelId,
-    site: editForm.site,
-    departmentFunctions: editForm.departmentFunctions,
-    description: editForm.description,
-    sortOrder: editForm.sortOrder,
-    landline: editForm.landline,
-    email: editForm.email,
-    address: editForm.address
-  }
-  if (isEdit.value) {
-    params.departmentId = editForm.departmentId
-    params.isEnabled = editForm.isEnabled
-  } else {
-    params.isEnabled = 1
-  }
+  try {
+    const params = {
+      departmentCode: editForm.departmentCode,
+      departmentNameCn: editForm.departmentNameCn,
+      departmentNameEn: editForm.departmentNameEn,
+      parentId: editForm.parentId,
+      departmentLevelId: editForm.departmentLevelId,
+      site: editForm.site,
+      departmentFunctions: editForm.departmentFunctions,
+      description: editForm.description,
+      sortOrder: editForm.sortOrder,
+      landline: editForm.landline,
+      email: editForm.email,
+      address: editForm.address
+    }
+    if (isEdit.value) {
+      params.departmentId = editForm.departmentId
+      params.isEnabled = editForm.isEnabled
+    } else {
+      params.isEnabled = 1
+    }
 
-  const api = isEdit.value ? UPDATE_DEPARTMENT_API.UPDATE_DEPARTMENT : INSERT_DEPARTMENT_API.INSERT_DEPARTMENT
-  const res = await post(api, emptyToNull(params, formRules, ['departmentId']))
-  if (isHandled(res)) {
-    // 错误已由 request.js 提示，无需再按成功处理
-  } else if (res?.code === 200) {
+    const api = isEdit.value ? UPDATE_DEPARTMENT_API.UPDATE_DEPARTMENT : INSERT_DEPARTMENT_API.INSERT_DEPARTMENT
+    const res = await post(api, emptyToNull(params, formRules, ['departmentId']))
+
     showMessage(res.message, 'success')
     dialogVisible.value = false
     fetchDepartmentTree()
-  } else {
-    showApiError(res)
+  } finally {
+    submitLoading.value = false
   }
-  submitLoading.value = false
 }
 
 const handleDialogClose = () => {

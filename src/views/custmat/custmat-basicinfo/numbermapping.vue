@@ -205,10 +205,11 @@
 
 <script setup>
 import { ref, reactive, onMounted, nextTick } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessageBox } from 'element-plus'
+import { ElMessage, reportError } from '@/utils/message'
 import { UploadFilled } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
-import { post, postBlob, isHandled } from '@/utils/request'
+import { post, postBlob } from '@/utils/request'
 import { emptyToNull } from '@/utils/payload'
 import {
   GET_NUMBER_MAPPING_LIST_API,
@@ -296,9 +297,6 @@ const showMessage = (message, type = 'error') => {
 }
 
 /** 业务码失败提示：400 视为告警，其余视为错误 */
-const showApiError = (res, fallbackKey) => {
-  showMessage(res?.message || t(fallbackKey), Number(res?.code) === 400 ? 'warning' : 'error')
-}
 
 /**
  * 后端出错时会返回 JSON 而非 Excel，需要读出里面的错误信息
@@ -347,20 +345,12 @@ const fetchNumberMappingList = async () => {
   try {
     const res = await post(GET_NUMBER_MAPPING_LIST_API.GET_NUMBER_MAPPING_LIST, buildQueryParams())
 
-    if (isHandled(res)) {
-      numberMappingList.value = []
-      return
-    }
+    numberMappingList.value = res.data || []
+    pagination.totalCount = res.totalCount || 0
+  } catch (error) {
+    numberMappingList.value = []
 
-    if (res?.code === 200) {
-      numberMappingList.value = res.data || []
-      pagination.totalCount = res.totalCount || 0
-    } else {
-      showApiError(res, 'custmat.numbermapping.getFailed')
-      numberMappingList.value = []
-    }
-  } catch {
-    showMessage(t('custmat.numbermapping.getFailed'))
+    reportError(error, t('custmat.numbermapping.getFailed'))
     numberMappingList.value = []
   } finally {
     loading.value = false
@@ -381,8 +371,11 @@ const handleSearchCustomerPartNumber = (keyword) => {
         new URLSearchParams({ keyword }),
         FORM_URLENCODED
       )
-      customerPartNumberOptions.value = res?.code === 200 ? (res.data || []) : []
-    } catch {
+
+      customerPartNumberOptions.value = res.data || []
+    } catch (error) {
+      reportError(error)
+
       customerPartNumberOptions.value = []
     } finally {
       customerPartNumberLoading.value = false
@@ -404,8 +397,11 @@ const handleSearchCompanyPartNumber = (keyword) => {
         new URLSearchParams({ keyword }),
         FORM_URLENCODED
       )
-      companyPartNumberOptions.value = res?.code === 200 ? (res.data || []) : []
-    } catch {
+
+      companyPartNumberOptions.value = res.data || []
+    } catch (error) {
+      reportError(error)
+
       companyPartNumberOptions.value = []
     } finally {
       companyPartNumberLoading.value = false
@@ -466,30 +462,22 @@ const handleEdit = async (row) => {
       FORM_URLENCODED
     )
 
-    if (isHandled(res)) {
-      dialogVisible.value = false
-      return
-    }
+    const data = res.data
+    Object.assign(editForm, {
+      mappingId: data.mappingId,
+      customerPartNumber: data.customerPartNumber,
+      companyPartNumber: data.companyPartNumber,
+      effectiveFrom: data.effectiveFrom,
+      effectiveTo: data.effectiveTo,
+      status: data.status
+    })
+    // 预置当前值，使远程搜索下拉能正常回显已选料号
+    customerPartNumberOptions.value = data.customerPartNumber ? [{ value: data.customerPartNumber }] : []
+    companyPartNumberOptions.value = data.companyPartNumber ? [{ value: data.companyPartNumber }] : []
+  } catch (error) {
+    dialogVisible.value = false
 
-    if (res?.code === 200) {
-      const data = res.data
-      Object.assign(editForm, {
-        mappingId: data.mappingId,
-        customerPartNumber: data.customerPartNumber,
-        companyPartNumber: data.companyPartNumber,
-        effectiveFrom: data.effectiveFrom,
-        effectiveTo: data.effectiveTo,
-        status: data.status
-      })
-      // 预置当前值，使远程搜索下拉能正常回显已选料号
-      customerPartNumberOptions.value = data.customerPartNumber ? [{ value: data.customerPartNumber }] : []
-      companyPartNumberOptions.value = data.companyPartNumber ? [{ value: data.companyPartNumber }] : []
-    } else {
-      showApiError(res, 'custmat.numbermapping.getFailed')
-      dialogVisible.value = false
-    }
-  } catch {
-    showMessage(t('custmat.numbermapping.getFailed'))
+    reportError(error, t('custmat.numbermapping.getFailed'))
     dialogVisible.value = false
   } finally {
     dialogLoading.value = false
@@ -515,16 +503,10 @@ const handleDelete = async (row) => {
       FORM_URLENCODED
     )
 
-    if (isHandled(res)) return
-
-    if (res?.code === 200) {
-      showMessage(res.message, 'success')
-      fetchNumberMappingList()
-    } else {
-      showApiError(res, 'custmat.numbermapping.operationFailed')
-    }
-  } catch {
-    showMessage(t('custmat.numbermapping.operationFailed'))
+    showMessage(res.message, 'success')
+    fetchNumberMappingList()
+  } catch (error) {
+    reportError(error, t('custmat.numbermapping.operationFailed'))
   }
 }
 
@@ -547,17 +529,11 @@ const handleSave = async () => {
       status: editForm.status
     }, formRules, ['mappingId']))
 
-    if (isHandled(res)) return
-
-    if (res?.code === 200) {
-      showMessage(res.message, 'success')
-      dialogVisible.value = false
-      fetchNumberMappingList()
-    } else {
-      showApiError(res, 'custmat.numbermapping.operationFailed')
-    }
-  } catch {
-    showMessage(t('custmat.numbermapping.operationFailed'))
+    showMessage(res.message, 'success')
+    dialogVisible.value = false
+    fetchNumberMappingList()
+  } catch (error) {
+    reportError(error, t('custmat.numbermapping.operationFailed'))
   } finally {
     submitLoading.value = false
   }
@@ -603,7 +579,7 @@ const handleDownloadTemplate = async () => {
     await assertDownloadableBlob(res?.data, 'custmat.numbermapping.downloadTemplateFailed')
     downloadBlob(res.data, `${t('custmat.numbermapping.templateFileName')}.xlsx`)
   } catch (error) {
-    showMessage(error?.message || t('custmat.numbermapping.downloadTemplateFailed'))
+    reportError(error, error?.message || t('custmat.numbermapping.downloadTemplateFailed'))
   } finally {
     templateLoading.value = false
   }
@@ -616,7 +592,7 @@ const handleExport = async () => {
     await assertDownloadableBlob(res?.data, 'custmat.numbermapping.exportFailed')
     downloadBlob(res.data, `${t('custmat.numbermapping.exportFileName')}.xlsx`)
   } catch (error) {
-    showMessage(error?.message || t('custmat.numbermapping.exportFailed'))
+    reportError(error, error?.message || t('custmat.numbermapping.exportFailed'))
   } finally {
     exportLoading.value = false
   }
@@ -629,8 +605,8 @@ const handleImportSubmit = async () => {
   // （表现为上传时 net::ERR_UPLOAD_FILE_CHANGED），这里提前尝试读取以给出明确提示
   try {
     await importFile.value.slice(0, 1).arrayBuffer()
-  } catch {
-    showMessage(t('custmat.numbermapping.fileChangedError'))
+  } catch (error) {
+    reportError(error, t('custmat.numbermapping.fileChangedError'))
     importFile.value = null
     importFileList.value = []
     return
@@ -643,17 +619,11 @@ const handleImportSubmit = async () => {
 
     const res = await post(IMPORT_NUMBER_MAPPING_API.IMPORT_NUMBER_MAPPING, formData)
 
-    if (isHandled(res)) return
-
-    if (res?.code === 200) {
-      showMessage(res.message || t('common.success'), 'success')
-      importDialogVisible.value = false
-      fetchNumberMappingList()
-    } else {
-      showApiError(res, 'custmat.numbermapping.operationFailed')
-    }
-  } catch {
-    showMessage(t('custmat.numbermapping.operationFailed'))
+    showMessage(res.message || t('common.success'), 'success')
+    importDialogVisible.value = false
+    fetchNumberMappingList()
+  } catch (error) {
+    reportError(error, t('custmat.numbermapping.operationFailed'))
   } finally {
     importLoading.value = false
   }

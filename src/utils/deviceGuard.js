@@ -30,14 +30,14 @@ export function isUnsupportedDevice() {
 const MESSAGES = {
   'zh-CN': {
     title: '请使用电脑访问',
-    desc: '本系统暂不支持手机、平板等移动设备访问。',
-    hint: '请在 PC 端浏览器（推荐 Chrome / Edge）中打开本页面。',
+    desc: '本系统暂不支持手机、平板等移动设备访问',
+    hint: '请在 PC 端浏览器（推荐 Chrome / Edge）中打开本页面',
     docTitle: '工作流管理系统'
   },
   'en-US': {
     title: 'Please use a computer',
-    desc: 'This system is not available on phones, tablets or other mobile devices.',
-    hint: 'Please open this page in a desktop browser (Chrome / Edge recommended).',
+    desc: 'This system is not available on phones, tablets or other mobile devices',
+    hint: 'Please open this page in a desktop browser (Chrome / Edge recommended)',
     docTitle: 'Workflow System'
   }
 }

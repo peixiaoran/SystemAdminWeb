@@ -135,9 +135,10 @@
 
 <script setup>
 import { ref, reactive, onMounted, onUnmounted, nextTick } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessageBox } from 'element-plus'
+import { ElMessage } from '@/utils/message'
 import { useI18n } from 'vue-i18n'
-import { post, isHandled } from '@/utils/request'
+import { post } from '@/utils/request'
 import { emptyToNull } from '@/utils/payload'
 import {
   GET_MODULE_PAGES_API,
@@ -216,25 +217,25 @@ const showMessage = (message, type = 'error') => {
 
 const fetchModulePages = async () => {
   loading.value = true
-  const res = await post(GET_MODULE_PAGES_API.GET_MODULE_PAGES, {
-    ...filters,
-    pageIndex: pagination.pageIndex,
-    pageSize: pagination.pageSize
-  })
-  if (res?.code === 200) {
+  try {
+    const res = await post(GET_MODULE_PAGES_API.GET_MODULE_PAGES, {
+      ...filters,
+      pageIndex: pagination.pageIndex,
+      pageSize: pagination.pageSize
+    })
+
     moduleList.value = res.data || []
     pagination.totalCount = res.totalCount || 0
-  } else {
-    showMessage(res?.message, Number(res?.code) === 400 ? 'warning' : 'error')
+  } finally {
+    loading.value = false
   }
-  loading.value = false
 }
 
 const fetchModuleEntity = async (moduleId) => {
   const formData = new FormData()
   formData.append('moduleId', moduleId)
   const res = await post(GET_MODULE_ENTITY_API.GET_MODULE_ENTITY, formData)
-  if (res?.code !== 200) return
+
   const data = res.data
   Object.assign(editForm, {
     moduleId: data.moduleId,
@@ -253,34 +254,30 @@ const fetchModuleEntity = async (moduleId) => {
 
 const insertModule = async () => {
   submitLoading.value = true
-  const res = await post(INSERT_MODULE_API.INSERT_MODULE, emptyToNull({ ...editForm }, formRules, ['moduleId']))
-  if (isHandled(res)) {
-    // 错误已由 request.js 提示，无需再按成功处理
-  } else if (res?.code === 200) {
+  try {
+    const res = await post(INSERT_MODULE_API.INSERT_MODULE, emptyToNull({ ...editForm }, formRules, ['moduleId']))
+
     showMessage(res.message, 'success')
     resetEditForm()
     dialogVisible.value = false
     fetchModulePages()
-  } else {
-    showMessage(res?.message, Number(res?.code) === 400 ? 'warning' : 'error')
+  } finally {
+    submitLoading.value = false
   }
-  submitLoading.value = false
 }
 
 const updateModule = async () => {
   submitLoading.value = true
-  const res = await post(UPDATE_MODULE_API.UPDATE_MODULE, emptyToNull({ ...editForm }, formRules, ['moduleId']))
-  if (isHandled(res)) {
-    // 错误已由 request.js 提示，无需再按成功处理
-  } else if (res?.code === 200) {
+  try {
+    const res = await post(UPDATE_MODULE_API.UPDATE_MODULE, emptyToNull({ ...editForm }, formRules, ['moduleId']))
+
     showMessage(res.message, 'success')
     resetEditForm()
     dialogVisible.value = false
     fetchModulePages()
-  } else {
-    showMessage(res?.message, Number(res?.code) === 400 ? 'warning' : 'error')
+  } finally {
+    submitLoading.value = false
   }
-  submitLoading.value = false
 }
 
 const deleteModule = async (moduleId) => {
@@ -291,17 +288,12 @@ const deleteModule = async (moduleId) => {
   const formData = new FormData()
   formData.append('moduleId', moduleId)
   const res = await post(DELETE_MODULE_API.DELETE_MODULE, formData)
-  if (isHandled(res)) {
-    // 错误已由 request.js 提示，无需再按成功处理
-  } else if (res?.code === 200) {
-    showMessage(res.message, 'success')
-    if (moduleList.value.length === 1 && pagination.pageIndex > 1) {
-      pagination.pageIndex -= 1
-    }
-    fetchModulePages()
-  } else {
-    showMessage(res?.message, Number(res?.code) === 400 ? 'warning' : 'error')
+
+  showMessage(res.message, 'success')
+  if (moduleList.value.length === 1 && pagination.pageIndex > 1) {
+    pagination.pageIndex -= 1
   }
+  fetchModulePages()
 }
 
 const scheduleSearch = () => {
@@ -357,12 +349,16 @@ const handleEdit = async (row) => {
   dialogTitle.value = t('systembasicmgmt.module.editModule')
   dialogVisible.value = true
   dialogLoading.value = true
-  await fetchModuleEntity(row.moduleId)
-  // 数据就绪后再清校验、收起遮罩，避免请求期间短暂显示必填红字
-  nextTick(() => {
-    editFormRef.value?.clearValidate()
+  try {
+    await fetchModuleEntity(row.moduleId)
+    // 数据就绪后再清校验、收起遮罩，避免请求期间短暂显示必填红字
+    nextTick(() => {
+      editFormRef.value?.clearValidate()
+      dialogLoading.value = false
+    })
+  } finally {
     dialogLoading.value = false
-  })
+  }
 }
 
 const handleDelete = async (row) => {

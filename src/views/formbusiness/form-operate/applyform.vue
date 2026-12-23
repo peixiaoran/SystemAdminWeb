@@ -82,7 +82,7 @@
         <el-pagination
           v-model:current-page="pagination.pageIndex"
           v-model:page-size="pagination.pageSize"
-          :page-sizes="[10, 20, 50, 100]"
+          :page-sizes="[10, 15, 20, 50, 100]"
           :total="pagination.totalCount"
           layout="total, sizes, prev, pager, next, jumper"
           @size-change="handleSizeChange"
@@ -96,7 +96,7 @@
 <script setup>
 import { ref, reactive, onMounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ElMessage, reportError } from '@/utils/message'
 import { post } from '@/utils/request'
 import { useI18n } from 'vue-i18n'
 import {
@@ -122,7 +122,7 @@ const searchForm = reactive({
 
 const pagination = reactive({
   pageIndex: 1,
-  pageSize: 20,
+  pageSize: 15,
   totalCount: 0
 })
 
@@ -133,16 +133,13 @@ const showMessage = (message, type = 'error') => {
 const getFormGroupOptions = async () => {
   try {
     const res = await post(GET_FORMGROUP_DROPDOWN_API, {})
-    if (res.code === 200) {
-      formGroupOptions.value = res.data || []
-      if (formGroupOptions.value.length > 0 && !searchForm.formGroupId) {
-        searchForm.formGroupId = formGroupOptions.value[0].formGroupId
-      }
-    } else {
-      showMessage(res.message, Number(res?.code) === 400 ? 'warning' : 'error')
+
+    formGroupOptions.value = res.data || []
+    if (formGroupOptions.value.length > 0 && !searchForm.formGroupId) {
+      searchForm.formGroupId = formGroupOptions.value[0].formGroupId
     }
-  } catch {
-    showMessage(t('formbusiness.applyform.getFormGroupFailed'))
+  } catch (error) {
+    reportError(error, t('formbusiness.applyform.getFormGroupFailed'))
   }
 }
 
@@ -156,15 +153,11 @@ const getFormTypeList = async () => {
       pageSize: pagination.pageSize,
       totalCount: pagination.totalCount
     })
-    if (res.code === 200) {
-      formTypeList.value = res.data || []
-      pagination.totalCount = res.totalCount || 0
-    } else {
-      showMessage(res.message, Number(res?.code) === 400 ? 'warning' : 'error')
-      formTypeList.value = []
-    }
-  } catch {
-    showMessage(t('formbusiness.applyform.getFailed'))
+
+    formTypeList.value = res.data || []
+    pagination.totalCount = res.totalCount || 0
+  } catch (error) {
+    reportError(error, t('formbusiness.applyform.getFailed'))
     formTypeList.value = []
   } finally {
     loading.value = false
@@ -176,16 +169,20 @@ let debounceTimer = null
 const scheduleSearch = async () => {
   if (debounceTimer) clearTimeout(debounceTimer)
   loading.value = true
-  debouncePending.value = true
-  await nextTick()
-  debounceTimer = setTimeout(async () => {
-    try {
-      pagination.pageIndex = 1
-      await getFormTypeList()
-    } finally {
-      debouncePending.value = false
-    }
-  }, FILTER_DEBOUNCE_MS)
+  try {
+    debouncePending.value = true
+    await nextTick()
+    debounceTimer = setTimeout(async () => {
+      try {
+        pagination.pageIndex = 1
+        await getFormTypeList()
+      } finally {
+        debouncePending.value = false
+      }
+    }, FILTER_DEBOUNCE_MS)
+  } finally {
+    loading.value = false
+  }
 }
 
 const handleFormGroupChange = () => {

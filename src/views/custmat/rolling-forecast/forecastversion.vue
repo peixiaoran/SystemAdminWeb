@@ -126,9 +126,10 @@
 
 <script setup>
 import { ref, reactive, nextTick, onMounted, h } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessageBox } from 'element-plus'
+import { ElMessage, reportError } from '@/utils/message'
 import { useI18n } from 'vue-i18n'
-import { post, isHandled } from '@/utils/request'
+import { post } from '@/utils/request'
 import { emptyToNull } from '@/utils/payload'
 import {
   GET_FORECAST_VERSION_PAGE_API,
@@ -300,20 +301,12 @@ const fetchForecastVersionList = async () => {
   try {
     const res = await post(GET_FORECAST_VERSION_PAGE_API.GET_FORECAST_VERSION_PAGE, buildQueryParams())
 
-    if (isHandled(res)) {
-      forecastVersionList.value = []
-      return
-    }
+    forecastVersionList.value = res.data || []
+    pagination.totalCount = res.totalCount || 0
+  } catch (error) {
+    forecastVersionList.value = []
 
-    if (res?.code === 200) {
-      forecastVersionList.value = res.data || []
-      pagination.totalCount = res.totalCount || 0
-    } else {
-      showApiError(res, 'custmat.forecastversion.getFailed')
-      forecastVersionList.value = []
-    }
-  } catch {
-    showMessage(t('custmat.forecastversion.getFailed'))
+    reportError(error, t('custmat.forecastversion.getFailed'))
     forecastVersionList.value = []
   } finally {
     loading.value = false
@@ -363,12 +356,7 @@ const handleEdit = async (row) => {
       FORM_URLENCODED
     )
 
-    if (isHandled(res)) {
-      dialogVisible.value = false
-      return
-    }
-
-    if (res?.code === 200 && res.data) {
+    if (res.data) {
       const data = res.data
       const startDate = parseApiDate(data.startDate)
       const endDate = parseApiDate(data.endDate)
@@ -383,8 +371,10 @@ const handleEdit = async (row) => {
       showApiError(res, 'custmat.forecastversion.getForecastVersionDetailFailed')
       dialogVisible.value = false
     }
-  } catch {
-    showMessage(t('custmat.forecastversion.getForecastVersionDetailFailed'))
+  } catch (error) {
+    dialogVisible.value = false
+
+    reportError(error, t('custmat.forecastversion.getForecastVersionDetailFailed'))
     dialogVisible.value = false
   } finally {
     dialogLoading.value = false
@@ -410,16 +400,10 @@ const handleDelete = async (row) => {
       FORM_URLENCODED
     )
 
-    if (isHandled(res)) return
-
-    if (res?.code === 200) {
-      showMessage(res.message || t('custmat.forecastversion.deleteForecastVersionSuccess'), 'success')
-      fetchForecastVersionList()
-    } else {
-      showApiError(res, 'custmat.forecastversion.operationFailed')
-    }
-  } catch {
-    showMessage(t('custmat.forecastversion.operationFailed'))
+    showMessage(res.message || t('custmat.forecastversion.deleteForecastVersionSuccess'), 'success')
+    fetchForecastVersionList()
+  } catch (error) {
+    reportError(error, t('custmat.forecastversion.operationFailed'))
   }
 }
 
@@ -442,16 +426,10 @@ const handleUnlock = async (row) => {
       FORM_URLENCODED
     )
 
-    if (isHandled(res)) return
-
-    if (res?.code === 200) {
-      showMessage(res.message || t('custmat.forecastversion.unlockSuccess'), 'success')
-      fetchForecastVersionList()
-    } else {
-      showApiError(res, 'custmat.forecastversion.operationFailed')
-    }
-  } catch {
-    showMessage(t('custmat.forecastversion.operationFailed'))
+    showMessage(res.message || t('custmat.forecastversion.unlockSuccess'), 'success')
+    fetchForecastVersionList()
+  } catch (error) {
+    reportError(error, t('custmat.forecastversion.operationFailed'))
   } finally {
     unlockLoadingId.value = ''
   }
@@ -473,19 +451,14 @@ const handleLock = async (row) => {
     const res = await post(
       LOCK_FORECAST_VERSION_API.LOCK_FORECAST_VERSION,
       new URLSearchParams({ versionId: String(row.versionId) }),
-      FORM_URLENCODED
+      { ...FORM_URLENCODED, silentErrorCodes: [400] }
     )
 
-    if (isHandled(res)) return
-
-    if (res?.code === 200) {
-      showMessage(res.message || t('custmat.forecastversion.lockSuccess'), 'success')
-      fetchForecastVersionList()
-    } else {
-      showLockError(res)
-    }
-  } catch {
-    showMessage(t('custmat.forecastversion.operationFailed'))
+    showMessage(res.message || t('custmat.forecastversion.lockSuccess'), 'success')
+    fetchForecastVersionList()
+  } catch (error) {
+    if (error.code === 400) showLockError(error.data)
+    else reportError(error, t('custmat.forecastversion.operationFailed'))
   } finally {
     lockLoadingId.value = ''
   }
@@ -502,29 +475,23 @@ const handleSave = async () => {
       : INSERT_FORECAST_VERSION_API.INSERT_FORECAST_VERSION
     const payload = isEdit.value
       ? {
-          versionId: editForm.versionId,
-          versionCode: editForm.versionCode,
-          startDate: editForm.startDate,
-          endDate: editForm.endDate
-        }
+        versionId: editForm.versionId,
+        versionCode: editForm.versionCode,
+        startDate: editForm.startDate,
+        endDate: editForm.endDate
+      }
       : {
-          versionCode: editForm.versionCode,
-          startDate: editForm.startDate,
-          endDate: editForm.endDate
-        }
+        versionCode: editForm.versionCode,
+        startDate: editForm.startDate,
+        endDate: editForm.endDate
+      }
     const res = await post(api, emptyToNull(payload, formRules, ['versionId']))
 
-    if (isHandled(res)) return
-
-    if (res?.code === 200) {
-      showMessage(res.message || (isEdit.value ? t('custmat.forecastversion.editForecastVersionSuccess') : t('custmat.forecastversion.addForecastVersionSuccess')), 'success')
-      dialogVisible.value = false
-      handleSearch()
-    } else {
-      showApiError(res, 'custmat.forecastversion.operationFailed')
-    }
-  } catch {
-    showMessage(t('custmat.forecastversion.operationFailed'))
+    showMessage(res.message || (isEdit.value ? t('custmat.forecastversion.editForecastVersionSuccess') : t('custmat.forecastversion.addForecastVersionSuccess')), 'success')
+    dialogVisible.value = false
+    handleSearch()
+  } catch (error) {
+    reportError(error, t('custmat.forecastversion.operationFailed'))
   } finally {
     submitLoading.value = false
   }
