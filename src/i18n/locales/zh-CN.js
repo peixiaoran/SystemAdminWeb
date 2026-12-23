@@ -286,6 +286,14 @@ export default {
 
     // 流程步骤配置
     workflowhandover: {
+      recipientHint: '接手人须在职、未冻结，无需审批权限',
+      affectedTasks: '待交接审批任务',
+      affectedSteps: '待替换流程步骤',
+      items: '{count} 项',
+      notPreviewed: '待查询',
+      previewed: '已查询',
+      emptyBeforePreview: '选择交接双方后，查询影响范围',
+      scopeHint: '确认后交接全部查询结果，包含其他分页',
       pending: '当前待审交接', assigned: '指定人员交接',
       pendingTip: '将原人员当前全部待审批任务交给接手人，不修改申请人、已完成记录或流程配置；仅作为代理人的任务不在此范围。无需将原人员设为离职',
       assignedTip: '替换全部流程步骤配置中的指定审批人员，不要求原人员离职。仅影响之后生成的审批任务（包括驳回后重新进入），当前待审批任务保持原人员。接手人已在同一步骤配置中时自动合并',

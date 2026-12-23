@@ -354,6 +354,14 @@ export default {
 
     // Workflow Step Page Specific
     workflowhandover: {
+      recipientHint: 'The recipient must be employed and unfrozen; approval permission is not required',
+      affectedTasks: 'Pending approvals to transfer',
+      affectedSteps: 'Workflow steps to update',
+      items: '{count} items',
+      notPreviewed: 'Not queried',
+      previewed: 'Preview ready',
+      emptyBeforePreview: 'Select both users, then preview the affected items',
+      scopeHint: 'Confirmation applies to all results, including other pages',
       pending: 'Pending approvals', assigned: 'Assigned approvers',
       pendingTip: 'Transfer all current pending approvals owned by the source user. Applicant ownership, completed records and workflow configurations stay unchanged. Tasks held solely as an agent are excluded. The source user need not have left',
       assignedTip: 'Replace the source in all designated approver configurations. This affects tasks created later, including re-entry after rejection. Existing pending tasks retain their owners. If the replacement is already configured in a step, the entries are merged',
