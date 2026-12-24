@@ -2029,7 +2029,8 @@ export default {
     // 用户信息
     userInfo: {
       reviewHandoverTitle: '离职交接',
-      reviewHandoverTip: '该用户有 {count} 项待交接内容。交接人接收当前待审批任务、在途请假代理职责及兼任关系。仅继承未过期的代理他人关系；若已代理同一人，完整保留交接人的原配置和时间。新迁入关系从交接时或原定未来时间开始。离职人的全部代理关系（含双方关系）会清除。相同本职或兼任不重复配置。交接人须在职、未冻结，且当前不能被离职人以外的其他人代理；接手后的安排不能产生请假或代理冲突',
+      handoverAgent: '交接代理',
+      handoverPartTime: '交接兼任',
       pleaseSelectReviewReplacement: '请选择交接人员',
       confirmReviewHandover: '交接并保存离职',
       ariaFilterLabel: '用户搜索表单',
@@ -2146,7 +2147,6 @@ export default {
     },
     // 用户代理
     userAgent: {
-      relationRuleTip: '同一时间可代理多人，每人只能被一人代理，不允许代理链或互相代理',
       ariaFilterLabel: '用户代理搜索表单',
       ariaAgentTimeLabel: '代理时间设置表单',
       ariaUserSelectLabel: '代理人选择搜索表单',

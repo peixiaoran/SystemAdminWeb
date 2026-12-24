@@ -504,7 +504,7 @@
             <el-pagination
               v-model:current-page="agentPagination.pageIndex"
               v-model:page-size="agentPagination.pageSize"
-              :page-sizes="[10, 20, 50]"
+              :page-sizes="[10, 15, 20, 50]"
               :total="agentPagination.totalCount"
               layout="total, sizes, prev, pager, next"
               @size-change="handleAgentSizeChange"
@@ -657,7 +657,7 @@ const agentFilters = reactive({
 })
 const agentPagination = reactive({
   pageIndex: 1,
-  pageSize: 10,
+  pageSize: 20,
   totalCount: 0
 })
 const AGENT_SEARCH_DEBOUNCE_MS = 300

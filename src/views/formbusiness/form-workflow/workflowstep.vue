@@ -409,7 +409,7 @@
             <el-pagination
               v-model:current-page="userPageIndex"
               v-model:page-size="userPageSize"
-              :page-sizes="[10, 20, 50]"
+              :page-sizes="[10, 15, 20, 50]"
               :total="userTableTotal"
               layout="total, sizes, prev, pager, next, jumper"
               @current-change="handleUserPageChange"
@@ -615,7 +615,7 @@ const userTableData = ref([])
 const userTableTotal = ref(0)
 const userTableLoading = ref(false)
 const userPageIndex = ref(1)
-const userPageSize = ref(10)
+const userPageSize = ref(20)
 const fieldPermissionDialogVisible = ref(false)
 const stepFieldPermissionList = ref([])
 const stepFieldPermissionLoading = ref(false)
@@ -682,7 +682,7 @@ const resetUserPickerState = () => {
   userTableData.value = []
   userTableTotal.value = 0
   userPageIndex.value = 1
-  userPageSize.value = 10
+  userPageSize.value = 20
 }
 
 const loadAssignmentRelatedOptions = async (assignmentCode) => {

@@ -354,7 +354,7 @@ const searchForm = reactive(defaultSearchForm())
 
 const pagination = reactive({
   pageIndex: 1,
-  pageSize: 15,
+  pageSize: 20,
   totalCount: 0
 })
 

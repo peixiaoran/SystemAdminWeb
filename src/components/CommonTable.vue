@@ -215,7 +215,7 @@ const props = defineProps({
   // 分页配置
   pageSizes: {
     type: Array,
-    default: () => [10, 20, 50, 100]
+    default: () => [10, 15, 20, 50, 100]
   },
   paginationLayout: {
     type: String,

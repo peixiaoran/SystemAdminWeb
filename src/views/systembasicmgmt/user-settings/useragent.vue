@@ -1,8 +1,6 @@
 <template>
   <div class="conventional-table-container">
     <el-card class="conventional-card">
-      <el-alert :title="$t('systembasicmgmt.userAgent.relationRuleTip')" type="info"
-                :closable="false" show-icon style="margin-bottom: 16px" />
       <el-form :inline="true" :model="filters" class="conventional-filter-form" role="search" :aria-label="$t('systembasicmgmt.userAgent.ariaFilterLabel')">
         <el-form-item :label="$t('systembasicmgmt.userAgent.userNo')">
           <el-input v-model="filters.userNo"
@@ -73,7 +71,7 @@
       <div class="pagination-wrapper">
         <el-pagination v-model:current-page="pagination.pageIndex"
                        v-model:page-size="pagination.pageSize"
-                       :page-sizes="[10, 20, 50, 100]"
+                       :page-sizes="[10, 15, 20, 50, 100]"
                        layout="total, sizes, prev, pager, next, jumper"
                        :total="pagination.totalCount"
                        @size-change="handleSizeChange"
@@ -224,7 +222,7 @@
           <div class="dialog-footer-pagination">
             <el-pagination v-model:current-page="userSelectPagination.pageIndex"
                            v-model:page-size="userSelectPagination.pageSize"
-                           :page-sizes="[10, 20, 50]"
+                           :page-sizes="[10, 15, 20, 50]"
                            layout="total, sizes, prev, pager, next, jumper"
                            :total="userSelectPagination.totalCount"
                            @size-change="handleUserSelectSizeChange"
@@ -308,7 +306,7 @@ const loading = ref(false)
 
 const pagination = reactive({
   pageIndex: 1,
-  pageSize: 10,
+  pageSize: 20,
   totalCount: 0
 })
 
@@ -352,7 +350,7 @@ const userSelectFilters = reactive({
 
 const userSelectPagination = reactive({
   pageIndex: 1,
-  pageSize: 10,
+  pageSize: 20,
   totalCount: 0
 })
 
@@ -438,7 +436,6 @@ const fetchUserAgentList = async (substituteUserId) => {
 }
 
 let userSelectRequestId = 0
-let selectionToValidate = ''
 
 const hasValidAgentTimeRange = () => {
   if (!agentTimeRange.startTime || !agentTimeRange.endTime) return false
@@ -447,56 +444,24 @@ const hasValidAgentTimeRange = () => {
   return Number.isFinite(start) && Number.isFinite(end) && start < end
 }
 
-const fetchUserSelectList = async (validateSelection = false) => {
+const fetchUserSelectList = async () => {
   const requestId = ++userSelectRequestId
-  if (!hasValidAgentTimeRange()) {
-    userSelectList.value = []
-    userSelectPagination.totalCount = 0
-    selectedUserId.value = ''
-    selectionToValidate = ''
-    userSelectLoading.value = false
-    return
-  }
-  validateSelection = validateSelection || !!selectionToValidate
-  const selectedId = selectedUserId.value || selectionToValidate
-  const period = {
-    startTime: toDateTimePayload(agentTimeRange.startTime),
-    endTime: toDateTimePayload(agentTimeRange.endTime),
-    substituteUserId: currentUserId.value
-  }
-  if (validateSelection) {
-    selectionToValidate = selectedId
-    selectedUserId.value = ''
-    userSelectList.value = []
-  }
   userSelectLoading.value = true
   try {
     const res = await post(GET_USER_VIEW_API.GET_USER_VIEW, {
-      ...period,
+      substituteUserId: currentUserId.value,
       userNo: userSelectFilters.userNo,
       userName: userSelectFilters.userName,
       pageIndex: userSelectPagination.pageIndex,
       pageSize: userSelectPagination.pageSize
     })
     if (requestId !== userSelectRequestId) return
-    if (validateSelection && selectedId) {
-      const selected = await post(GET_USER_VIEW_API.GET_USER_VIEW, {
-        ...period, userId: selectedId, pageIndex: 1, pageSize: 1
-      })
-      if (requestId !== userSelectRequestId) return
-      selectedUserId.value = selected.data?.some(row => String(row.userId) === String(selectedId)) ? selectedId : ''
-      selectionToValidate = ''
-    }
     userSelectList.value = res.data || []
     userSelectPagination.totalCount = res.totalCount || 0
   } catch (error) {
     if (requestId !== userSelectRequestId) return
     userSelectList.value = []
     userSelectPagination.totalCount = 0
-    if (validateSelection) {
-      selectedUserId.value = ''
-      selectionToValidate = ''
-    }
     reportError(error, t('systembasicmgmt.userAgent.getFailed'))
   } finally {
     if (requestId === userSelectRequestId) userSelectLoading.value = false
@@ -565,7 +530,6 @@ const handleViewProactiveAgent = async (row) => {
 
 const handleAddAgentForUser = async (row) => {
   ++userSelectRequestId
-  selectionToValidate = ''
   currentUserId.value = row.userId
   currentUserInfo.value = row
   selectedUserId.value = ''
@@ -594,7 +558,6 @@ const handleProactiveAgentDialogClosed = () => {
 
 const handleUserSelectDialogClosed = () => {
   ++userSelectRequestId
-  selectionToValidate = ''
   if (userSelectSearchTimer) clearTimeout(userSelectSearchTimer)
   userSelectList.value = []
   userSelectPagination.totalCount = 0
@@ -653,18 +616,11 @@ const handleUserSelectRowClick = (row) => {
   selectedUserId.value = row?.userId ? String(row.userId) : ''
 }
 
-const refreshAgentTimeRange = () => {
-  if (userSelectSearchTimer) clearTimeout(userSelectSearchTimer)
-  userSelectPagination.pageIndex = 1
-  return fetchUserSelectList(true)
-}
-
 const handleStartTimeChange = (value) => {
   if (value && agentTimeRange.endTime && new Date(value) >= new Date(agentTimeRange.endTime)) {
     showMessage(t('systembasicmgmt.userAgent.startTimeCannotLaterThanEndTime'), 'warning')
     agentTimeRange.startTime = ''
   }
-  return refreshAgentTimeRange()
 }
 
 const handleEndTimeChange = (value) => {
@@ -672,7 +628,6 @@ const handleEndTimeChange = (value) => {
     showMessage(t('systembasicmgmt.userAgent.endTimeCannotEarlierThanStartTime'), 'warning')
     agentTimeRange.endTime = ''
   }
-  return refreshAgentTimeRange()
 }
 
 const handleConfirmUserSelect = async () => {

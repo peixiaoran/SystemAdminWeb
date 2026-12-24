@@ -77,7 +77,7 @@
       <div class="pagination-wrapper">
         <el-pagination v-model:current-page="pagination.pageIndex"
                        v-model:page-size="pagination.pageSize"
-                       :page-sizes="[10, 20, 50, 100]"
+                       :page-sizes="[10, 15, 20, 50, 100]"
                        layout="total, sizes, prev, pager, next, jumper"
                        :total="pagination.totalCount"
                        @size-change="handleSizeChange"
@@ -157,7 +157,7 @@ const loading = ref(false)
 
 const pagination = reactive({
   pageIndex: 1,
-  pageSize: 50,
+  pageSize: 20,
   totalCount: 0
 })
 

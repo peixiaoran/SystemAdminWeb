@@ -592,7 +592,7 @@
             <el-pagination
               v-model:current-page="addReviewPagination.pageIndex"
               v-model:page-size="addReviewPagination.pageSize"
-              :page-sizes="[10, 20, 50]"
+              :page-sizes="[10, 15, 20, 50]"
               :total="addReviewPagination.totalCount"
               layout="total, sizes, prev, pager, next"
               @size-change="handleAddReviewSizeChange"
@@ -1116,7 +1116,7 @@ const addReviewListLoading = ref(false)
 const selectedAddReviewUser = ref(null)
 const selectedAddReviewUserId = ref('')
 const addReviewFilters = reactive({ userNo: '', userName: '' })
-const addReviewPagination = reactive({ pageIndex: 1, pageSize: 10, totalCount: 0 })
+const addReviewPagination = reactive({ pageIndex: 1, pageSize: 20, totalCount: 0 })
 const ADD_REVIEW_SEARCH_DEBOUNCE_MS = 300
 let addReviewSearchTimer = null
 let addReviewListRequestId = 0

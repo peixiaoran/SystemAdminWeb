@@ -88,7 +88,7 @@
       <div class="pagination-wrapper">
         <el-pagination v-model:current-page="pagination.pageIndex"
                        v-model:page-size="pagination.pageSize"
-                       :page-sizes="[10, 20, 50, 100]"
+                       :page-sizes="[10, 15, 20, 50, 100]"
                        layout="total, sizes, prev, pager, next, jumper"
                        :total="pagination.totalCount"
                        @size-change="handleSizeChange"
@@ -246,24 +246,26 @@
           <el-form-item :label="$t('systembasicmgmt.userInfo.isEmployed')">
             <el-switch v-model="editForm.isEmployed"
                        :active-value="1"
-                       :inactive-value="0" />
+                       :inactive-value="0"
+                       @change="handleEmploymentChange" />
           </el-form-item>
           <el-form-item :label="$t('systembasicmgmt.userInfo.isReview')">
             <el-switch v-model="editForm.isReview"
                        :active-value="1"
-                       :inactive-value="0" />
+                       :inactive-value="0"
+                       :disabled="editForm.isEmployed === 0" />
           </el-form-item>
           <el-form-item :label="$t('systembasicmgmt.userInfo.isRealtimeNotification')">
             <el-switch v-model="editForm.isRealtimeNotification"
                        :active-value="1"
                        :inactive-value="0"
-                       :disabled="editForm.isReview === 0" />
+                       :disabled="editForm.isEmployed === 0 || editForm.isReview === 0" />
           </el-form-item>
           <el-form-item :label="$t('systembasicmgmt.userInfo.isScheduledNotification')">
             <el-switch v-model="editForm.isScheduledNotification"
                        :active-value="1"
                        :inactive-value="0"
-                       :disabled="editForm.isReview === 0" />
+                       :disabled="editForm.isEmployed === 0 || editForm.isReview === 0" />
           </el-form-item>
         </div>
 
@@ -317,8 +319,10 @@
                :close-on-press-escape="!submitLoading"
                :show-close="!submitLoading"
                @closed="clearHandover">
-      <el-alert :title="$t('systembasicmgmt.userInfo.reviewHandoverTip', { count: handoverCount })"
-                type="warning" :closable="false" show-icon class="handover-tip" />
+      <div class="handover-options">
+        <el-checkbox v-model="handoverOptions.agent" :disabled="submitLoading" @change="changeHandoverOptions">{{ $t('systembasicmgmt.userInfo.handoverAgent') }}</el-checkbox>
+        <el-checkbox v-model="handoverOptions.partTime" :disabled="submitLoading" @change="changeHandoverOptions">{{ $t('systembasicmgmt.userInfo.handoverPartTime') }}</el-checkbox>
+      </div>
       <el-form :inline="true" :model="handoverSearch" class="conventional-filter-form" @submit.prevent="searchHandoverUsers">
         <el-form-item :label="$t('systembasicmgmt.userInfo.userNo')">
           <el-input v-model="handoverSearch.userNo" clearable @keyup.enter="searchHandoverUsers" />
@@ -331,8 +335,7 @@
           <el-button @click="resetHandoverSearch">{{ $t('common.reset') }}</el-button>
         </el-form-item>
       </el-form>
-      <el-tag v-if="handoverSelection" class="handover-selection">{{ handoverUserLabel(handoverSelection) }}</el-tag>
-      <el-table :data="handoverUsers" v-loading="handoverLoading" row-key="userId" height="350" border stripe
+      <el-table :data="handoverUsers" v-loading="handoverLoading" row-key="userId" height="350" border stripe class="dialog-select-table"
                 :empty-text="$t('common.noData')" @row-click="selectHandoverUser">
         <el-table-column width="48" align="center">
           <template #default="{ row }">
@@ -350,11 +353,11 @@
       <template #footer>
         <div class="handover-footer">
           <el-pagination v-model:current-page="handoverPage.pageIndex" v-model:page-size="handoverPage.pageSize"
-                         :page-sizes="[10, 20, 50]" :total="handoverPage.totalCount" layout="total, sizes, prev, pager, next"
+                         :page-sizes="[10, 15, 20, 50]" :total="handoverPage.totalCount" layout="total, sizes, prev, pager, next"
                          @current-change="fetchHandoverUsers" @size-change="searchHandoverUsers" />
           <div>
             <el-button :disabled="submitLoading" @click="handoverVisible = false">{{ $t('common.cancel') }}</el-button>
-            <el-button type="primary" :loading="submitLoading" @click="confirmHandover">{{ $t('systembasicmgmt.userInfo.confirmReviewHandover') }}</el-button>
+            <el-button type="primary" :loading="submitLoading" :disabled="handoverLoading" @click="confirmHandover">{{ $t(handoverOptions.agent || handoverOptions.partTime ? 'systembasicmgmt.userInfo.confirmReviewHandover' : 'common.confirm') }}</el-button>
           </div>
         </div>
       </template>
@@ -408,7 +411,7 @@ const laborTypeOptions = ref([])
 
 const pagination = reactive({
   pageIndex: 1,
-  pageSize: 10,
+  pageSize: 20,
   totalCount: 0
 })
 
@@ -423,13 +426,13 @@ const dialogLoading = ref(false)
 const dialogTitle = ref(t('systembasicmgmt.userInfo.editUser'))
 
 const handoverVisible = ref(false)
-const handoverCount = ref(0)
+const handoverOptions = reactive({ agent: false, partTime: false })
 const handoverLoading = ref(false)
 const handoverUsers = ref([])
 const handoverSelection = ref(null)
 const handoverUserId = ref('')
 const handoverSearch = reactive({ userNo: '', userName: '' })
-const handoverPage = reactive({ pageIndex: 1, pageSize: 10, totalCount: 0 })
+const handoverPage = reactive({ pageIndex: 1, pageSize: 20, totalCount: 0 })
 let handoverRequestId = 0
 
 const handoverUserName = (user) => locale.value === 'zh-CN' ? user.userNameCn : user.userNameEn
@@ -443,7 +446,8 @@ const clearHandover = () => {
   handoverSelection.value = null
   handoverUsers.value = []
   handoverUserId.value = ''
-  handoverCount.value = 0
+  handoverOptions.agent = false
+  handoverOptions.partTime = false
   handoverLoading.value = false
 }
 const fetchHandoverUsers = async () => {
@@ -451,7 +455,7 @@ const fetchHandoverUsers = async () => {
   handoverLoading.value = true
   try {
     const res = await post(REVIEW_HANDOVER_API.USERS, {
-      ...handoverSearch, pageIndex: handoverPage.pageIndex, pageSize: handoverPage.pageSize, userId: handoverUserId.value
+      ...handoverSearch, pageIndex: handoverPage.pageIndex, pageSize: handoverPage.pageSize, userId: handoverUserId.value, handoverAgent: handoverOptions.agent
     })
     if (requestId !== handoverRequestId) return
 
@@ -466,6 +470,10 @@ const fetchHandoverUsers = async () => {
 const searchHandoverUsers = () => {
   handoverPage.pageIndex = 1
   return fetchHandoverUsers()
+}
+const changeHandoverOptions = () => {
+  handoverSelection.value = null
+  return searchHandoverUsers()
 }
 const resetHandoverSearch = () => {
   handoverSearch.userNo = ''
@@ -483,12 +491,11 @@ const prepareHandover = async () => {
   if (!dialogVisible.value || String(editForm.userId) !== userId || editForm.isEmployed !== 0) return null
   if (Number(res.data) <= 0) return false
   clearHandover()
-  handoverCount.value = Number(res.data)
   handoverUserId.value = userId
   handoverSearch.userNo = ''
   handoverSearch.userName = ''
   handoverPage.pageIndex = 1
-  handoverPage.pageSize = 10
+  handoverPage.pageSize = 20
   handoverPage.totalCount = 0
   handoverVisible.value = true
   await fetchHandoverUsers()
@@ -496,13 +503,14 @@ const prepareHandover = async () => {
 }
 const confirmHandover = async () => {
   if (submitLoading.value) return
-  if (!handoverSelection.value || handoverSelection.value.userId === String(editForm.userId)) {
+  if ((handoverOptions.agent || handoverOptions.partTime) &&
+      (!handoverSelection.value || handoverSelection.value.userId === String(editForm.userId))) {
     showMessage(t('systembasicmgmt.userInfo.pleaseSelectReviewReplacement'), 'warning')
     return
   }
   if (editForm.isEmployed !== 0 || handoverUserId.value !== String(editForm.userId)) return
   const valid = await editFormRef.value?.validate().catch(() => false)
-  if (valid) await updateUser(handoverSelection.value.userId)
+  if (valid) await updateUser(handoverSelection.value?.userId || '')
 }
 
 const editForm = reactive({
@@ -966,7 +974,9 @@ const updateUser = async (reviewReplacementUserId = '') => {
   try {
     const params = {
       ...editForm,
-      reviewReplacementUserId: editForm.isEmployed === 0 ? reviewReplacementUserId : '',
+      reviewReplacementUserId: editForm.isEmployed === 0 && (handoverOptions.agent || handoverOptions.partTime) ? reviewReplacementUserId : '',
+      handoverAgent: editForm.isEmployed === 0 && handoverOptions.agent,
+      handoverPartTime: editForm.isEmployed === 0 && handoverOptions.partTime,
       hireDate: hireDateToDateTimePayload(editForm.hireDate)
     }
     // 后端不需要 PwdSalt，详情接口若带出该字段也不提交
@@ -1118,6 +1128,7 @@ const handleDelete = async (row) => {
 
 const handleSave = async () => {
   if (submitLoading.value) return
+  handleEmploymentChange(editForm.isEmployed)
   const valid = await editFormRef.value?.validate().catch(() => false)
   // 校验失败时 el-form 已在界面上标红，无需额外处理
   if (!valid) return
@@ -1195,6 +1206,13 @@ const handleDialogClose = () => {
   editFormRef.value?.clearValidate()
 }
 
+const handleEmploymentChange = (value) => {
+  if (value !== 0) return
+  editForm.isReview = 0
+  editForm.isRealtimeNotification = 0
+  editForm.isScheduledNotification = 0
+}
+
 // 监听签核权限开关：关闭时同步关闭通知，重新开启时自动恢复通知
 watch(() => editForm.isReview, (newValue, oldValue) => {
   if (isHydratingEditForm.value) return
@@ -1234,7 +1252,7 @@ onUnmounted(() => {
   background-color: transparent !important;
 }
 
-.handover-tip, .handover-selection {
+.handover-options {
   margin-bottom: 16px;
 }
 .handover-footer {

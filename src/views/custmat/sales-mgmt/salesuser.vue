@@ -68,7 +68,7 @@
       <div class="pagination-wrapper">
         <el-pagination v-model:current-page="pagination.pageIndex"
                        v-model:page-size="pagination.pageSize"
-                       :page-sizes="[10, 20, 50, 100]"
+                       :page-sizes="[10, 15, 20, 50, 100]"
                        layout="total, sizes, prev, pager, next, jumper"
                        :total="pagination.totalCount"
                        @size-change="handleSizeChange"
@@ -157,7 +157,7 @@
           <div class="dialog-footer-pagination">
             <el-pagination v-model:current-page="userSelectPagination.pageIndex"
                            v-model:page-size="userSelectPagination.pageSize"
-                           :page-sizes="[10, 20, 50]"
+                           :page-sizes="[10, 15, 20, 50]"
                            layout="total, sizes, prev, pager, next, jumper"
                            :total="userSelectPagination.totalCount"
                            @size-change="handleUserSelectSizeChange"
@@ -209,7 +209,7 @@ const salesTypeOptions = ref([])
 
 const pagination = reactive({
   pageIndex: 1,
-  pageSize: 50,
+  pageSize: 20,
   totalCount: 0
 })
 
@@ -250,7 +250,7 @@ const userSelectFilters = reactive({
 
 const userSelectPagination = reactive({
   pageIndex: 1,
-  pageSize: 10,
+  pageSize: 20,
   totalCount: 0
 })
 
@@ -401,7 +401,7 @@ const handleUserSelectRowClick = (row) => {
 const handleAdd = async () => {
   resetEditForm()
   Object.assign(userSelectFilters, { userNo: '', userName: '' })
-  Object.assign(userSelectPagination, { pageIndex: 1, pageSize: 10, totalCount: 0 })
+  Object.assign(userSelectPagination, { pageIndex: 1, pageSize: 20, totalCount: 0 })
   userSelectList.value = []
 
   isEdit.value = false
@@ -449,7 +449,7 @@ const handleEdit = async (row) => {
         userNo: '',
         userName: ''
       })
-      Object.assign(userSelectPagination, { pageIndex: 1, pageSize: 10, totalCount: 0 })
+      Object.assign(userSelectPagination, { pageIndex: 1, pageSize: 20, totalCount: 0 })
     } else {
       showApiError(res, 'custmat.salesuser.getSalesUserDetailFailed')
       dialogVisible.value = false

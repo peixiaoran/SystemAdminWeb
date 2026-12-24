@@ -1980,7 +1980,8 @@ export default {
     // User Information Management
     userInfo: {
       reviewHandoverTitle: 'Departure handover',
-      reviewHandoverTip: 'This user has {count} items to hand over: current pending approvals, proxy duties on pending leave requests and part-time assignments. Only unexpired duties as a proxy are inherited. Existing recipient relationships and their periods are kept unchanged. New relationships start at handover or their original future start. All relationships involving the departing user, including those with the recipient, are removed. Matching primary or part-time roles are not duplicated. The recipient must be employed, unfrozen and have no current proxy other than the departing user. Inherited arrangements must not create leave or proxy conflicts',
+      handoverAgent: 'Transfer proxy duties',
+      handoverPartTime: 'Transfer part-time assignments',
       pleaseSelectReviewReplacement: 'Please select a handover recipient',
       confirmReviewHandover: 'Transfer and save departure',
       ariaFilterLabel: 'User search form',
@@ -2076,7 +2077,6 @@ export default {
     
     // User Agent Management
     userAgent: {
-      relationRuleTip: 'A user may act for multiple people at the same time, but may have only one proxy. Proxy chains and mutual delegation are not allowed',
       ariaFilterLabel: 'User agent search form',
       ariaAgentTimeLabel: 'Agent period form',
       ariaUserSelectLabel: 'Agent selection search form',
