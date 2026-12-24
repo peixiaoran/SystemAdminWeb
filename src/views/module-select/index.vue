@@ -35,10 +35,9 @@
     <div v-if="!loading" class="pmenu-grid">
       <div class="pmenu-row">
         <div
-          v-for="(pmenu, index) in pmenues"
+          v-for="pmenu in pmenues"
           :key="pmenu.moduleId"
-          class="pmenu-col card-enter"
-          :style="{ animationDelay: `${Math.min(index, 11) * 70}ms` }">
+          class="pmenu-col">
           <div class="pmenu-card" @click="enterPMenu(pmenu)">
             <div class="pmenu-icon">
               <el-icon :size="48">
@@ -226,7 +225,7 @@ const logout = async () => {
 </script>
 
 <style scoped>
-/* 与 Element Plus 主题变量对齐，便于随主色 / 暗色链动 */
+/* 白底、柔和黑色细边框，保持简洁 */
 .module-select-container {
   min-height: 100vh;
   background: #ffffff;
@@ -345,6 +344,10 @@ const logout = async () => {
 }
 
 .pmenu-col {
+  --module-accent: #333333;
+  --module-background: #f7f7f7;
+  --module-hover-background: #f2f2f2;
+  --module-border: #dddddd;
   width: 100%;
   display: flex;
   justify-content: center;
@@ -353,45 +356,34 @@ const logout = async () => {
 .pmenu-card {
   width: 100%;
   max-width: 280px;
-  height: 286px;
+  height: 270px;
   display: flex;
   flex-direction: column;
-  border-radius: 24px;
-  transition:
-    transform 0.25s cubic-bezier(0.4, 0, 0.2, 1),
-    box-shadow 0.25s cubic-bezier(0.4, 0, 0.2, 1),
-    border-color 0.22s ease;
+  border-radius: 18px;
+  transition: border-color 0.18s ease;
   cursor: pointer;
   overflow: hidden;
   background: #ffffff;
-  border: 1px solid #e6e6e6;
-  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.04);
+  border: 1px solid var(--module-border);
 }
 
 .pmenu-card:hover {
-  transform: translateY(-4px);
-  border-color: #d4d4d4;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.08);
+  border-color: #bbbbbb;
+}
+
+.pmenu-card:hover .pmenu-icon {
+  background-color: var(--module-hover-background);
 }
 
 .pmenu-icon {
-  height: 104px;
+  height: 96px;
   display: flex;
   justify-content: center;
   align-items: center;
-  background: #f4f4f4;
-  color: #111111;
-  position: relative;
-}
-
-.pmenu-icon::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, #e6e6e6, transparent);
+  background-color: var(--module-background);
+  color: var(--module-accent);
+  transition: background-color 0.18s ease;
+  border-bottom: 1px solid #eeeeee;
 }
 
 .pmenu-info {
@@ -427,22 +419,6 @@ const logout = async () => {
   line-clamp: 3;
   -webkit-box-orient: vertical;
   word-wrap: break-word;
-}
-
-/* ============ 卡片进场动画 ============ */
-.card-enter {
-  animation: card-in 0.45s cubic-bezier(0.22, 0.61, 0.36, 1) both;
-}
-
-@keyframes card-in {
-  from {
-    opacity: 0;
-    transform: translateY(16px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
 }
 
 /* ============ 加载状态 ============ */
@@ -521,7 +497,7 @@ const logout = async () => {
     from 180deg,
     transparent 0%,
     #e6e6e6 60%,
-    #c0c0c0 100%
+    #8c8c8c 100%
   );
   -webkit-mask: radial-gradient(
     farthest-side,
@@ -595,7 +571,6 @@ const logout = async () => {
 
 /* 尊重系统「减少动态效果」设置 */
 @media (prefers-reduced-motion: reduce) {
-  .card-enter,
   .module-loading,
   .loading-halo,
   .loading-core,
@@ -607,7 +582,8 @@ const logout = async () => {
     animation-duration: 2.4s;
   }
 
-  .pmenu-card {
+  .pmenu-card,
+  .pmenu-icon {
     transition: none;
   }
 }
@@ -642,11 +618,11 @@ const logout = async () => {
   }
 
   .pmenu-card {
-    height: 268px;
+    height: 252px;
   }
 
   .pmenu-icon {
-    height: 86px;
+    height: 80px;
   }
 
   .pmenu-info {
@@ -686,11 +662,11 @@ const logout = async () => {
   }
 
   .pmenu-card {
-    height: 250px;
+    height: 236px;
   }
 
   .pmenu-icon {
-    height: 78px;
+    height: 72px;
   }
 
   .pmenu-info h2 {
