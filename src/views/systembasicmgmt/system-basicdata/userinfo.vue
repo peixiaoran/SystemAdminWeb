@@ -97,6 +97,7 @@
     </el-card>
 
     <el-dialog v-model="dialogVisible"
+               modal-class="user-info-edit-overlay"
                :title="dialogTitle"
                width="75%"
                :close-on-click-modal="false"
@@ -1228,6 +1229,10 @@ onUnmounted(() => {
 
 <style scoped>
 @import '@/assets/styles/conventionalTablePage.css';
+
+:global(body > .el-overlay.user-info-edit-overlay) {
+  background-color: transparent !important;
+}
 
 .handover-tip, .handover-selection {
   margin-bottom: 16px;

@@ -112,3 +112,40 @@ pnpm preview
 ## 许可协议
 
 [MIT](LICENSE)
+
+## Element Plus 开发参考
+
+官方组件入口：[组件总览](https://element-plus.org/zh-CN/component/overview)。按需查阅 [快速开始](https://element-plus.org/zh-CN/guide/quickstart)、[国际化](https://element-plus.org/zh-CN/guide/i18n) 和 [Config Provider](https://element-plus.org/zh-CN/component/config-provider)。
+
+### 项目接入
+
+- 本次核对的已安装版本为 `2.14.10`，`package.json` 声明为 `^2.14.10`；后续使用新属性前核对锁文件、实际版本和官方版本标注。
+- Element Plus 在 `src/bootstrap.js` 全量注册并引入样式；当前尺寸为 `default`，初始层级为 `2200`，命名空间为 `el`，组件语言按项目语言选择简体中文或英文。
+- 列表优先查看 `src/components/CommonTable.vue`，提示与错误处理沿用 `src/utils/message.js`、`src/utils/request.js`，业务文案沿用 `src/i18n`。
+
+### 常用组件索引
+
+| 场景 | 官方文档 |
+| --- | --- |
+| 新增、修改弹框 | [Dialog](https://element-plus.org/zh-CN/component/dialog) |
+| 表单与校验 | [Form](https://element-plus.org/zh-CN/component/form) |
+| 列表与分页 | [Table](https://element-plus.org/zh-CN/component/table)、[Pagination](https://element-plus.org/zh-CN/component/pagination) |
+| 选择与日期 | [Select](https://element-plus.org/zh-CN/component/select)、[TreeSelect](https://element-plus.org/zh-CN/component/tree-select)、[DatePicker](https://element-plus.org/zh-CN/component/date-picker) |
+| 文件上传 | [Upload](https://element-plus.org/zh-CN/component/upload) |
+| 消息与确认 | [Message](https://element-plus.org/zh-CN/component/message)、[MessageBox](https://element-plus.org/zh-CN/component/message-box) |
+
+### Dialog 使用要点
+
+以下属性已对照当前安装包源码核对：
+
+- 使用 `v-model` 控制弹框开关。
+- 去掉弹框外的半透明遮罩，设置 `:modal="false"`；`modal` 默认是 `true`。
+- 保留模态行为且不显示黑色背景时，保持 `:modal="true"`，通过目标弹框的专属 `modal-class` 设置透明背景；用户新增、编辑弹框使用此方式。
+- `:close-on-click-modal="false"` 只控制点击遮罩时是否关闭，不能隐藏遮罩。
+- `append-to-body` 控制挂载位置，`lock-scroll` 控制背景滚动，均与遮罩显示分别设置。
+- `destroy-on-close` 销毁弹框内容，业务模型和校验状态仍需按业务重置。
+- 局部需求优先修改目标组件属性，避免全局隐藏 `.el-overlay` 影响其他弹框。
+
+### 开发约定
+
+先查看现有封装，再查官方组件 API、事件和插槽；不要仅凭自定义 `$ELEMENT` 对象就假定所有组件会自动读取配置。表单保持提交校验及防重复提交，选择器和日期值需与接口类型一致。本节是项目接入说明和文档索引，不是官网全文副本；官网正文此次因网络访问审批超时未能读取，具体 API 以后续官方文档及实际安装版本为准。
