@@ -42,9 +42,6 @@
           <h3>{{ t('formbusiness.workflowhandover.affectedSteps') }}</h3>
           <span v-if="hasPreview" class="results-count">{{ t('formbusiness.workflowhandover.items', { count: page.totalCount }) }}</span>
         </div>
-        <span class="results-status" :class="{ 'is-ready': hasPreview }">
-          {{ previewLoading ? t('common.loading') : t(`formbusiness.workflowhandover.${hasPreview ? 'previewed' : 'notPreviewed'}`) }}
-        </span>
       </div>
       <div class="table-container handover-table-wrap">
         <el-table :data="hasPreview ? rows : []" class="conventional-table handover-table"
@@ -249,7 +246,7 @@ onUnmounted(() => { previewRequest++; userRequest++ })
 }
 .handover-people {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr);
   align-items: center;
   gap: 16px;
 }
@@ -294,14 +291,12 @@ onUnmounted(() => { previewRequest++; userRequest++ })
 .person-detail { color: var(--el-text-color-secondary); font-size: 12px; }
 .person-chevron { flex-shrink: 0; color: var(--el-text-color-placeholder); font-size: 13px; }
 .transfer-arrow { display: flex; justify-content: center; color: var(--el-text-color-placeholder); font-size: 22px; }
-.handover-actions { display: flex; flex-wrap: wrap; gap: 10px; padding-left: 8px; }
+.handover-actions { grid-column: 1; grid-row: 2; display: flex; flex-wrap: wrap; gap: 10px; }
 .handover-actions :deep(.el-button + .el-button) { margin-left: 0; }
 .results-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 99%; margin: 16px auto; }
 .results-title { display: flex; align-items: center; gap: 9px; }
 .results-title h3 { margin: 0; font-size: 14px; font-weight: 600; }
 .results-count { padding: 2px 8px; border-radius: 4px; background: var(--el-color-primary-light-9); color: var(--el-color-primary); font-size: 12px; }
-.results-status { color: var(--el-text-color-placeholder); font-size: 12px; }
-.results-status.is-ready { color: var(--el-color-success); }
 .handover-table-wrap { min-width: 0; }
 .handover-table :deep(th.el-table__cell) { height: 42px; font-weight: 500; }
 .handover-table :deep(.el-table__empty-block) { min-height: 200px; }
@@ -313,16 +308,11 @@ onUnmounted(() => { previewRequest++; userRequest++ })
 .picker-actions { display: flex; flex-shrink: 0; }
 .picker-footer :deep(.el-pagination) { max-width: 100%; overflow-x: auto; }
 
-@media (max-width: 1200px) {
-  .handover-people { grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr); }
-  .handover-actions { grid-column: 1 / -1; justify-content: flex-end; padding-left: 0; }
-}
 @media (max-width: 640px) {
   .handover-card :deep(.el-card__body) { overflow: auto; }
   .handover-panel { padding: 12px; }
   .handover-people { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .transfer-arrow { transform: rotate(90deg); font-size: 18px; }
-  .handover-actions { justify-content: flex-start; }
   .handover-table-wrap { flex: 1 0 260px; }
   .results-footer { align-items: flex-start; }
   .results-footer :deep(.el-pagination) { max-width: 100%; overflow-x: auto; }
