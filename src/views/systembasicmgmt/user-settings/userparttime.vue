@@ -540,6 +540,7 @@ const fetchUserSelectList = async () => {
 
 const scheduleSearch = () => {
   if (searchTimer) clearTimeout(searchTimer)
+  loading.value = true
   searchTimer = setTimeout(() => {
     pagination.pageIndex = 1
     fetchUserPartTimePages()
@@ -548,6 +549,7 @@ const scheduleSearch = () => {
 
 const scheduleUserSelectSearch = () => {
   if (userSelectSearchTimer) clearTimeout(userSelectSearchTimer)
+  userSelectLoading.value = true
   userSelectSearchTimer = setTimeout(() => {
     userSelectPagination.pageIndex = 1
     fetchUserSelectList()
@@ -781,6 +783,8 @@ const handleSave = async () => {
 }
 
 const handleDialogClose = () => {
+  if (userSelectSearchTimer) clearTimeout(userSelectSearchTimer)
+  userSelectLoading.value = false
   resetEditForm()
   dialogLoading.value = false
   editFormRef.value?.clearValidate()

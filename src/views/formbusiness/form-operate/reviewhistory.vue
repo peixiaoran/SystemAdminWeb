@@ -274,7 +274,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, reportError } from '@/utils/message'
 import { Filter } from '@element-plus/icons-vue'
@@ -293,6 +293,9 @@ import {
 
 const { t } = useI18n()
 const router = useRouter()
+
+const DEBOUNCE_MS = 300
+let searchTimer = null
 
 const FORM_DATA_OPTIONS = { headers: { 'Content-Type': 'multipart/form-data' }, skipDedupe: true }
 const ALL_OPTION_VALUE = 0
@@ -441,10 +444,18 @@ const handleFormGroupChange = () => {
   getFormTypeOptions()
 }
 
+const scheduleSearch = () => {
+  if (searchTimer) clearTimeout(searchTimer)
+  loading.value = true
+  searchTimer = setTimeout(() => {
+    pagination.pageIndex = 1
+    getFormList()
+  }, DEBOUNCE_MS)
+}
+
 const handleSearch = () => {
   filterDialogVisible.value = false
-  pagination.pageIndex = 1
-  getFormList()
+  scheduleSearch()
 }
 
 const handleClearFilters = async () => {
@@ -454,8 +465,7 @@ const handleClearFilters = async () => {
 
 const handleClearFiltersAndSearch = async () => {
   await handleClearFilters()
-  pagination.pageIndex = 1
-  await getFormList()
+  scheduleSearch()
 }
 
 const handleSizeChange = () => {
@@ -696,6 +706,10 @@ onMounted(async () => {
   await getFormGroupOptions()
   await getFormTypeOptions()
   await getFormList()
+})
+
+onUnmounted(() => {
+  if (searchTimer) clearTimeout(searchTimer)
 })
 </script>
 

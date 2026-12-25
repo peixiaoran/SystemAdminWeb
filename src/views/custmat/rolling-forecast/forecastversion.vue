@@ -125,7 +125,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, nextTick, onMounted, h } from 'vue'
+import { ref, reactive, nextTick, onMounted, onUnmounted, h } from 'vue'
 import { ElMessageBox } from 'element-plus'
 import { ElMessage, reportError } from '@/utils/message'
 import { useI18n } from 'vue-i18n'
@@ -148,6 +148,9 @@ const FORECAST_VERSION_STATUS = {
 }
 
 const { t } = useI18n()
+
+const DEBOUNCE_MS = 300
+let searchTimer = null
 
 /** 实体查询/删除接口按 form-urlencoded 提交 */
 const FORM_URLENCODED = { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }
@@ -313,10 +316,16 @@ const fetchForecastVersionList = async () => {
   }
 }
 
-const handleSearch = () => {
-  pagination.pageIndex = 1
-  fetchForecastVersionList()
+const scheduleSearch = () => {
+  if (searchTimer) clearTimeout(searchTimer)
+  loading.value = true
+  searchTimer = setTimeout(() => {
+    pagination.pageIndex = 1
+    fetchForecastVersionList()
+  }, DEBOUNCE_MS)
 }
+
+const handleSearch = () => scheduleSearch()
 
 const handleReset = () => {
   Object.assign(filters, {
@@ -505,6 +514,10 @@ const handleDialogClose = () => {
 
 onMounted(() => {
   fetchForecastVersionList()
+})
+
+onUnmounted(() => {
+  if (searchTimer) clearTimeout(searchTimer)
 })
 </script>
 

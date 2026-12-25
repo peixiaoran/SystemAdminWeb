@@ -307,7 +307,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, nextTick } from 'vue'
+import { ref, reactive, onMounted, onUnmounted, nextTick } from 'vue'
 import { ElMessageBox } from 'element-plus'
 import { ElMessage, reportError } from '@/utils/message'
 import { UploadFilled, Filter, RefreshLeft } from '@element-plus/icons-vue'
@@ -329,6 +329,9 @@ import {
 } from '@/config/api/custmat/custmat-basicinfo/companynumber'
 
 const { t } = useI18n()
+
+const DEBOUNCE_MS = 300
+let searchTimer = null
 
 /** 实体查询/删除接口按 form-urlencoded 提交 */
 const FORM_URLENCODED = { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }
@@ -549,10 +552,18 @@ const resetEditForm = () => {
   })
 }
 
+const scheduleSearch = () => {
+  if (searchTimer) clearTimeout(searchTimer)
+  loading.value = true
+  searchTimer = setTimeout(() => {
+    pagination.pageIndex = 1
+    fetchCompanyNumberList()
+  }, DEBOUNCE_MS)
+}
+
 const handleSearch = () => {
   filterDialogVisible.value = false
-  pagination.pageIndex = 1
-  fetchCompanyNumberList()
+  scheduleSearch()
 }
 
 const handleClearFilters = () => {
@@ -561,8 +572,7 @@ const handleClearFilters = () => {
 
 const handleClearFiltersAndSearch = () => {
   handleClearFilters()
-  pagination.pageIndex = 1
-  fetchCompanyNumberList()
+  scheduleSearch()
 }
 
 const handleSizeChange = () => {
@@ -786,6 +796,10 @@ const handleImportSubmit = async () => {
 onMounted(() => {
   fetchDialogDropdowns()
   fetchCompanyNumberList()
+})
+
+onUnmounted(() => {
+  if (searchTimer) clearTimeout(searchTimer)
 })
 </script>
 

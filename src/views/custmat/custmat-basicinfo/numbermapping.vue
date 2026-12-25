@@ -204,7 +204,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, nextTick } from 'vue'
+import { ref, reactive, onMounted, onUnmounted, nextTick } from 'vue'
 import { ElMessageBox } from 'element-plus'
 import { ElMessage, reportError } from '@/utils/message'
 import { UploadFilled } from '@element-plus/icons-vue'
@@ -225,6 +225,9 @@ import {
 } from '@/config/api/custmat/custmat-basicinfo/numbermapping'
 
 const { t } = useI18n()
+
+const DEBOUNCE_MS = 300
+let searchTimer = null
 
 const REMOTE_SEARCH_DEBOUNCE_MS = 300
 
@@ -422,10 +425,16 @@ const resetEditForm = () => {
   companyPartNumberOptions.value = []
 }
 
-const handleSearch = () => {
-  pagination.pageIndex = 1
-  fetchNumberMappingList()
+const scheduleSearch = () => {
+  if (searchTimer) clearTimeout(searchTimer)
+  loading.value = true
+  searchTimer = setTimeout(() => {
+    pagination.pageIndex = 1
+    fetchNumberMappingList()
+  }, DEBOUNCE_MS)
 }
+
+const handleSearch = () => scheduleSearch()
 
 const handleReset = () => {
   filters.customerPartNumber = ''
@@ -631,6 +640,12 @@ const handleImportSubmit = async () => {
 
 onMounted(() => {
   fetchNumberMappingList()
+})
+
+onUnmounted(() => {
+  if (searchTimer) clearTimeout(searchTimer)
+  if (customerPartNumberTimer) clearTimeout(customerPartNumberTimer)
+  if (companyPartNumberTimer) clearTimeout(companyPartNumberTimer)
 })
 </script>
 

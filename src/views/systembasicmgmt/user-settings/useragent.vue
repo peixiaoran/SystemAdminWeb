@@ -176,7 +176,7 @@
                       :placeholder="$t('systembasicmgmt.userAgent.pleaseInputUserNo')"
                       clearable />
           </el-form-item>
-          <el-form-item :label="$t('systembasicmgmt.userAgent.userNameCn')">
+          <el-form-item :label="$t('systembasicmgmt.userAgent.userName')">
             <el-input v-model="userSelectFilters.userName"
                       style="width: 220px"
                       :placeholder="$t('systembasicmgmt.userAgent.pleaseInputUserName')"
@@ -209,7 +209,7 @@
               </template>
             </el-table-column>
             <el-table-column prop="userNo" :label="$t('systembasicmgmt.userAgent.userNo')" align="center" min-width="80" />
-            <el-table-column prop="userName" :label="$t('systembasicmgmt.userAgent.userNameCn')" align="left" min-width="120" />
+            <el-table-column prop="userName" :label="$t('systembasicmgmt.userAgent.userName')" align="left" min-width="120" />
             <el-table-column prop="departmentName" :label="$t('systembasicmgmt.userAgent.department')" align="left" min-width="120" />
             <el-table-column prop="positionName" :label="$t('systembasicmgmt.userAgent.position')" align="left" min-width="100" />
           </el-table>
@@ -300,6 +300,7 @@ const { t } = useI18n()
 const DEBOUNCE_MS = 300
 let searchTimer = null
 let userSelectSearchTimer = null
+let userSelectTimeTimer = null
 
 const userList = ref([])
 const loading = ref(false)
@@ -436,6 +437,7 @@ const fetchUserAgentList = async (substituteUserId) => {
 }
 
 let userSelectRequestId = 0
+let selectionToValidate = ''
 
 const hasValidAgentTimeRange = () => {
   if (!agentTimeRange.startTime || !agentTimeRange.endTime) return false
@@ -444,24 +446,50 @@ const hasValidAgentTimeRange = () => {
   return Number.isFinite(start) && Number.isFinite(end) && start < end
 }
 
-const fetchUserSelectList = async () => {
+const fetchUserSelectList = async (validateSelection = false) => {
   const requestId = ++userSelectRequestId
+  validateSelection = validateSelection || !!selectionToValidate
+  const selectedId = selectedUserId.value || selectionToValidate
+  const payload = {
+    substituteUserId: currentUserId.value,
+    userNo: userSelectFilters.userNo,
+    userName: userSelectFilters.userName,
+    pageIndex: userSelectPagination.pageIndex,
+    pageSize: userSelectPagination.pageSize
+  }
+  const period = hasValidAgentTimeRange()
+    ? {
+      startTime: toDateTimePayload(agentTimeRange.startTime),
+      endTime: toDateTimePayload(agentTimeRange.endTime)
+    }
+    : {}
+  if (validateSelection) {
+    selectionToValidate = selectedId
+    selectedUserId.value = ''
+    userSelectList.value = []
+  }
   userSelectLoading.value = true
   try {
-    const res = await post(GET_USER_VIEW_API.GET_USER_VIEW, {
-      substituteUserId: currentUserId.value,
-      userNo: userSelectFilters.userNo,
-      userName: userSelectFilters.userName,
-      pageIndex: userSelectPagination.pageIndex,
-      pageSize: userSelectPagination.pageSize
-    })
+    const res = await post(GET_USER_VIEW_API.GET_USER_VIEW, { ...payload, ...period })
     if (requestId !== userSelectRequestId) return
+    if (validateSelection && selectedId) {
+      const selected = await post(GET_USER_VIEW_API.GET_USER_VIEW, {
+        ...payload, ...period, userId: selectedId, pageIndex: 1, pageSize: 1
+      })
+      if (requestId !== userSelectRequestId) return
+      selectedUserId.value = selected.data?.some(row => String(row.userId) === String(selectedId)) ? selectedId : ''
+      selectionToValidate = ''
+    }
     userSelectList.value = res.data || []
     userSelectPagination.totalCount = res.totalCount || 0
   } catch (error) {
     if (requestId !== userSelectRequestId) return
     userSelectList.value = []
     userSelectPagination.totalCount = 0
+    if (validateSelection) {
+      selectedUserId.value = ''
+      selectionToValidate = ''
+    }
     reportError(error, t('systembasicmgmt.userAgent.getFailed'))
   } finally {
     if (requestId === userSelectRequestId) userSelectLoading.value = false
@@ -484,6 +512,7 @@ const fetchProactiveAgentList = async (userId) => {
 
 const scheduleSearch = () => {
   if (searchTimer) clearTimeout(searchTimer)
+  loading.value = true
   searchTimer = setTimeout(() => {
     pagination.pageIndex = 1
     fetchUserPages()
@@ -492,6 +521,7 @@ const scheduleSearch = () => {
 
 const scheduleUserSelectSearch = () => {
   if (userSelectSearchTimer) clearTimeout(userSelectSearchTimer)
+  userSelectLoading.value = true
   userSelectSearchTimer = setTimeout(() => {
     userSelectPagination.pageIndex = 1
     fetchUserSelectList()
@@ -530,6 +560,9 @@ const handleViewProactiveAgent = async (row) => {
 
 const handleAddAgentForUser = async (row) => {
   ++userSelectRequestId
+  if (userSelectSearchTimer) clearTimeout(userSelectSearchTimer)
+  if (userSelectTimeTimer) clearTimeout(userSelectTimeTimer)
+  selectionToValidate = ''
   currentUserId.value = row.userId
   currentUserInfo.value = row
   selectedUserId.value = ''
@@ -558,7 +591,9 @@ const handleProactiveAgentDialogClosed = () => {
 
 const handleUserSelectDialogClosed = () => {
   ++userSelectRequestId
+  selectionToValidate = ''
   if (userSelectSearchTimer) clearTimeout(userSelectSearchTimer)
+  if (userSelectTimeTimer) clearTimeout(userSelectTimeTimer)
   userSelectList.value = []
   userSelectPagination.totalCount = 0
   userSelectLoading.value = false
@@ -616,11 +651,23 @@ const handleUserSelectRowClick = (row) => {
   selectedUserId.value = row?.userId ? String(row.userId) : ''
 }
 
+const refreshAgentTimeRange = () => {
+  if (userSelectSearchTimer) clearTimeout(userSelectSearchTimer)
+  if (userSelectTimeTimer) clearTimeout(userSelectTimeTimer)
+  userSelectPagination.pageIndex = 1
+  userSelectLoading.value = true
+  userSelectTimeTimer = setTimeout(() => {
+    userSelectTimeTimer = null
+    fetchUserSelectList(true)
+  }, DEBOUNCE_MS)
+}
+
 const handleStartTimeChange = (value) => {
   if (value && agentTimeRange.endTime && new Date(value) >= new Date(agentTimeRange.endTime)) {
     showMessage(t('systembasicmgmt.userAgent.startTimeCannotLaterThanEndTime'), 'warning')
     agentTimeRange.startTime = ''
   }
+  return refreshAgentTimeRange()
 }
 
 const handleEndTimeChange = (value) => {
@@ -628,6 +675,7 @@ const handleEndTimeChange = (value) => {
     showMessage(t('systembasicmgmt.userAgent.endTimeCannotEarlierThanStartTime'), 'warning')
     agentTimeRange.endTime = ''
   }
+  return refreshAgentTimeRange()
 }
 
 const handleConfirmUserSelect = async () => {
@@ -673,6 +721,7 @@ onMounted(async () => {
 onUnmounted(() => {
   if (searchTimer) clearTimeout(searchTimer)
   if (userSelectSearchTimer) clearTimeout(userSelectSearchTimer)
+  if (userSelectTimeTimer) clearTimeout(userSelectTimeTimer)
 })
 </script>
 

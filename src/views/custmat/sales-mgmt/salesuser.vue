@@ -179,7 +179,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, nextTick } from 'vue'
+import { ref, reactive, onMounted, onUnmounted, nextTick } from 'vue'
 import { ElMessageBox } from 'element-plus'
 import { ElMessage, reportError } from '@/utils/message'
 import { useI18n } from 'vue-i18n'
@@ -198,6 +198,7 @@ import {
 const { t } = useI18n()
 
 const DEBOUNCE_MS = 300
+let searchTimer = null
 let userSelectSearchTimer = null
 
 /** 实体查询/删除接口按 form-urlencoded 提交 */
@@ -341,16 +342,23 @@ const fetchUserSelectList = async () => {
 
 const scheduleUserSelectSearch = () => {
   if (userSelectSearchTimer) clearTimeout(userSelectSearchTimer)
+  userSelectLoading.value = true
   userSelectSearchTimer = setTimeout(() => {
     userSelectPagination.pageIndex = 1
     fetchUserSelectList()
   }, DEBOUNCE_MS)
 }
 
-const handleSearch = () => {
-  pagination.pageIndex = 1
-  fetchSalesUserList()
+const scheduleSearch = () => {
+  if (searchTimer) clearTimeout(searchTimer)
+  loading.value = true
+  searchTimer = setTimeout(() => {
+    pagination.pageIndex = 1
+    fetchSalesUserList()
+  }, DEBOUNCE_MS)
 }
+
+const handleSearch = () => scheduleSearch()
 
 const handleReset = () => {
   Object.assign(filters, {
@@ -533,6 +541,11 @@ const handleDialogClose = () => {
 onMounted(async () => {
   await fetchSalesTypeOptions()
   fetchSalesUserList()
+})
+
+onUnmounted(() => {
+  if (searchTimer) clearTimeout(searchTimer)
+  if (userSelectSearchTimer) clearTimeout(userSelectSearchTimer)
 })
 </script>
 

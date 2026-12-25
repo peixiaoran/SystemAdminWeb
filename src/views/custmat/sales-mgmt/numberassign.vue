@@ -208,7 +208,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, nextTick } from 'vue'
+import { ref, reactive, onMounted, onUnmounted, nextTick } from 'vue'
 import { ElMessageBox } from 'element-plus'
 import { ElMessage, reportError } from '@/utils/message'
 import { useI18n } from 'vue-i18n'
@@ -229,6 +229,9 @@ import {
 } from '@/config/api/custmat/sales-mgmt/numberassign'
 
 const { t } = useI18n()
+
+const DEBOUNCE_MS = 300
+let searchTimer = null
 
 const REMOTE_SEARCH_DEBOUNCE_MS = 300
 
@@ -443,10 +446,16 @@ const handleShowPartNumberDetail = async (partNumber) => {
   }
 }
 
-const handleSearch = () => {
-  pagination.pageIndex = 1
-  fetchNumberAssignList()
+const scheduleSearch = () => {
+  if (searchTimer) clearTimeout(searchTimer)
+  loading.value = true
+  searchTimer = setTimeout(() => {
+    pagination.pageIndex = 1
+    fetchNumberAssignList()
+  }, DEBOUNCE_MS)
 }
+
+const handleSearch = () => scheduleSearch()
 
 const assertDownloadableBlob = async (blob, fallbackKey) => {
   if (!(blob instanceof Blob) || blob.size === 0) {
@@ -666,6 +675,11 @@ const handleDialogClose = () => {
 onMounted(async () => {
   await fetchSalesUserOptions()
   fetchNumberAssignList()
+})
+
+onUnmounted(() => {
+  if (searchTimer) clearTimeout(searchTimer)
+  if (partNumberTimer) clearTimeout(partNumberTimer)
 })
 </script>
 

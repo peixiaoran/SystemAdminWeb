@@ -117,6 +117,7 @@ import { Filter, RefreshLeft } from '@element-plus/icons-vue'
 
 const { t } = useI18n()
 
+const DEBOUNCE_MS = 300
 let searchTimer = null
 
 const LOGIN_TYPE_TAG_TYPES = {
@@ -183,10 +184,18 @@ const fetchUserLoginLogPages = async () => {
   }
 }
 
+const scheduleSearch = () => {
+  if (searchTimer) clearTimeout(searchTimer)
+  loading.value = true
+  searchTimer = setTimeout(() => {
+    pagination.pageIndex = 1
+    fetchUserLoginLogPages()
+  }, DEBOUNCE_MS)
+}
+
 const handleSearch = () => {
   filterDialogVisible.value = false
-  pagination.pageIndex = 1
-  fetchUserLoginLogPages()
+  scheduleSearch()
 }
 
 const handleClearFilters = () => {
@@ -195,8 +204,7 @@ const handleClearFilters = () => {
 
 const handleClearFiltersAndSearch = () => {
   handleClearFilters()
-  pagination.pageIndex = 1
-  fetchUserLoginLogPages()
+  scheduleSearch()
 }
 
 const handleSizeChange = () => {

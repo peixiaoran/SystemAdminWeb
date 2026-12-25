@@ -69,7 +69,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, onUnmounted } from 'vue'
 import { reportError } from '@/utils/message'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -84,6 +84,9 @@ const FORECAST_VERSION_STATUS = {
 
 const { t } = useI18n()
 const router = useRouter()
+
+const DEBOUNCE_MS = 300
+let searchTimer = null
 
 const foWeeklyDetailList = ref([])
 const loading = ref(false)
@@ -158,10 +161,16 @@ const fetchForeWeeklyDetailList = async () => {
   }
 }
 
-const handleSearch = () => {
-  pagination.pageIndex = 1
-  fetchForeWeeklyDetailList()
+const scheduleSearch = () => {
+  if (searchTimer) clearTimeout(searchTimer)
+  loading.value = true
+  searchTimer = setTimeout(() => {
+    pagination.pageIndex = 1
+    fetchForeWeeklyDetailList()
+  }, DEBOUNCE_MS)
 }
+
+const handleSearch = () => scheduleSearch()
 
 const handleReset = () => {
   Object.assign(filters, {
@@ -199,6 +208,10 @@ const handleView = (row) => {
 
 onMounted(() => {
   fetchForeWeeklyDetailList()
+})
+
+onUnmounted(() => {
+  if (searchTimer) clearTimeout(searchTimer)
 })
 </script>
 

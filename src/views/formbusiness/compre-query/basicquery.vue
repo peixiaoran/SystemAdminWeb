@@ -96,7 +96,10 @@
           </div>
 
           <div class="form-row">
-            <el-form-item :label="$t('formbusiness.basicquery.dateRange')" style="flex: 1;">
+            <el-form-item :label="$t('formbusiness.basicquery.keyword')">
+              <el-input v-model="searchForm.keyword" clearable style="width: 100%;" />
+            </el-form-item>
+            <el-form-item :label="$t('formbusiness.basicquery.dateRange')">
               <el-date-picker
                 v-model="searchForm.dateRange"
                 type="daterange"
@@ -272,7 +275,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, reportError } from '@/utils/message'
 import { Filter, RefreshLeft, Document } from '@element-plus/icons-vue'
@@ -293,6 +296,9 @@ import {
 const { t } = useI18n()
 const router = useRouter()
 
+const DEBOUNCE_MS = 300
+let searchTimer = null
+
 const FORM_DATA_OPTIONS = { headers: { 'Content-Type': 'multipart/form-data' }, skipDedupe: true }
 const ALLOWED_PATH_PREFIXES = ['/formbusiness/']
 
@@ -309,6 +315,8 @@ const showMessage = (message, type = 'error') => {
 }
 
 // 解析下载接口 Blob 响应中的错误信息
+
+const appliedKeyword = ref('')
 
 const normalizeStatus = (row) => String(row?.formStatus ?? '').trim().toLowerCase()
 
@@ -347,6 +355,7 @@ const defaultSearchForm = () => ({
   formTypeId: '',
   formStatus: '',
   formNo: '',
+  keyword: '',
   dateRange: []
 })
 
@@ -405,6 +414,7 @@ const getFormList = async () => {
       formTypeId: normalizeFilterValue(searchForm.formTypeId),
       formStatus: normalizeFilterValue(searchForm.formStatus),
       formNo: searchForm.formNo || '',
+      keyword: searchForm.keyword || '',
       startDate: startDate || null,
       endDate: endDate || null,
       pageIndex: String(pagination.pageIndex),
@@ -416,6 +426,7 @@ const getFormList = async () => {
     formList.value = res.data || []
     pagination.totalCount = Number(res.totalCount || 0)
     selectedRows.value = []
+    appliedKeyword.value = params.keyword
     return
   } catch (error) {
     formList.value = []
@@ -429,10 +440,18 @@ const handleFormGroupChange = () => {
   getFormTypeOptions()
 }
 
+const scheduleSearch = () => {
+  if (searchTimer) clearTimeout(searchTimer)
+  loading.value = true
+  searchTimer = setTimeout(() => {
+    pagination.pageIndex = 1
+    getFormList()
+  }, DEBOUNCE_MS)
+}
+
 const handleSearch = () => {
   filterDialogVisible.value = false
-  pagination.pageIndex = 1
-  getFormList()
+  scheduleSearch()
 }
 
 const handleClearFilters = async () => {
@@ -442,8 +461,7 @@ const handleClearFilters = async () => {
 
 const handleClearFiltersAndSearch = async () => {
   await handleClearFilters()
-  pagination.pageIndex = 1
-  await getFormList()
+  scheduleSearch()
 }
 
 const handleSizeChange = () => {
@@ -480,10 +498,11 @@ const openFormPage = (row) => {
     showMessage(t('formbusiness.basicquery.getFailed'))
     return
   }
-  const resolved = router.resolve({
-    path,
-    query: { formTypeId: String(row.formTypeId || ''), formId: String(row.formId || ''), type: 'Verification' }
-  })
+  const query = { formTypeId: String(row.formTypeId || ''), formId: String(row.formId || ''), type: 'Verification' }
+  if (appliedKeyword.value) {
+    query.keyword = appliedKeyword.value
+  }
+  const resolved = router.resolve({ path, query })
   if (!isRouteValid(resolved)) {
     showMessage(t('formbusiness.basicquery.getFailed'))
     return
@@ -577,6 +596,7 @@ const handleExportExcel = async () => {
       formTypeId: normalizeFilterValue(searchForm.formTypeId),
       formStatus: normalizeFilterValue(searchForm.formStatus),
       formNo: searchForm.formNo || '',
+      keyword: searchForm.keyword || '',
       startDate: startDate || null,
       endDate: endDate || null,
       pageIndex: String(pagination.pageIndex),
@@ -674,6 +694,10 @@ onMounted(async () => {
   await getFormTypeOptions()
   await getFormStatusOptions()
   await getFormList()
+})
+
+onUnmounted(() => {
+  if (searchTimer) clearTimeout(searchTimer)
 })
 </script>
 

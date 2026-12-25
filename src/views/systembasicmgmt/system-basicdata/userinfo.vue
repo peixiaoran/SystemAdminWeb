@@ -79,6 +79,7 @@
           <el-table-column :label="$t('systembasicmgmt.userInfo.operation')" :min-width="300" fixed="right" align="center">
             <template #default="scope">
               <el-button size="small" @click="handleEdit(scope.row)">{{ $t('common.edit') }}</el-button>
+              <el-button size="small" @click="handleWorkHandover(scope.row)">{{ $t('systembasicmgmt.userInfo.workHandover') }}</el-button>
               <el-button size="small" type="danger" @click="handleDelete(scope.row)">{{ $t('common.delete') }}</el-button>
             </template>
           </el-table-column>
@@ -312,56 +313,9 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="handoverVisible"
-               :title="$t('systembasicmgmt.userInfo.reviewHandoverTitle')"
-               width="70%" append-to-body
-               :close-on-click-modal="false"
-               :close-on-press-escape="!submitLoading"
-               :show-close="!submitLoading"
-               @closed="clearHandover">
-      <div class="handover-options">
-        <el-checkbox v-model="handoverOptions.agent" :disabled="submitLoading" @change="changeHandoverOptions">{{ $t('systembasicmgmt.userInfo.handoverAgent') }}</el-checkbox>
-        <el-checkbox v-model="handoverOptions.partTime" :disabled="submitLoading" @change="changeHandoverOptions">{{ $t('systembasicmgmt.userInfo.handoverPartTime') }}</el-checkbox>
-      </div>
-      <el-form :inline="true" :model="handoverSearch" class="conventional-filter-form" @submit.prevent="searchHandoverUsers">
-        <el-form-item :label="$t('systembasicmgmt.userInfo.userNo')">
-          <el-input v-model="handoverSearch.userNo" clearable @keyup.enter="searchHandoverUsers" />
-        </el-form-item>
-        <el-form-item :label="$t('systembasicmgmt.userInfo.userName')">
-          <el-input v-model="handoverSearch.userName" clearable @keyup.enter="searchHandoverUsers" />
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" @click="searchHandoverUsers">{{ $t('common.search') }}</el-button>
-          <el-button @click="resetHandoverSearch">{{ $t('common.reset') }}</el-button>
-        </el-form-item>
-      </el-form>
-      <el-table :data="handoverUsers" v-loading="handoverLoading" row-key="userId" height="350" border stripe class="dialog-select-table"
-                :empty-text="$t('common.noData')" @row-click="selectHandoverUser">
-        <el-table-column width="48" align="center">
-          <template #default="{ row }">
-            <el-radio :model-value="String(handoverSelection?.userId || '')" :value="String(row.userId)"
-                      :aria-label="handoverUserLabel(row)" @click.stop="selectHandoverUser(row)"><span></span></el-radio>
-          </template>
-        </el-table-column>
-        <el-table-column prop="userNo" :label="$t('systembasicmgmt.userInfo.userNo')" min-width="140" />
-        <el-table-column :label="$t('systembasicmgmt.userInfo.userName')" min-width="180">
-          <template #default="{ row }">{{ handoverUserName(row) }}</template>
-        </el-table-column>
-        <el-table-column prop="departmentName" :label="$t('systembasicmgmt.userInfo.department')" min-width="160" />
-        <el-table-column prop="positionName" :label="$t('systembasicmgmt.userInfo.position')" min-width="120" />
-      </el-table>
-      <template #footer>
-        <div class="handover-footer">
-          <el-pagination v-model:current-page="handoverPage.pageIndex" v-model:page-size="handoverPage.pageSize"
-                         :page-sizes="[10, 15, 20, 50]" :total="handoverPage.totalCount" layout="total, sizes, prev, pager, next"
-                         @current-change="fetchHandoverUsers" @size-change="searchHandoverUsers" />
-          <div>
-            <el-button :disabled="submitLoading" @click="handoverVisible = false">{{ $t('common.cancel') }}</el-button>
-            <el-button type="primary" :loading="submitLoading" :disabled="handoverLoading" @click="confirmHandover">{{ $t(handoverOptions.agent || handoverOptions.partTime ? 'systembasicmgmt.userInfo.confirmReviewHandover' : 'common.confirm') }}</el-button>
-          </div>
-        </div>
-      </template>
-    </el-dialog>
+    <work-handover-dialog v-model="workHandoverVisible"
+                          :user="workHandoverUser"
+                          @success="fetchUserPages" />
   </div>
 </template>
 
@@ -374,13 +328,13 @@ import { useI18n } from 'vue-i18n'
 import service, { post } from '@/utils/request'
 import { emptyToNull } from '@/utils/payload'
 import { resolveFileUrl } from '@/utils/fileUrl'
+import WorkHandoverDialog from './components/workhandover-dialog.vue'
 import {
   GET_USER_PAGES_API,
   INSERT_USER_API,
   DELETE_USER_API,
   GET_USER_ENTITY_API,
   UPDATE_USER_API,
-  REVIEW_HANDOVER_API,
   GET_DEPARTMENT_DROPDOWN_API,
   GET_USER_POSITION_DROPDOWN_API,
   GET_ROLE_DROPDOWN_API,
@@ -391,7 +345,7 @@ import {
   UPLOAD_AVATAR_INSERT_API
 } from '@/config/api/systembasicmgmt/system-basicdata/user'
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 
 const DEBOUNCE_MS = 300
 let searchTimer = null
@@ -424,93 +378,11 @@ const filters = reactive({
 const dialogVisible = ref(false)
 const dialogLoading = ref(false)
 const dialogTitle = ref(t('systembasicmgmt.userInfo.editUser'))
-
-const handoverVisible = ref(false)
-const handoverOptions = reactive({ agent: false, partTime: false })
-const handoverLoading = ref(false)
-const handoverUsers = ref([])
-const handoverSelection = ref(null)
-const handoverUserId = ref('')
-const handoverSearch = reactive({ userNo: '', userName: '' })
-const handoverPage = reactive({ pageIndex: 1, pageSize: 20, totalCount: 0 })
-let handoverRequestId = 0
-
-const handoverUserName = (user) => locale.value === 'zh-CN' ? user.userNameCn : user.userNameEn
-const handoverUserLabel = (user) => [user.userNo, handoverUserName(user)].filter(Boolean).join(' / ')
-const selectHandoverUser = (user) => {
-  if (submitLoading.value || String(user.userId) === String(editForm.userId)) return
-  handoverSelection.value = { ...user, userId: String(user.userId) }
-}
-const clearHandover = () => {
-  handoverRequestId++
-  handoverSelection.value = null
-  handoverUsers.value = []
-  handoverUserId.value = ''
-  handoverOptions.agent = false
-  handoverOptions.partTime = false
-  handoverLoading.value = false
-}
-const fetchHandoverUsers = async () => {
-  const requestId = ++handoverRequestId
-  handoverLoading.value = true
-  try {
-    const res = await post(REVIEW_HANDOVER_API.USERS, {
-      ...handoverSearch, pageIndex: handoverPage.pageIndex, pageSize: handoverPage.pageSize, userId: handoverUserId.value, handoverAgent: handoverOptions.agent
-    })
-    if (requestId !== handoverRequestId) return
-
-    handoverUsers.value = res.data || []
-    handoverPage.totalCount = res.totalCount || 0
-  } catch (error) {
-    reportError(error)
-  } finally {
-    if (requestId === handoverRequestId) handoverLoading.value = false
-  }
-}
-const searchHandoverUsers = () => {
-  handoverPage.pageIndex = 1
-  return fetchHandoverUsers()
-}
-const changeHandoverOptions = () => {
-  handoverSelection.value = null
-  return searchHandoverUsers()
-}
-const resetHandoverSearch = () => {
-  handoverSearch.userNo = ''
-  handoverSearch.userName = ''
-  return searchHandoverUsers()
-}
-
-// 保存前的检查只用于提示，提交接口会在事务中重新校验。
-const prepareHandover = async () => {
-  const userId = String(editForm.userId)
-  const body = new FormData()
-  body.append('userId', userId)
-  const res = await post(REVIEW_HANDOVER_API.COUNT, body)
-
-  if (!dialogVisible.value || String(editForm.userId) !== userId || editForm.isEmployed !== 0) return null
-  if (Number(res.data) <= 0) return false
-  clearHandover()
-  handoverUserId.value = userId
-  handoverSearch.userNo = ''
-  handoverSearch.userName = ''
-  handoverPage.pageIndex = 1
-  handoverPage.pageSize = 20
-  handoverPage.totalCount = 0
-  handoverVisible.value = true
-  await fetchHandoverUsers()
-  return true
-}
-const confirmHandover = async () => {
-  if (submitLoading.value) return
-  if ((handoverOptions.agent || handoverOptions.partTime) &&
-      (!handoverSelection.value || handoverSelection.value.userId === String(editForm.userId))) {
-    showMessage(t('systembasicmgmt.userInfo.pleaseSelectReviewReplacement'), 'warning')
-    return
-  }
-  if (editForm.isEmployed !== 0 || handoverUserId.value !== String(editForm.userId)) return
-  const valid = await editFormRef.value?.validate().catch(() => false)
-  if (valid) await updateUser(handoverSelection.value?.userId || '')
+const workHandoverVisible = ref(false)
+const workHandoverUser = ref(null)
+const handleWorkHandover = (row) => {
+  workHandoverUser.value = { ...row }
+  workHandoverVisible.value = true
 }
 
 const editForm = reactive({
@@ -969,14 +841,11 @@ const insertUser = async () => {
 }
 
 /** 更新用户 */
-const updateUser = async (reviewReplacementUserId = '') => {
+const updateUser = async () => {
   submitLoading.value = true
   try {
     const params = {
       ...editForm,
-      reviewReplacementUserId: editForm.isEmployed === 0 && (handoverOptions.agent || handoverOptions.partTime) ? reviewReplacementUserId : '',
-      handoverAgent: editForm.isEmployed === 0 && handoverOptions.agent,
-      handoverPartTime: editForm.isEmployed === 0 && handoverOptions.partTime,
       hireDate: hireDateToDateTimePayload(editForm.hireDate)
     }
     // 后端不需要 PwdSalt，详情接口若带出该字段也不提交
@@ -984,11 +853,9 @@ const updateUser = async (reviewReplacementUserId = '') => {
     const res = await post(UPDATE_USER_API.UPDATE_USER, emptyToNull(params, formRules, ['userId']))
 
     showMessage(res.message, 'success')
-    handoverVisible.value = false
     dialogVisible.value = false
     fetchUserPages()
   } catch (error) {
-    if (error.code === 409 && editForm.isEmployed === 0) await prepareHandover()
     reportError(error)
   } finally {
     submitLoading.value = false
@@ -1135,18 +1002,6 @@ const handleSave = async () => {
   if (!editForm.userId) {
     await insertUser()
   } else {
-    if (editForm.isEmployed === 0) {
-      submitLoading.value = true
-      try {
-        const needsHandover = await prepareHandover()
-        if (needsHandover !== false) return
-      } catch (error) {
-        reportError(error)
-        return
-      } finally {
-        submitLoading.value = false
-      }
-    }
     await updateUser()
   }
 }
@@ -1199,8 +1054,6 @@ const handleAvatarSuccess = (res) => {
 }
 
 const handleDialogClose = () => {
-  handoverVisible.value = false
-  clearHandover()
   resetEditForm()
   dialogLoading.value = false
   editFormRef.value?.clearValidate()
@@ -1250,17 +1103,6 @@ onUnmounted(() => {
 
 :global(body > .el-overlay.user-info-edit-overlay) {
   background-color: transparent !important;
-}
-
-.handover-options {
-  margin-bottom: 16px;
-}
-.handover-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
 }
 
 .avatar-uploader {

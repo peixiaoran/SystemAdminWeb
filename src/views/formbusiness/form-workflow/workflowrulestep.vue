@@ -96,7 +96,7 @@
       @close="handleDialogClose"
     >
       <div v-loading="dialogLoading">
-        <el-form ref="dialogFormRef" :model="dialogForm" :rules="dialogFormRules" label-width="120px" class="dialog-form">
+        <el-form ref="dialogFormRef" :model="dialogForm" :rules="dialogFormRules" label-width="140px" class="dialog-form">
           <div class="form-row">
             <el-form-item :label="$t('formbusiness.workflowrulestep.formGroupName')" prop="formGroupId">
               <el-select

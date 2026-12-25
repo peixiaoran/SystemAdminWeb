@@ -400,7 +400,7 @@
 </template>
 
 <script setup>
-import { reactive, ref, computed, onMounted, nextTick } from 'vue'
+import { reactive, ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import i18n from '@/i18n'
 import { ElMessageBox } from 'element-plus'
 import { ElMessage, ElNotification, reportError } from '@/utils/message'
@@ -429,6 +429,9 @@ import { useUserStore } from '@/stores/user'
 import { usePMenuStore } from '@/stores/pmenu'
 
 const { t, locale } = i18n.global
+
+const DEBOUNCE_MS = 300
+let leaveRequestSearchTimer = null
 
 const elementPlusLocale = computed(() => (locale.value === 'en-US' ? en : zhCn))
 
@@ -983,16 +986,23 @@ async function fetchLeaveRequestList () {
   }
 }
 
+function scheduleLeaveRequestSearch () {
+  if (leaveRequestSearchTimer) clearTimeout(leaveRequestSearchTimer)
+  leaveRequestListLoading.value = true
+  leaveRequestSearchTimer = setTimeout(() => {
+    leaveRequestPagination.pageIndex = 1
+    fetchLeaveRequestListImmediate()
+  }, DEBOUNCE_MS)
+}
+
 function handleLeaveRequestSearch () {
-  leaveRequestPagination.pageIndex = 1
-  fetchLeaveRequestListImmediate()
+  scheduleLeaveRequestSearch()
 }
 
 function handleLeaveRequestReset () {
   leaveRequestFilters.leaveRequestNo = ''
   leaveRequestFilters.dateRange = getDefaultLeaveRequestDateRange()
-  leaveRequestPagination.pageIndex = 1
-  fetchLeaveRequestListImmediate()
+  scheduleLeaveRequestSearch()
 }
 
 function handleLeaveRequestPageChange () {
@@ -1034,6 +1044,7 @@ async function confirmLeaveRequestSelect () {
 }
 
 function handleLeaveRequestDialogClosed () {
+  if (leaveRequestSearchTimer) clearTimeout(leaveRequestSearchTimer)
   leaveRequestListRequestId += 1
   leaveRequestListLoading.value = false
   selectedLeaveRequestRow.value = null
@@ -1325,6 +1336,10 @@ onMounted(async () => {
   } finally {
     loading.value = false
   }
+})
+
+onUnmounted(() => {
+  if (leaveRequestSearchTimer) clearTimeout(leaveRequestSearchTimer)
 })
 </script>
 

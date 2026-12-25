@@ -26,9 +26,11 @@ export const UPDATE_USER_API = {
   UPDATE_USER: 'SystemBasicMgmt/SystemBasicData/UserInfo/UpdateUserInfo'
 }
 
-export const REVIEW_HANDOVER_API = {
-  COUNT: 'SystemBasicMgmt/SystemBasicData/UserInfo/GetReviewHandoverCount',
-  USERS: 'SystemBasicMgmt/SystemBasicData/UserInfo/GetReviewHandoverUserPage'
+// 工作交接API（代理和兼任关系）
+export const WORK_HANDOVER_API = {
+  RELATIONS: 'SystemBasicMgmt/SystemBasicData/UserInfo/GetWorkHandoverRelations',
+  USERS: 'SystemBasicMgmt/SystemBasicData/UserInfo/GetWorkHandoverUserPage',
+  EXECUTE: 'SystemBasicMgmt/SystemBasicData/UserInfo/ExecuteWorkHandover'
 }
 
 // 用户实体API

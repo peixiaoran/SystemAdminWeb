@@ -88,13 +88,16 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, onUnmounted } from 'vue'
 import { ElMessage, reportError } from '@/utils/message'
 import { useI18n } from 'vue-i18n'
 import { post } from '@/utils/request'
 import { GET_SALES_NUMBER_PAGE_API, GET_PART_NUMBER_DETAIL_API } from '@/config/api/custmat/sales-mgmt/salesnumber'
 
 const { t } = useI18n()
+
+const DEBOUNCE_MS = 300
+let searchTimer = null
 
 /** 料号详情接口按 form-urlencoded 提交 */
 const FORM_URLENCODED = { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }
@@ -182,10 +185,16 @@ const handleShowPartNumberDetail = async (partNumber) => {
   }
 }
 
-const handleSearch = () => {
-  pagination.pageIndex = 1
-  fetchSalesNumberList()
+const scheduleSearch = () => {
+  if (searchTimer) clearTimeout(searchTimer)
+  loading.value = true
+  searchTimer = setTimeout(() => {
+    pagination.pageIndex = 1
+    fetchSalesNumberList()
+  }, DEBOUNCE_MS)
 }
+
+const handleSearch = () => scheduleSearch()
 
 const handleReset = () => {
   Object.assign(filters, {
@@ -205,6 +214,10 @@ const handlePageChange = () => {
 
 onMounted(() => {
   fetchSalesNumberList()
+})
+
+onUnmounted(() => {
+  if (searchTimer) clearTimeout(searchTimer)
 })
 </script>
 

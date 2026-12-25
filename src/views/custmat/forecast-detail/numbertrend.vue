@@ -65,7 +65,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, onUnmounted } from 'vue'
 import { reportError } from '@/utils/message'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -77,6 +77,9 @@ import {
 
 const { t } = useI18n()
 const router = useRouter()
+
+const DEBOUNCE_MS = 300
+let searchTimer = null
 
 const numberTrendList = ref([])
 const loading = ref(false)
@@ -135,10 +138,16 @@ const fetchNumberTrendList = async () => {
   }
 }
 
-const handleSearch = () => {
-  pagination.pageIndex = 1
-  fetchNumberTrendList()
+const scheduleSearch = () => {
+  if (searchTimer) clearTimeout(searchTimer)
+  loading.value = true
+  searchTimer = setTimeout(() => {
+    pagination.pageIndex = 1
+    fetchNumberTrendList()
+  }, DEBOUNCE_MS)
 }
+
+const handleSearch = () => scheduleSearch()
 
 const handleReset = () => {
   filters.partNumber = ''
@@ -168,6 +177,10 @@ const handleViewTrend = (row) => {
 onMounted(async () => {
   await fetchSalesUserOptions()
   fetchNumberTrendList()
+})
+
+onUnmounted(() => {
+  if (searchTimer) clearTimeout(searchTimer)
 })
 </script>
 

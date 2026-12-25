@@ -203,7 +203,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 import { ElMessage, reportError } from '@/utils/message'
 import { useI18n } from 'vue-i18n'
 import { post, postBlob } from '@/utils/request'
@@ -211,6 +211,9 @@ import { EMAIL_OUTBOX_API } from '@/config/api/systembasicmgmt/system-config/ema
 import { Filter, RefreshLeft } from '@element-plus/icons-vue'
 
 const { t } = useI18n()
+
+const DEBOUNCE_MS = 300
+let searchTimer = null
 
 const STATUS_TAG_TYPES = {
   Pending: 'info',
@@ -444,10 +447,18 @@ const handleDetailClose = () => {
   detailLoading.value = false
 }
 
+const scheduleSearch = () => {
+  if (searchTimer) clearTimeout(searchTimer)
+  loading.value = true
+  searchTimer = setTimeout(() => {
+    pagination.pageIndex = 1
+    fetchEmailOutboxPage()
+  }, DEBOUNCE_MS)
+}
+
 const handleSearch = () => {
   filterDialogVisible.value = false
-  pagination.pageIndex = 1
-  fetchEmailOutboxPage()
+  scheduleSearch()
 }
 
 const handleClearFilters = () => {
@@ -456,8 +467,7 @@ const handleClearFilters = () => {
 
 const handleClearFiltersAndSearch = () => {
   handleClearFilters()
-  pagination.pageIndex = 1
-  fetchEmailOutboxPage()
+  scheduleSearch()
 }
 
 const handleSizeChange = () => {
@@ -472,6 +482,10 @@ const handlePageChange = () => {
 onMounted(() => {
   fetchStatusDrop()
   fetchEmailOutboxPage()
+})
+
+onUnmounted(() => {
+  if (searchTimer) clearTimeout(searchTimer)
 })
 </script>
 

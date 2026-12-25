@@ -63,7 +63,7 @@
                 </span>
                 <div class="workflow-user-text">
                   <div class="workflow-user-name">
-                    {{ workflowReviewUserName(u) }}<span v-if="showAgentInfo && workflowUserShowAppointmentTypeName(u) && !workflowUserHasAgent(u)" class="workflow-user-appointment">（{{ u.appointmentTypeName }}）</span>
+                    {{ workflowReviewUserName(u) }}<span v-if="showAgentInfo && workflowUserShowAppointmentTypeName(u)" class="workflow-user-appointment">（{{ workflowUserAppointmentTypeName(u) }}）</span>
                   </div>
                   <div v-if="showAgentInfo && workflowUserHasAgent(u) && (u.agentUserName || workflowUserShowAppointmentTypeName(u))" class="workflow-user-meta">
                     {{ t(`${i18nPrefix}.workflowAgent`) }}：{{ u.agentUserName }}
@@ -151,10 +151,14 @@ function workflowUserHasAgent (u) {
   return String(id) !== '0'
 }
 
+function workflowUserAppointmentTypeName (u) {
+  return u?.baseAppointmentTypeName ?? u?.BaseAppointmentTypeName ?? u?.appointmentTypeName ?? u?.AppointmentTypeName ?? ''
+}
+
 function workflowUserShowAppointmentTypeName (u) {
-  if (!u?.appointmentTypeName) return false
+  if (!workflowUserAppointmentTypeName(u)) return false
   const code = String(
-    u?.appointmentType ?? u?.AppointmentType ?? u?.appointmentTypeCode ?? u?.AppointmentTypeCode ?? ''
+    u?.baseAppointmentType ?? u?.BaseAppointmentType ?? u?.appointmentType ?? u?.AppointmentType ?? u?.appointmentTypeCode ?? u?.AppointmentTypeCode ?? ''
   ).trim()
   if (code.toLowerCase() === 'actual') return false
   return true

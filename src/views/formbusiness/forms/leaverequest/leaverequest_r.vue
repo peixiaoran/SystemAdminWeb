@@ -1685,6 +1685,7 @@ function clearAgentSearchTimer () {
 
 function scheduleAgentListFetch (showLoading = true) {
   clearAgentSearchTimer()
+  if (showLoading) agentListLoading.value = true
   agentSearchTimer = setTimeout(() => {
     agentSearchTimer = null
     fetchAgentUserList(showLoading)

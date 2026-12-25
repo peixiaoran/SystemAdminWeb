@@ -944,6 +944,7 @@ function clearAddReviewSearchTimer () {
 
 function scheduleAddReviewListFetch () {
   clearAddReviewSearchTimer()
+  addReviewListLoading.value = true
   addReviewSearchTimer = setTimeout(() => {
     addReviewSearchTimer = null
     fetchAddReviewUserList()

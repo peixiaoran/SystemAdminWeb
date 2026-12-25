@@ -227,13 +227,16 @@ const logout = async () => {
 <style scoped>
 /* 白底、柔和黑色细边框，保持简洁 */
 .module-select-container {
+  box-sizing: border-box;
+  height: 100%;
   min-height: 100vh;
   background: #ffffff;
   position: relative;
   display: flex;
   flex-direction: column;
   padding: 0 30px 60px;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 .header-actions {
@@ -297,10 +300,12 @@ const logout = async () => {
 }
 
 .pmenu-grid {
+  box-sizing: border-box;
+  width: 100%;
   max-width: 1720px;
   margin: 90px auto 0;
   padding: 20px 40px;
-  flex: 1;
+  flex: 1 0 auto;
   display: flex;
   justify-content: center;
   position: relative;
@@ -308,38 +313,24 @@ const logout = async () => {
 }
 
 .pmenu-row {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  row-gap: 36px;
-  column-gap: 96px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: flex-start;
+  gap: 36px 96px;
   width: 100%;
   max-width: 1560px;
-  justify-items: center;
-}
-
-@media (min-width: 1200px) {
-  .pmenu-row {
-    grid-template-columns: repeat(4, 1fr);
-  }
 }
 
 @media (min-width: 992px) and (max-width: 1199px) {
   .pmenu-row {
-    grid-template-columns: repeat(3, 1fr);
-    column-gap: 60px;
-  }
-}
-
-@media (min-width: 768px) and (max-width: 991px) {
-  .pmenu-row {
-    grid-template-columns: repeat(2, 1fr);
     column-gap: 48px;
   }
 }
 
 @media (max-width: 767px) {
   .pmenu-row {
-    grid-template-columns: 1fr;
+    gap: 28px 24px;
   }
 }
 
@@ -348,7 +339,9 @@ const logout = async () => {
   --module-background: #f7f7f7;
   --module-hover-background: #f2f2f2;
   --module-border: #dddddd;
-  width: 100%;
+  flex: 1 1 260px;
+  min-width: 0;
+  max-width: 280px;
   display: flex;
   justify-content: center;
 }
@@ -684,14 +677,13 @@ const logout = async () => {
   }
 }
 
-/* 下拉：黑灰色调，与登录页保持一致 */
+/* 下拉：与语言切换下拉框保持一致 */
 :deep(.el-dropdown-menu) {
   padding: 8px;
   border-radius: 12px;
-  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.08);
-  border: 1px solid #e6e6e6;
-  min-width: 168px;
-  background-color: #ffffff;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+  border: 1px solid #ebeef5;
+  min-width: 160px;
 }
 
 :deep(.el-dropdown-menu__item) {
@@ -699,15 +691,15 @@ const logout = async () => {
   border-radius: 8px;
   margin-bottom: 4px;
   font-size: 14px;
-  color: #111111;
+  color: #606266;
   display: flex;
   align-items: center;
 }
 
 :deep(.el-dropdown-menu__item:not(.is-disabled):focus),
 :deep(.el-dropdown-menu__item:not(.is-disabled):hover) {
-  background-color: #f4f4f4;
-  color: #111111;
+  background-color: var(--el-color-primary-light-9);
+  color: var(--el-color-primary);
 }
 
 :deep(.el-dropdown-menu__item i) {
@@ -717,7 +709,7 @@ const logout = async () => {
 }
 
 :deep(.el-dropdown-menu__item:not(.is-disabled):hover i) {
-  color: #111111;
+  color: var(--el-color-primary);
 }
 
 :deep(.el-dropdown-menu__item--divided) {

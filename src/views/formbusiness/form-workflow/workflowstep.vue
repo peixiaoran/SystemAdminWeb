@@ -519,7 +519,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, nextTick } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import { ElMessageBox } from 'element-plus'
 import { ElMessage, reportError } from '@/utils/message'
 import { post } from '@/utils/request'
@@ -547,6 +547,9 @@ import {
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
+
+const DEBOUNCE_MS = 300
+let userSearchTimer = null
 
 const FORM_URLENCODED_CONFIG = {
   headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
@@ -1153,8 +1156,12 @@ const loadUserInfoPage = async () => {
 }
 
 const handleSearchUser = () => {
-  userPageIndex.value = 1
-  loadUserInfoPage()
+  if (userSearchTimer) clearTimeout(userSearchTimer)
+  userTableLoading.value = true
+  userSearchTimer = setTimeout(() => {
+    userPageIndex.value = 1
+    loadUserInfoPage()
+  }, DEBOUNCE_MS)
 }
 
 const openUserSelectDialog = () => {
@@ -1369,6 +1376,10 @@ const submitAddStep = async () => {
 
 onMounted(async () => {
   await getFormGroupOptions()
+})
+
+onUnmounted(() => {
+  if (userSearchTimer) clearTimeout(userSearchTimer)
 })
 </script>
 

@@ -213,7 +213,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, nextTick } from 'vue'
+import { ref, reactive, onMounted, onUnmounted, nextTick } from 'vue'
 import { ElMessageBox } from 'element-plus'
 import { ElMessage, reportError } from '@/utils/message'
 import { post } from '@/utils/request'
@@ -231,6 +231,9 @@ import {
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
+
+const DEBOUNCE_MS = 300
+let searchTimer = null
 
 const FORM_DATA_OPTIONS = { headers: { 'Content-Type': 'multipart/form-data' }, skipDedupe: true }
 // 最小 loading 显示时间，避免接口太快导致动画一闪而过
@@ -338,8 +341,12 @@ const getRuleList = async () => {
 }
 
 const handleFilterChange = () => {
-  pagination.pageIndex = 1
-  getRuleList()
+  if (searchTimer) clearTimeout(searchTimer)
+  loading.value = true
+  searchTimer = setTimeout(() => {
+    pagination.pageIndex = 1
+    getRuleList()
+  }, DEBOUNCE_MS)
 }
 
 const handleSizeChange = () => {
@@ -551,6 +558,10 @@ const handleDelete = async (row) => {
 
 onMounted(async () => {
   await Promise.all([getFormGroupOptions(), getPositionOptions()])
+})
+
+onUnmounted(() => {
+  if (searchTimer) clearTimeout(searchTimer)
 })
 </script>
 
