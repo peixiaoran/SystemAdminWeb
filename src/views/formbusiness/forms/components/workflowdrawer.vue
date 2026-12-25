@@ -152,13 +152,19 @@ function workflowUserHasAgent (u) {
 }
 
 function workflowUserAppointmentTypeName (u) {
-  return u?.baseAppointmentTypeName ?? u?.BaseAppointmentTypeName ?? u?.appointmentTypeName ?? u?.AppointmentTypeName ?? ''
+  if (workflowUserHasAgent(u)) {
+    return u?.baseAppointmentTypeName ?? u?.BaseAppointmentTypeName ?? u?.appointmentTypeName ?? u?.AppointmentTypeName ?? ''
+  }
+  return u?.appointmentTypeName ?? u?.AppointmentTypeName ?? u?.baseAppointmentTypeName ?? u?.BaseAppointmentTypeName ?? ''
 }
 
 function workflowUserShowAppointmentTypeName (u) {
   if (!workflowUserAppointmentTypeName(u)) return false
+  const hasAgent = workflowUserHasAgent(u)
   const code = String(
-    u?.baseAppointmentType ?? u?.BaseAppointmentType ?? u?.appointmentType ?? u?.AppointmentType ?? u?.appointmentTypeCode ?? u?.AppointmentTypeCode ?? ''
+    (hasAgent
+      ? (u?.baseAppointmentType ?? u?.BaseAppointmentType ?? u?.appointmentType ?? u?.AppointmentType ?? u?.appointmentTypeCode ?? u?.AppointmentTypeCode)
+      : (u?.appointmentType ?? u?.AppointmentType ?? u?.appointmentTypeCode ?? u?.AppointmentTypeCode ?? u?.baseAppointmentType ?? u?.BaseAppointmentType)) ?? ''
   ).trim()
   if (code.toLowerCase() === 'actual') return false
   return true

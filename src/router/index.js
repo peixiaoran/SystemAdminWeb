@@ -614,6 +614,29 @@ const pmenuRoutes = [
     }
   },
   {
+    path: '/formbusiness/forms/sealapplication/sealapplication_r',
+    name: 'SealApplicationR',
+    component: () => import('../views/formbusiness/forms/sealapplication/sealapplication_r.vue'),
+    meta: {
+      title: 'route.sealapplication_r',
+      [ROUTE_CONFIG.META.AUTH]: true,
+      noTag: true,
+      tokenBypass: true
+    }
+  },
+  // 独立用印申请单查看页面（不使用Layout，无标签）
+  {
+    path: '/formbusiness/forms/sealapplication/sealapplication_v',
+    name: 'SealApplicationV',
+    component: () => import('../views/formbusiness/forms/sealapplication/sealapplication_v.vue'),
+    meta: {
+      title: 'route.sealapplication_v',
+      [ROUTE_CONFIG.META.AUTH]: true,
+      noTag: true,
+      tokenBypass: true
+    }
+  },
+  {
     path: '/formbusiness/forms/documentcirculate/documentcirculate_r',
     name: 'DocumentCirculateR',
     component: () => import('../views/formbusiness/forms/documentcirculate/documentcirculate_r.vue'),

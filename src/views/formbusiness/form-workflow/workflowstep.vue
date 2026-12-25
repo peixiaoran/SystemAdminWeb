@@ -499,7 +499,7 @@
         <div class="field-permission-footer">
           <el-button
             type="warning"
-            plain
+            class="overwrite-permission-button"
             :loading="overwriteAllSubmitting"
             :disabled="!stepFieldPermissionList.length"
             @click="handleOverwriteAllStepFieldPermission"
@@ -1422,6 +1422,12 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+
+.overwrite-permission-button {
+  height: 28px;
+  padding: 0 12px;
+  font-size: 13px;
 }
 
 .assigned-user-tags {

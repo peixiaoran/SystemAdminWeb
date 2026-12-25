@@ -213,7 +213,6 @@
       :loading="workflowDrawerLoading"
       :overview="workflowOverview"
       i18n-prefix="formbusiness.leavecancell"
-      :show-agent-info="false"
     />
     </el-config-provider>
   </div>

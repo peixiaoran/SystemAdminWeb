@@ -353,15 +353,16 @@ const logout = async () => {
   display: flex;
   flex-direction: column;
   border-radius: 18px;
-  transition: border-color 0.18s ease;
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
   cursor: pointer;
   overflow: hidden;
   background: #ffffff;
-  border: 1px solid var(--module-border);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.06);
 }
 
 .pmenu-card:hover {
-  border-color: #bbbbbb;
+  transform: translateY(-4px);
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.16), 0 4px 10px rgba(0, 0, 0, 0.08);
 }
 
 .pmenu-card:hover .pmenu-icon {
