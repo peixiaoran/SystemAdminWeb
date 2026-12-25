@@ -90,7 +90,7 @@
         <el-divider></el-divider>
 
         <el-row v-if="isStepFieldVisible('SealCompany')" :gutter="16">
-          <el-col :span="24">
+          <el-col :span="16">
             <el-form-item :label="t('formbusiness.sealapplication.sealCompany')">
               <el-select v-model="form.sealCompany" disabled :placeholder="t('formbusiness.sealapplication.pleaseSelectSealCompany')">
                 <el-option v-if="form.sealCompany" :label="form.sealCompanyName || form.sealCompany" :value="form.sealCompany" />
@@ -129,20 +129,12 @@
           </el-col>
         </el-row>
 
-        <el-divider content-position="left" class="section-divider">{{ t('formbusiness.sealapplication.sealPurpose') }}</el-divider>
+        <el-divider content-position="center" class="section-divider">{{ t('formbusiness.sealapplication.sealPurpose') }}</el-divider>
 
         <el-row v-if="isStepFieldVisible('Counterparty')" :gutter="16">
           <el-col :span="24">
             <el-form-item :label="t('formbusiness.sealapplication.counterparty')">
               <KeywordHighlightField :value="form.counterparty" :keyword="searchKeyword" multiline :rows="2" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-
-        <el-row v-if="showSupplierFields && isStepFieldVisible('SupplierCode')" :gutter="16">
-          <el-col :span="24">
-            <el-form-item :label="t('formbusiness.sealapplication.supplierCode')">
-              <KeywordHighlightField :value="form.supplierCode" :keyword="searchKeyword" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -155,8 +147,8 @@
           </el-col>
         </el-row>
 
-        <el-row v-if="isStepFieldVisible('IsContract')" :gutter="16">
-          <el-col :span="24">
+        <el-row :gutter="20">
+          <el-col v-if="isStepFieldVisible('IsContract')" :span="12">
             <el-form-item :label="t('formbusiness.sealapplication.isContract')">
               <el-radio-group v-model="form.isContract" disabled>
                 <el-radio :value="true">{{ t('formbusiness.sealapplication.yes') }}</el-radio>
@@ -164,12 +156,12 @@
               </el-radio-group>
             </el-form-item>
           </el-col>
-        </el-row>
-
-        <el-row v-if="isContract && isStepFieldVisible('LegalNo')" :gutter="16">
-          <el-col :span="24">
-            <el-form-item :label="t('formbusiness.sealapplication.legalNo')">
-              <KeywordHighlightField :value="form.legalNo" :keyword="searchKeyword" />
+          <el-col v-if="isContract && isStepFieldVisible('SealLocation')" :span="12">
+            <el-form-item :label="t('formbusiness.sealapplication.sealLocation')">
+              <div class="checkbox-row">
+                <el-checkbox v-model="form.sealLocationLocal" disabled>{{ t('formbusiness.sealapplication.sealLocationLocal') }}</el-checkbox>
+                <el-checkbox v-model="form.sealLocationTaipei" disabled>{{ t('formbusiness.sealapplication.sealLocationTaipei') }}</el-checkbox>
+              </div>
             </el-form-item>
           </el-col>
         </el-row>
@@ -207,53 +199,52 @@
           </el-col>
         </el-row>
 
-        <el-row v-if="showSupplierFields && isStepFieldVisible('PurchaseOrderNo')" :gutter="16">
-          <el-col :span="24">
+        <el-row :gutter="20">
+          <el-col v-if="showSupplierFields && isStepFieldVisible('SupplierCode')" :span="12">
+            <el-form-item :label="t('formbusiness.sealapplication.supplierCode')">
+              <KeywordHighlightField :value="form.supplierCode" :keyword="searchKeyword" />
+            </el-form-item>
+          </el-col>
+          <el-col v-if="showSupplierFields && isStepFieldVisible('PurchaseOrderNo')" :span="12">
             <el-form-item :label="t('formbusiness.sealapplication.purchaseOrderNo')">
               <KeywordHighlightField :value="form.purchaseOrderNo" :keyword="searchKeyword" />
             </el-form-item>
           </el-col>
         </el-row>
 
-        <el-row v-if="isStepFieldVisible('VoidOrderNo')" :gutter="16">
-          <el-col :span="24">
+        <el-row :gutter="20">
+          <el-col v-if="isContract && isStepFieldVisible('LegalNo')" :span="12">
+            <el-form-item :label="t('formbusiness.sealapplication.legalNo')">
+              <KeywordHighlightField :value="form.legalNo" :keyword="searchKeyword" />
+            </el-form-item>
+          </el-col>
+          <el-col v-if="isStepFieldVisible('VoidOrderNo')" :span="12">
             <el-form-item :label="t('formbusiness.sealapplication.voidOrderNo')">
               <KeywordHighlightField :value="form.voidOrderNo" :keyword="searchKeyword" />
             </el-form-item>
           </el-col>
         </el-row>
 
-        <el-row v-if="isContract && isStepFieldVisible('SealLocation')" :gutter="16">
-          <el-col :span="24">
-            <el-form-item :label="t('formbusiness.sealapplication.sealLocation')">
-              <div class="checkbox-row">
-                <el-checkbox v-model="form.sealLocationLocal" disabled>{{ t('formbusiness.sealapplication.sealLocationLocal') }}</el-checkbox>
-                <el-checkbox v-model="form.sealLocationTaipei" disabled>{{ t('formbusiness.sealapplication.sealLocationTaipei') }}</el-checkbox>
-              </div>
-            </el-form-item>
-          </el-col>
-        </el-row>
-
         <template v-if="isContract && isStepFieldVisible('ContractContent')">
-          <el-divider content-position="left" class="section-divider">{{ t('formbusiness.sealapplication.contractContent') }}</el-divider>
-
-          <el-row :gutter="16">
-            <el-col :span="12">
-              <el-form-item :label="t('formbusiness.sealapplication.contractYears')">
-                <KeywordHighlightField :value="contractYearsText" :keyword="searchKeyword" />
-              </el-form-item>
-            </el-col>
-            <el-col :span="12">
-              <el-form-item :label="t('formbusiness.sealapplication.contractPeriod')">
-                <KeywordHighlightField :value="contractPeriodText" :keyword="searchKeyword" />
-              </el-form-item>
-            </el-col>
-          </el-row>
+          <el-divider content-position="center" class="section-divider">{{ t('formbusiness.sealapplication.contractContent') }}</el-divider>
 
           <el-row :gutter="16">
             <el-col :span="24">
               <el-form-item :label="t('formbusiness.sealapplication.contractSubject')">
                 <KeywordHighlightField :value="form.contractSubject" :keyword="searchKeyword" multiline :rows="2" />
+              </el-form-item>
+            </el-col>
+          </el-row>
+
+          <el-row :gutter="16">
+            <el-col :span="8">
+              <el-form-item :label="t('formbusiness.sealapplication.contractYears')">
+                <KeywordHighlightField :value="contractYearsText" :keyword="searchKeyword" />
+              </el-form-item>
+            </el-col>
+            <el-col :span="16">
+              <el-form-item :label="t('formbusiness.sealapplication.contractPeriod')">
+                <KeywordHighlightField :value="contractPeriodText" :keyword="searchKeyword" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -274,23 +265,20 @@
             </el-col>
           </el-row>
 
-          <el-row :gutter="16">
-            <el-col :span="12">
+          <el-row :gutter="20" class="seal-amount-row">
+            <el-col :span="8">
               <el-form-item :label="t('formbusiness.sealapplication.currency')">
                 <el-select v-model="form.currency" disabled :placeholder="t('formbusiness.sealapplication.pleaseSelectCurrency')">
                   <el-option v-if="form.currency" :label="form.currencyName || form.currency" :value="form.currency" />
                 </el-select>
               </el-form-item>
             </el-col>
-          </el-row>
-
-          <el-row :gutter="16">
-            <el-col :span="12">
+            <el-col :span="8">
               <el-form-item :label="t('formbusiness.sealapplication.amountExclTax')">
                 <KeywordHighlightField :value="amountExclTaxText" :keyword="searchKeyword" />
               </el-form-item>
             </el-col>
-            <el-col :span="12">
+            <el-col :span="8">
               <el-form-item :label="t('formbusiness.sealapplication.amountInclTax')">
                 <KeywordHighlightField :value="amountInclTaxText" :keyword="searchKeyword" />
               </el-form-item>
@@ -413,9 +401,10 @@
           </el-col>
         </el-row>
 
-        <el-divider v-if="isAddReviewVisible()" class="add-review-divider"></el-divider>
 
         <!-- 加审人员：固定 5 行，顺序 1-5（查看页只读，无操作列） -->
+        <el-divider v-if="isAddReviewVisible()" class="add-review-divider"></el-divider>
+
         <el-row v-if="isAddReviewVisible()" :gutter="16" class="add-review-row">
           <el-col :span="24">
             <el-form-item :label="t('formbusiness.sealapplication.addReview')">
@@ -1240,8 +1229,8 @@ onMounted(async () => {
 }
 
 .section-divider :deep(.el-divider__text) {
-  left: 0;
-  padding: 0 10px 0 0;
+  padding: 0 16px;
+  font-weight: 600;
   color: #606266;
 }
 

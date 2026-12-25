@@ -59,7 +59,8 @@
       </div>
       <el-divider style="margin: 22px 0;"></el-divider>
 
-      <el-form ref="formRef" :model="form" :rules="rules" label-width="100px" class="leave-form" :validate-on-rule-change="false">
+      <el-form ref="formRef" :model="form" :rules="rules" label-width="100px" class="leave-form" :validate-on-rule-change="false"
+               scroll-to-error :scroll-into-view-options="{ behavior: 'smooth', block: 'center' }">
 
         <!-- 表头信息 -->
         <el-row :gutter="16" class="basic-info-row" style="justify-content: flex-start;">
@@ -99,9 +100,8 @@
 
         <el-divider></el-divider>
 
-        <!-- 申请用印法人 -->
         <el-row v-if="isStepFieldVisible('SealCompany')" :gutter="16">
-          <el-col :span="24">
+          <el-col :span="16">
             <el-form-item
               :label="t('formbusiness.sealapplication.sealCompany')"
               prop="sealCompany"
@@ -125,7 +125,6 @@
           </el-col>
         </el-row>
 
-        <!-- 用印文件名称/份数 -->
         <el-row v-if="isStepFieldVisible('SealDocName')" :gutter="16">
           <el-col :span="24">
             <el-form-item
@@ -144,7 +143,6 @@
           </el-col>
         </el-row>
 
-        <!-- 印章类别 -->
         <el-row v-if="isStepFieldVisible('SealCategory')" :gutter="16">
           <el-col :span="24">
             <el-form-item :label="t('formbusiness.sealapplication.sealCategory')">
@@ -175,7 +173,7 @@
           </el-col>
         </el-row>
 
-        <el-divider content-position="left" class="section-divider">{{ t('formbusiness.sealapplication.sealPurpose') }}</el-divider>
+        <el-divider content-position="center" class="section-divider">{{ t('formbusiness.sealapplication.sealPurpose') }}</el-divider>
 
         <el-row v-if="isStepFieldVisible('Counterparty')" :gutter="16">
           <el-col :span="24">
@@ -186,19 +184,6 @@
                 :rows="2"
                 :disabled="!isStepFieldEditable('Counterparty')"
                 :placeholder="t('formbusiness.sealapplication.pleaseInputCounterparty')"
-              />
-            </el-form-item>
-          </el-col>
-        </el-row>
-
-        <el-row v-if="showSupplierFields && isStepFieldVisible('SupplierCode')" :gutter="16">
-          <el-col :span="24">
-            <el-form-item :label="t('formbusiness.sealapplication.supplierCode')" prop="supplierCode">
-              <el-input
-                v-model="form.supplierCode"
-                maxlength="60"
-                :disabled="!isStepFieldEditable('SupplierCode')"
-                :placeholder="t('formbusiness.sealapplication.pleaseInputSupplierCode')"
               />
             </el-form-item>
           </el-col>
@@ -218,9 +203,8 @@
           </el-col>
         </el-row>
 
-        <!-- 是否为合约 -->
-        <el-row v-if="isStepFieldVisible('IsContract')" :gutter="16">
-          <el-col :span="24">
+        <el-row :gutter="20">
+          <el-col v-if="isStepFieldVisible('IsContract')" :span="12">
             <el-form-item :label="t('formbusiness.sealapplication.isContract')" prop="isContract">
               <el-radio-group
                 v-model="form.isContract"
@@ -232,26 +216,16 @@
               </el-radio-group>
             </el-form-item>
           </el-col>
-        </el-row>
-
-        <el-row v-if="isContract && isStepFieldVisible('LegalNo')" :gutter="16">
-          <el-col :span="24">
-            <el-form-item
-              :label="t('formbusiness.sealapplication.legalNo')"
-              prop="legalNo"
-              :class="{ 'is-submit-required': isStepFieldEditable('LegalNo') }"
-            >
-              <el-input
-                v-model="form.legalNo"
-                maxlength="60"
-                :disabled="!isStepFieldEditable('LegalNo')"
-                :placeholder="t('formbusiness.sealapplication.pleaseInputLegalNo')"
-              />
+          <el-col v-if="isContract && isStepFieldVisible('SealLocation')" :span="12">
+            <el-form-item :label="t('formbusiness.sealapplication.sealLocation')">
+              <div class="checkbox-row">
+                <el-checkbox v-model="form.sealLocationLocal" :disabled="!isStepFieldEditable('SealLocation')">{{ t('formbusiness.sealapplication.sealLocationLocal') }}</el-checkbox>
+                <el-checkbox v-model="form.sealLocationTaipei" :disabled="!isStepFieldEditable('SealLocation')">{{ t('formbusiness.sealapplication.sealLocationTaipei') }}</el-checkbox>
+              </div>
             </el-form-item>
           </el-col>
         </el-row>
 
-        <!-- 合约型态 -->
         <el-row v-if="isContract && isStepFieldVisible('ContractType')" :gutter="16">
           <el-col :span="24">
             <el-form-item :label="t('formbusiness.sealapplication.contractType')">
@@ -270,7 +244,6 @@
           </el-col>
         </el-row>
 
-        <!-- 非合约型态 -->
         <el-row v-if="isNonContract && isStepFieldVisible('NonContractType')" :gutter="16">
           <el-col :span="24">
             <el-form-item :label="t('formbusiness.sealapplication.nonContractType')">
@@ -286,9 +259,18 @@
           </el-col>
         </el-row>
 
-        <!-- 采购单号 -->
-        <el-row v-if="showSupplierFields && isStepFieldVisible('PurchaseOrderNo')" :gutter="16">
-          <el-col :span="24">
+        <el-row :gutter="20">
+          <el-col v-if="showSupplierFields && isStepFieldVisible('SupplierCode')" :span="12">
+            <el-form-item :label="t('formbusiness.sealapplication.supplierCode')" prop="supplierCode">
+              <el-input
+                v-model="form.supplierCode"
+                maxlength="60"
+                :disabled="!isStepFieldEditable('SupplierCode')"
+                :placeholder="t('formbusiness.sealapplication.pleaseInputSupplierCode')"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col v-if="showSupplierFields && isStepFieldVisible('PurchaseOrderNo')" :span="12">
             <el-form-item
               :label="t('formbusiness.sealapplication.purchaseOrderNo')"
               prop="purchaseOrderNo"
@@ -304,9 +286,22 @@
           </el-col>
         </el-row>
 
-        <!-- 作废单号 -->
-        <el-row v-if="isStepFieldVisible('VoidOrderNo')" :gutter="16">
-          <el-col :span="24">
+        <el-row :gutter="20">
+          <el-col v-if="isContract && isStepFieldVisible('LegalNo')" :span="12">
+            <el-form-item
+              :label="t('formbusiness.sealapplication.legalNo')"
+              prop="legalNo"
+              :class="{ 'is-submit-required': isStepFieldEditable('LegalNo') }"
+            >
+              <el-input
+                v-model="form.legalNo"
+                maxlength="60"
+                :disabled="!isStepFieldEditable('LegalNo')"
+                :placeholder="t('formbusiness.sealapplication.pleaseInputLegalNo')"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col v-if="isStepFieldVisible('VoidOrderNo')" :span="12">
             <el-form-item :label="t('formbusiness.sealapplication.voidOrderNo')" prop="voidOrderNo">
               <el-input
                 v-model="form.voidOrderNo"
@@ -318,31 +313,32 @@
           </el-col>
         </el-row>
 
-        <!-- 用印地点 -->
-        <el-row v-if="isContract && isStepFieldVisible('SealLocation')" :gutter="16">
-          <el-col :span="24">
-            <el-form-item :label="t('formbusiness.sealapplication.sealLocation')">
-              <div class="checkbox-row">
-                <el-checkbox v-model="form.sealLocationLocal" :disabled="!isStepFieldEditable('SealLocation')">{{ t('formbusiness.sealapplication.sealLocationLocal') }}</el-checkbox>
-                <el-checkbox v-model="form.sealLocationTaipei" :disabled="!isStepFieldEditable('SealLocation')">{{ t('formbusiness.sealapplication.sealLocationTaipei') }}</el-checkbox>
-              </div>
-            </el-form-item>
-          </el-col>
-        </el-row>
-
-        <!-- 合同内容 -->
         <template v-if="isContract && isStepFieldVisible('ContractContent')">
-          <el-divider content-position="left" class="section-divider">{{ t('formbusiness.sealapplication.contractContent') }}</el-divider>
+          <el-divider content-position="center" class="section-divider">{{ t('formbusiness.sealapplication.contractContent') }}</el-divider>
 
           <el-row :gutter="16">
-            <el-col :span="12">
+            <el-col :span="24">
+              <el-form-item :label="t('formbusiness.sealapplication.contractSubject')">
+                <el-input
+                  v-model="form.contractSubject"
+                  type="textarea"
+                  :rows="2"
+                  :disabled="!isStepFieldEditable('ContractContent')"
+                  :placeholder="t('formbusiness.sealapplication.pleaseInputContractSubject')"
+                />
+              </el-form-item>
+            </el-col>
+          </el-row>
+
+          <el-row :gutter="16">
+            <el-col :span="8">
               <el-form-item :label="t('formbusiness.sealapplication.contractYears')">
                 <el-input v-model="form.contractYears" :disabled="!isStepFieldEditable('ContractContent')">
                   <template #append>{{ t('formbusiness.sealapplication.yearsUnit') }}</template>
                 </el-input>
               </el-form-item>
             </el-col>
-            <el-col :span="12">
+            <el-col :span="16">
               <el-form-item :label="t('formbusiness.sealapplication.contractPeriod')">
                 <div class="date-range-row">
                   <el-date-picker
@@ -363,20 +359,6 @@
                     style="flex: 1;"
                   />
                 </div>
-              </el-form-item>
-            </el-col>
-          </el-row>
-
-          <el-row :gutter="16">
-            <el-col :span="24">
-              <el-form-item :label="t('formbusiness.sealapplication.contractSubject')">
-                <el-input
-                  v-model="form.contractSubject"
-                  type="textarea"
-                  :rows="2"
-                  :disabled="!isStepFieldEditable('ContractContent')"
-                  :placeholder="t('formbusiness.sealapplication.pleaseInputContractSubject')"
-                />
               </el-form-item>
             </el-col>
           </el-row>
@@ -404,8 +386,8 @@
             </el-col>
           </el-row>
 
-          <el-row :gutter="16">
-            <el-col :span="12">
+          <el-row :gutter="20" class="seal-amount-row">
+            <el-col :span="8">
               <el-form-item
                 :label="t('formbusiness.sealapplication.currency')"
                 prop="currency"
@@ -427,26 +409,25 @@
                 </el-select>
               </el-form-item>
             </el-col>
-          </el-row>
-
-          <el-row :gutter="16">
-            <el-col :span="12">
+            <el-col :span="8">
               <el-form-item :label="t('formbusiness.sealapplication.amountExclTax')" prop="amountExclTax">
                 <el-input
                   v-model="form.amountExclTax"
                   :disabled="!isStepFieldEditable('ContractContent')"
-                  @blur="formatAmountField('amountExclTax')"
+                  :formatter="formatAmountInput"
+                  :parser="parseAmountInput"
                 >
                   <template #append>{{ t('formbusiness.sealapplication.currencyUnit') }}</template>
                 </el-input>
               </el-form-item>
             </el-col>
-            <el-col :span="12">
+            <el-col :span="8">
               <el-form-item :label="t('formbusiness.sealapplication.amountInclTax')" prop="amountInclTax">
                 <el-input
                   v-model="form.amountInclTax"
                   :disabled="!isStepFieldEditable('ContractContent')"
-                  @blur="formatAmountField('amountInclTax')"
+                  :formatter="formatAmountInput"
+                  :parser="parseAmountInput"
                 >
                   <template #append>{{ t('formbusiness.sealapplication.currencyUnit') }}</template>
                 </el-input>
@@ -587,6 +568,7 @@
           <el-col :span="24">
             <el-form-item
               :label="t('formbusiness.sealapplication.custodianUpload')"
+              prop="custodianAttachments"
               :class="{ 'is-submit-required': isStepFieldEditable('UploadCustodian') }"
             >
               <div class="upload-section">
@@ -602,9 +584,10 @@
           </el-col>
         </el-row>
 
-        <el-divider v-if="isAddReviewVisible()" class="add-review-divider"></el-divider>
 
         <!-- 加审人员：固定 5 行，顺序 1-5 -->
+        <el-divider v-if="isAddReviewVisible()" class="add-review-divider"></el-divider>
+
         <el-row v-if="isAddReviewVisible()" :gutter="16" class="add-review-row">
           <el-col :span="24">
             <el-form-item :label="t('formbusiness.sealapplication.addReview')">
@@ -1625,10 +1608,14 @@ function formatAmountDisplay (value) {
   return formatAmountString(raw)
 }
 
-function formatAmountField (field) {
-  const raw = String(form[field] ?? '').replace(/,/g, '').trim()
-  if (raw === '' || !/^-?\d+(\.\d+)?$/.test(raw)) return
-  form[field] = formatAmountString(raw)
+function parseAmountInput (value) {
+  return String(value ?? '').replace(/,/g, '')
+}
+
+function formatAmountInput (value) {
+  const raw = parseAmountInput(value)
+  if (!/^-?\d*(\.\d*)?$/.test(raw)) return raw
+  return formatAmountString(raw)
 }
 
 function toNumberOrNull (value) {
@@ -1678,8 +1665,6 @@ function clearContractOnlyFields () {
 function handleContractChange (val) {
   if (val === true) {
     clearNonContractTypes()
-    if (!form.amountExclTax) form.amountExclTax = '0'
-    if (!form.amountInclTax) form.amountInclTax = '0'
   } else {
     clearContractOnlyFields()
   }
@@ -1922,8 +1907,8 @@ function buildPayload () {
     contractQuantity: contractNow ? toNumberOrNull(form.contractQuantity) : null,
     contractPriceType: contractNow ? (form.contractPriceType || null) : null,
     currency: contractNow ? (form.currency || null) : null,
-    amountExclTax: contractNow ? (toNumberOrNull(form.amountExclTax) ?? 0) : null,
-    amountInclTax: contractNow ? (toNumberOrNull(form.amountInclTax) ?? 0) : null,
+    amountExclTax: contractNow ? toNumberOrNull(form.amountExclTax) : null,
+    amountInclTax: contractNow ? toNumberOrNull(form.amountInclTax) : null,
     guarantee: contractNow ? (form.guarantee || null) : null,
     acceptanceDefined: contractNow ? form.acceptanceDefined : null,
     reqDocContract: !!form.reqDocContract,
@@ -1994,6 +1979,7 @@ function checkCustodianAttachmentBeforeSubmit () {
   if (!showCustodianUpload.value || !isStepFieldEditable('UploadCustodian')) return true
   if (custodianAttachments.value.length > 0) return true
   showFormActionNotice(t('formbusiness.sealapplication.custodianFileRequired'), 'warning')
+  formRef.value?.scrollToField('custodianAttachments')
   return false
 }
 
@@ -2543,8 +2529,8 @@ onMounted(async () => {
 }
 
 .section-divider :deep(.el-divider__text) {
-  left: 0;
-  padding: 0 10px 0 0;
+  padding: 0 16px;
+  font-weight: 600;
   color: #606266;
 }
 

@@ -60,7 +60,8 @@
       </div>
       <el-divider style="margin: 22px 0;"></el-divider>
 
-      <el-form ref="formRef" :model="form" :rules="rules" label-width="100px" class="leave-form" :validate-on-rule-change="false">
+      <el-form ref="formRef" :model="form" :rules="rules" label-width="100px" class="leave-form" :validate-on-rule-change="false"
+               scroll-to-error :scroll-into-view-options="{ behavior: 'smooth', block: 'center' }">
 
         <el-row v-if="isAnyStepFieldVisible(['FormNo', 'ApplyDate'])" :gutter="16" class="basic-info-row" style="justify-content: flex-start;">
           <el-col v-if="isStepFieldVisible('FormNo')" :span="8">

@@ -13,7 +13,8 @@
     @update:model-value="$emit('update:visible', $event)"
     @close="handleClose"
   >
-    <el-form ref="rejectFormRef" :model="rejectForm" :rules="rejectRules" label-width="100px">
+    <el-form ref="rejectFormRef" :model="rejectForm" :rules="rejectRules" label-width="100px"
+             scroll-to-error :scroll-into-view-options="{ behavior: 'smooth', block: 'center' }">
       <el-form-item :label="t(`${i18nPrefix}.rejectStepLabel`)" prop="rejectStepId">
         <el-select
           v-model="rejectForm.rejectStepId"
