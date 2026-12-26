@@ -30,6 +30,8 @@ export const GET_REVIEW_MODE_DROPDOWN_API = 'FormBusiness/FormWorkFlow/WorkflowS
 // 获取部门级别下拉框API
 export const GET_DEPARTMENT_LEVEL_DROPDOWN_API = 'FormBusiness/FormWorkFlow/WorkflowStep/GetDepartmentLevelDrop'
 
+export const GET_DEPARTMENT_FUNCTIONS_API = 'FormBusiness/FormWorkFlow/WorkflowStep/GetDepartmentFunctionsDrop'
+
 // 获取用户职级下拉框API
 export const GET_USER_POSITION_DROPDOWN_API = 'FormBusiness/FormWorkFlow/WorkflowStep/GetPositionDrop'
 

@@ -52,7 +52,7 @@
     </el-card>
 
     <el-dialog v-model="handoverVisible" :title="t('formbusiness.workflowhandover.pending')" width="min(1100px, 94vw)"
-               class="handover-dialog" append-to-body :modal="false" :modal-penetrable="true" :lock-scroll="false" draggable
+               class="handover-dialog" append-to-body :modal="true" :lock-scroll="true" draggable
                :close-on-click-modal="false" :close-on-press-escape="!saving" :show-close="!saving" @closed="resetHandover">
       <section class="handover-panel">
         <div class="handover-people">

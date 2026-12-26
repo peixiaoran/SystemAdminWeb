@@ -2,6 +2,10 @@
 @import './styles/variables.css';
 
 /* 全局样式 */
+button, input, textarea, select {
+  font-family: inherit;
+}
+
 html, body {
   margin: 0;
   padding: 0;
@@ -155,12 +159,12 @@ html, body {
     flex-direction: column;
     align-items: flex-start;
   }
-  
+
   .table-toolbar .search-area {
     margin-bottom: 10px;
     width: 100%;
   }
-  
+
   .table-toolbar .button-area {
     margin-bottom: 10px;
     width: 100%;
@@ -185,4 +189,4 @@ html, body {
 
 ::-webkit-scrollbar-thumb:hover {
   background: var(--text-color-secondary);
-} 
+}

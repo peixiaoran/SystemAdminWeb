@@ -24,8 +24,7 @@
   padding: clamp(40px, 7vh, 80px) clamp(24px, 5vw, 88px);
   background-color: var(--doodle-paper);
   color: var(--doodle-ink);
-  font-family: Inter, 'Source Han Sans SC', 'Noto Sans SC', 'PingFang SC',
-    'Microsoft YaHei', system-ui, sans-serif;
+  font-family: var(--font-family-primary);
 }
 
 .doodle-page *,

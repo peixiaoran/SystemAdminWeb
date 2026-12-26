@@ -56,7 +56,7 @@ export function renderUnsupportedNotice() {
       box-sizing:border-box;min-height:100vh;display:flex;flex-direction:column;
       align-items:center;justify-content:center;padding:32px 24px;text-align:center;
       background:#f5f7fa;color:#303133;
-      font-family:'微软雅黑',-apple-system,BlinkMacSystemFont,Arial,sans-serif;">
+      font-family:var(--font-family-primary);">
       <svg viewBox="0 0 24 24" width="72" height="72" fill="none" stroke="#409eff"
            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <rect x="2" y="4" width="20" height="13" rx="2"></rect>

@@ -52,7 +52,8 @@
   --background-color-lighter: #ffffff;
 
   /* 字体 */
-  --font-family-primary: '微软雅黑', 'Microsoft YaHei', 'PingFang SC', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-family-primary: 'Noto Sans SC', 'Microsoft YaHei', '微软雅黑', 'PingFang SC', Arial, sans-serif;
+  --el-font-family: var(--font-family-primary);
   --font-family-mono: 'Consolas', 'Monaco', 'Courier New', monospace;
 
   /* 字体大小 */
@@ -194,4 +195,4 @@
   --warning-color: #cc6600;
   --danger-color: #cc0000;
   --info-color: #666666;
-} 
+}

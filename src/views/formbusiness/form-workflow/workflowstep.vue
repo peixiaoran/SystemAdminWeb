@@ -51,11 +51,15 @@
         :empty-text="$t('common.noData')"
         >
           <el-table-column type="index" :label="$t('formbusiness.workflowstep.index')" width="80" align="center" fixed />
-          <el-table-column prop="stepNameCn" :label="$t('formbusiness.workflowstep.stepNameCn')" min-width="110" show-overflow-tooltip />
-          <el-table-column prop="stepNameEn" :label="$t('formbusiness.workflowstep.stepNameEn')" min-width="140" show-overflow-tooltip />
-          <el-table-column :label="$t('formbusiness.workflowstep.assignmentName')" min-width="100" align="center">
+          <el-table-column prop="stepNameCn" :label="$t('formbusiness.workflowstep.stepNameCn')" min-width="170" show-overflow-tooltip />
+          <el-table-column prop="stepNameEn" :label="$t('formbusiness.workflowstep.stepNameEn')" min-width="240" show-overflow-tooltip />
+          <el-table-column :label="$t('formbusiness.workflowstep.assignmentName')" min-width="164" align="center">
             <template #default="{ row }">
-              <el-tag effect="dark" :type="getAssignmentTagType(row.assignment || row.assignmentCode)">
+              <el-tag
+                effect="dark"
+                :class="{ 'org-function-tag': (row.assignment || row.assignmentCode) === 'OrgFunction' }"
+                :type="getAssignmentTagType(row.assignment || row.assignmentCode)"
+              >
                 {{ row.assignmentName}}
               </el-tag>
             </template>
@@ -66,11 +70,6 @@
             </template>
           </el-table-column>
           <el-table-column prop="sortOrder" :label="$t('formbusiness.workflowstep.sortOrder')" width="100" align="center" />
-          <el-table-column prop="description" :label="$t('formbusiness.workflowstep.description')" min-width="160" show-overflow-tooltip>
-            <template #default="{ row }">
-              <span>{{ row.description}}</span>
-            </template>
-          </el-table-column>
           <el-table-column :label="$t('formbusiness.workflowstep.operation')" width="350" align="center" fixed="right">
             <template #default="{ row }">
               <el-button type="primary" size="small" plain @click="handleEditStep(row)">
@@ -258,6 +257,29 @@
               </el-select>
             </el-form-item>
           </div>
+          <div v-if="addStepForm.isStartStep === 0 && addStepForm.assignmentCode === 'OrgFunction'" class="form-row assignment-block">
+            <el-form-item :label="$t('formbusiness.workflowstep.departmentLevel')" prop="stepOrgFunctionUpsert.departmentLevelId">
+              <el-select v-model="addStepForm.stepOrgFunctionUpsert.departmentLevelId" filterable
+                         :placeholder="$t('formbusiness.workflowstep.pleaseSelectDepartmentLevel')">
+                <el-option v-for="level in departmentLevelOptions" :key="level.departmentLevelId"
+                           :label="level.departmentLevelName" :value="level.departmentLevelId" />
+              </el-select>
+            </el-form-item>
+            <el-form-item :label="$t('systembasicmgmt.departmentInfo.departmentFunctions')" prop="stepOrgFunctionUpsert.departmentFunctions">
+              <el-select v-model="addStepForm.stepOrgFunctionUpsert.departmentFunctions" filterable
+                         :placeholder="$t('systembasicmgmt.departmentInfo.pleaseSelectDepartmentFunctions')">
+                <el-option v-for="item in departmentFunctionsOptions" :key="item.departmentFunctions"
+                           :label="item.departmentFunctionsName" :value="item.departmentFunctions" />
+              </el-select>
+            </el-form-item>
+            <el-form-item :label="$t('formbusiness.workflowstep.position')" prop="stepOrgFunctionUpsert.positionId">
+              <el-select v-model="addStepForm.stepOrgFunctionUpsert.positionId" filterable
+                         :placeholder="$t('formbusiness.workflowstep.pleaseSelectPosition')">
+                <el-option v-for="item in userPositionOptions" :key="item.positionId"
+                           :label="item.positionName" :value="item.positionId" />
+              </el-select>
+            </el-form-item>
+          </div>
           <div v-show="addStepForm.isStartStep === 0 && addStepForm.assignmentCode === 'DeptUser'" class="form-row assignment-block">
             <el-form-item :label="$t('formbusiness.workflowstep.department')" prop="stepDeptUserUpsert.departmentId">
               <el-tree-select
@@ -427,7 +449,7 @@
     <el-dialog
       v-model="fieldPermissionDialogVisible"
       :title="$t('formbusiness.workflowstep.fieldPermissionTitle')"
-      width="640px"
+      width="680px"
       :close-on-click-modal="false"
       :append-to-body="true"
       @close="handleFieldPermissionDialogClose"
@@ -452,11 +474,7 @@
         </div>
         <el-table
           :data="stepFieldPermissionList"
-          border
-          size="small"
           max-height="430"
-          class="step-field-permission-table"
-          :header-cell-style="{ background: '#f5f7fa' }"
           :empty-text="$t('formbusiness.workflowstep.fieldPermissionEmpty')"
         >
           <el-table-column
@@ -467,7 +485,7 @@
           />
           <el-table-column
             :label="$t('formbusiness.workflowstep.fieldPermissionIsVisible')"
-            width="110"
+            width="120"
             align="center"
           >
             <template #default="{ row }">
@@ -499,7 +517,7 @@
         <div class="field-permission-footer">
           <el-button
             type="warning"
-            class="overwrite-permission-button"
+            plain
             :loading="overwriteAllSubmitting"
             :disabled="!stepFieldPermissionList.length"
             @click="handleOverwriteAllStepFieldPermission"
@@ -534,6 +552,7 @@ import {
   GET_ASSIGNMENT_DROPDOWN_API,
   GET_REVIEW_MODE_DROPDOWN_API,
   GET_DEPARTMENT_LEVEL_DROPDOWN_API,
+  GET_DEPARTMENT_FUNCTIONS_API,
   GET_USER_POSITION_DROPDOWN_API,
   GET_DEPARTMENT_DROPDOWN_API,
   GET_USER_INFO_PAGE_API,
@@ -573,6 +592,8 @@ const buildFormParams = (params) => {
 }
 
 const createEmptyOrgUpsert = () => ({ deptLeaveId: '', positionId: '' })
+const createEmptyOrgFunction = () => ({ departmentLevelId: '', departmentFunctions: '', positionId: '' })
+const departmentFunctionsOptions = ref([])
 const createEmptyDeptUserUpsert = () => ({ departmentId: '', positionId: '' })
 const createEmptyUserUpsert = () => ({ userIds: [] })
 const createEmptyCustomUpsert = () => ({ guidance: '', logicalExplanation: '' })
@@ -636,9 +657,9 @@ const addStepForm = reactive({
   isReminderEnabled: 0,
   reminderIntervalMinutes: 0,
   sortOrder: 1,
-  description: '',
   isStartStep: 0,
   stepOrgUpsert: createEmptyOrgUpsert(),
+  stepOrgFunctionUpsert: createEmptyOrgFunction(),
   stepDeptUserUpsert: createEmptyDeptUserUpsert(),
   stepUserUpsert: createEmptyUserUpsert(),
   stepCustomUpsert: createEmptyCustomUpsert(),
@@ -653,6 +674,9 @@ const validateAssignedUsers = (_rule, value, callback) => {
 }
 
 const addStepRules = {
+  'stepOrgFunctionUpsert.departmentLevelId': [{ required: true, message: () => t('formbusiness.workflowstep.pleaseSelectDepartmentLevel'), trigger: 'change' }],
+  'stepOrgFunctionUpsert.departmentFunctions': [{ required: true, message: () => t('systembasicmgmt.departmentInfo.pleaseSelectDepartmentFunctions'), trigger: 'change' }],
+  'stepOrgFunctionUpsert.positionId': [{ required: true, message: () => t('formbusiness.workflowstep.pleaseSelectPosition'), trigger: 'change' }],
   'stepUserUpsert.userIds': [{ validator: validateAssignedUsers, trigger: 'change' }],
   formGroupId: [{ required: true, message: () => t('formbusiness.workflowstep.pleaseSelectFormGroup'), trigger: 'change' }],
   formTypeId: [{ required: true, message: () => t('formbusiness.workflowstep.pleaseSelectFormType'), trigger: 'change' }],
@@ -670,6 +694,7 @@ const addStepRules = {
 
 const resetStepAssignmentUpserts = () => {
   addStepForm.stepOrgUpsert = createEmptyOrgUpsert()
+  addStepForm.stepOrgFunctionUpsert = createEmptyOrgFunction()
   addStepForm.stepDeptUserUpsert = createEmptyDeptUserUpsert()
   addStepForm.stepUserUpsert = createEmptyUserUpsert()
   addStepForm.stepCustomUpsert = createEmptyCustomUpsert()
@@ -688,14 +713,23 @@ const resetUserPickerState = () => {
   userPageSize.value = 20
 }
 
-const loadAssignmentRelatedOptions = async (assignmentCode) => {
-  if (assignmentCode === 'Org') {
-    await Promise.all([loadDepartmentLevelOptions(), loadUserPositionOptions()])
-    return
+const loadDepartmentFunctionsOptions = async () => {
+  try {
+    const response = await post(GET_DEPARTMENT_FUNCTIONS_API, {})
+    departmentFunctionsOptions.value = response.data || []
+  } catch (error) {
+    departmentFunctionsOptions.value = []
+    reportError(error)
   }
-  if (assignmentCode === 'DeptUser') {
+}
+
+const loadAssignmentRelatedOptions = async (assignmentCode) => {
+  if (assignmentCode === 'OrgFunction') {
+    await Promise.all([loadDepartmentLevelOptions(), loadDepartmentFunctionsOptions(), loadUserPositionOptions()])
+  } else if (assignmentCode === 'Org') {
+    await Promise.all([loadDepartmentLevelOptions(), loadUserPositionOptions()])
+  } else if (assignmentCode === 'DeptUser') {
     await Promise.all([loadDepartmentTreeOptions(), loadUserPositionOptions()])
-    return
   }
 }
 
@@ -720,7 +754,6 @@ const resetAddStepDialogState = () => {
   addStepForm.isReminderEnabled = 0
   addStepForm.reminderIntervalMinutes = 0
   addStepForm.sortOrder = 1
-  addStepForm.description = ''
   resetStepAssignmentUpserts()
   resetUserPickerState()
   dialogFormTypeOptions.value = []
@@ -964,6 +997,13 @@ const handleEditStep = async (step) => {
           addStepForm.stepOrgUpsert.deptLeaveId = dto.deptLeaveId || ''
           addStepForm.stepOrgUpsert.positionId = dto.positionId || ''
         }
+      } else if (assignmentCode === 'OrgFunction') {
+        const config = data.workflowStepOrgFunction
+        if (config) {
+          addStepForm.stepOrgFunctionUpsert.departmentLevelId = config.departmentLevelId
+          addStepForm.stepOrgFunctionUpsert.departmentFunctions = config.departmentFunctions
+          addStepForm.stepOrgFunctionUpsert.positionId = config.positionId
+        }
       } else if (assignmentCode === 'DeptUser') {
         const dto = data.workflowStepDeptUser || data.workflowStepDeptUserDto
         if (dto) {
@@ -1044,13 +1084,8 @@ const getAssignmentTagType = (assignment) => {
 const onAssignmentChange = (assignmentCode) => {
   resetStepAssignmentUpserts()
   resetUserPickerState()
-  if (assignmentCode === 'Org') {
-    loadDepartmentLevelOptions()
-    loadUserPositionOptions()
-  } else if (assignmentCode === 'DeptUser') {
-    loadDepartmentTreeOptions()
-    loadUserPositionOptions()
-  } else if (assignmentCode === 'AddReview') {
+  loadAssignmentRelatedOptions(assignmentCode)
+  if (assignmentCode === 'AddReview') {
     addStepForm.reminderIntervalMinutes = 1
   }
   if (isReviewOnlyAssignment(assignmentCode)) {
@@ -1346,6 +1381,7 @@ const submitAddStep = async () => {
         reminderIntervalMinutes: addStepForm.reminderIntervalMinutes,
         sortOrder: addStepForm.sortOrder,
         stepOrgUpsert: { ...addStepForm.stepOrgUpsert },
+        stepOrgFunctionUpsert: { ...addStepForm.stepOrgFunctionUpsert },
         stepDeptUserUpsert: { ...addStepForm.stepDeptUserUpsert },
         stepUserUpsert: { ...addStepForm.stepUserUpsert },
         stepCustomUpsert: { ...addStepForm.stepCustomUpsert },
@@ -1386,6 +1422,12 @@ onUnmounted(() => {
   <style scoped>
 @import '@/assets/styles/conventionalTablePage.css';
 
+.el-tag.org-function-tag {
+  --el-tag-bg-color: #9066cc;
+  --el-tag-border-color: var(--el-tag-bg-color);
+  --el-tag-text-color: #fff;
+}
+
 .add-step-form .assignment-divider {
   /* 与相邻 .form-row 的 margin-bottom(18px) 保持一致，使分割线上下间距在 margin 折叠后视觉相等 */
   margin: 18px 0;
@@ -1397,37 +1439,26 @@ onUnmounted(() => {
 
 .field-permission-toolbar {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 14px;
-  padding: 10px 14px;
-  background: var(--el-fill-color-light);
-  border-radius: 4px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-bottom: 16px;
 }
 .field-permission-toolbar-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 12px;
 }
 .field-permission-toolbar-label {
-  font-size: 13px;
-  font-weight: 500;
   color: var(--el-text-color-regular);
-}
-.step-field-permission-table {
-  width: 100%;
 }
 
 .field-permission-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
-}
-
-.overwrite-permission-button {
-  height: 28px;
-  padding: 0 12px;
-  font-size: 13px;
+  flex-wrap: wrap;
+  gap: 12px;
 }
 
 .assigned-user-tags {

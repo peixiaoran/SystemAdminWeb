@@ -158,7 +158,6 @@
       stepNameEn: '步骤英文名',
       isStartStep: '是否发起步骤',
       assignmentName: '指派方式',
-      description: '描述',
       addStep: '新增步骤',
       assignmentRule: '步骤指派规则',
       pleaseSelectFormGroup: '请选择表单组别',

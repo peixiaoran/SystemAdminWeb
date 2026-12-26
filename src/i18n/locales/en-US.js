@@ -157,7 +157,6 @@
       stepNameEn: 'Name (EN)',
       isStartStep: 'Is Start',
       assignmentName: 'Assignment',
-      description: 'Description',
       addStep: 'Add Step',
       assignmentRule: 'Assignment',
       pleaseSelectFormGroup: 'Please select form group',
