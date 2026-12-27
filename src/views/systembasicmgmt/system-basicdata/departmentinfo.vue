@@ -44,6 +44,7 @@
           <el-table-column prop="departmentNameCn" :label="$t('systembasicmgmt.departmentInfo.departmentNameCn')" align="left" min-width="260" />
           <el-table-column prop="departmentNameEn" :label="$t('systembasicmgmt.departmentInfo.departmentNameEn')" align="left" min-width="420" />
           <el-table-column prop="departmentLevelName" :label="$t('systembasicmgmt.departmentInfo.departmentLevelName')" align="center" min-width="200" />
+          <el-table-column prop="departmentFunctionsName" :label="$t('systembasicmgmt.departmentInfo.departmentFunctions')" align="left" min-width="220" show-overflow-tooltip />
           <el-table-column :label="$t('systembasicmgmt.departmentInfo.site')" align="center" min-width="170">
             <template #default="{ row }">
               {{ resolveSiteName(row.site) }}
@@ -144,6 +145,11 @@
             </el-form-item>
             <el-form-item :label="$t('systembasicmgmt.departmentInfo.departmentFunctions')" prop="departmentFunctions">
               <el-select v-model="editForm.departmentFunctions"
+                         multiple
+                         filterable
+                         clearable
+                         collapse-tags
+                         collapse-tags-tooltip
                          style="width: 100%"
                          :placeholder="$t('systembasicmgmt.departmentInfo.pleaseSelectDepartmentFunctions')">
                 <el-option v-for="item in departmentFunctionsOptions"
@@ -232,7 +238,7 @@ const editForm = reactive({
   parentId: '',
   departmentLevelId: '',
   site: '',
-  departmentFunctions: '',
+  departmentFunctions: [],
   description: '',
   sortOrder: 1,
   landline: '',
@@ -329,7 +335,7 @@ const resetEditForm = () => {
     parentId: '0',
     departmentLevelId: getFirstEnabledDepartmentLevelId(),
     site: '',
-    departmentFunctions: '',
+    departmentFunctions: [],
     description: '',
     sortOrder: 1,
     landline: '',
@@ -413,7 +419,7 @@ const handleEdit = async (row) => {
       parentId: data.parentId,
       departmentLevelId: data.departmentLevelId || getFirstEnabledDepartmentLevelId(),
       site: data.site || '',
-      departmentFunctions: data.departmentFunctions || '',
+      departmentFunctions: [...(data.departmentFunctions || [])],
       description: data.description,
       sortOrder: data.sortOrder,
       landline: data.landline,
@@ -466,7 +472,7 @@ const handleSave = async () => {
       parentId: editForm.parentId,
       departmentLevelId: editForm.departmentLevelId,
       site: editForm.site,
-      departmentFunctions: editForm.departmentFunctions,
+      departmentFunctions: [...editForm.departmentFunctions],
       description: editForm.description,
       sortOrder: editForm.sortOrder,
       landline: editForm.landline,
