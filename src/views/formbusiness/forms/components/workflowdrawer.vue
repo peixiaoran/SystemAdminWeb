@@ -288,7 +288,6 @@ function workflowUserShowAppointmentTypeName (u) {
 .workflow-step-tag--skipped {
   color: var(--el-text-color-secondary);
   background: var(--el-fill-color-darker);
-  transform: translateY(2px);
 }
 
 .workflow-user-list {
