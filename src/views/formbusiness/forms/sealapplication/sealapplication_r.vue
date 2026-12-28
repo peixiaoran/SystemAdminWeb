@@ -21,9 +21,9 @@
             <el-icon class="forbidden-result__icon"><Lock /></el-icon>
           </span>
         </div>
-        <p class="forbidden-result__eyebrow">{{ t('formbusiness.sealapplication.forbiddenReviewEyebrow') }}</p>
-        <h2 class="forbidden-result__title">{{ t('formbusiness.sealapplication.forbiddenReviewTitle') }}</h2>
-        <p class="forbidden-result__desc">{{ t('formbusiness.sealapplication.forbiddenReviewSubTitle') }}</p>
+        <p class="forbidden-result__eyebrow">{{ t('formbusiness.publicform.forbiddenReviewEyebrow') }}</p>
+        <h2 class="forbidden-result__title">{{ t('formbusiness.publicform.forbiddenReviewTitle') }}</h2>
+        <p class="forbidden-result__desc">{{ t('formbusiness.publicform.forbiddenReviewSubTitle') }}</p>
         <span class="result-back-link" @click="closeCurrentPage">[ {{ t('formbusiness.sealapplication.backToFormPending') }} ]</span>
       </div>
       <el-result
@@ -177,7 +177,7 @@
 
         <el-row v-if="isStepFieldVisible('Counterparty')" :gutter="16">
           <el-col :span="24">
-            <el-form-item :label="t('formbusiness.sealapplication.counterparty')" prop="counterparty">
+            <el-form-item :label="t('formbusiness.sealapplication.counterparty')" prop="counterparty" :class="{ 'is-submit-required': isStepFieldEditable('Counterparty') }">
               <el-input
                 v-model="form.counterparty"
                 type="textarea"
@@ -191,7 +191,7 @@
 
         <el-row v-if="isStepFieldVisible('SealReason')" :gutter="16">
           <el-col :span="24">
-            <el-form-item :label="t('formbusiness.sealapplication.sealReason')" prop="sealReason">
+            <el-form-item :label="t('formbusiness.sealapplication.sealReason')" prop="sealReason" :class="{ 'is-submit-required': isStepFieldEditable('SealReason') }">
               <el-input
                 v-model="form.sealReason"
                 type="textarea"
@@ -205,7 +205,7 @@
 
         <el-row :gutter="20">
           <el-col v-if="isStepFieldVisible('IsContract')" :span="12">
-            <el-form-item :label="t('formbusiness.sealapplication.isContract')" prop="isContract">
+            <el-form-item :label="t('formbusiness.sealapplication.isContract')" prop="isContract" :class="{ 'is-submit-required': isStepFieldEditable('IsContract') }">
               <el-radio-group
                 v-model="form.isContract"
                 :disabled="!isStepFieldEditable('IsContract')"
@@ -217,7 +217,7 @@
             </el-form-item>
           </el-col>
           <el-col v-if="isContract && isStepFieldVisible('SealLocation')" :span="12">
-            <el-form-item :label="t('formbusiness.sealapplication.sealLocation')">
+            <el-form-item :label="t('formbusiness.sealapplication.sealLocation')" prop="sealLocationLocal" :class="{ 'is-submit-required': isStepFieldEditable('SealLocation') }">
               <div class="checkbox-row">
                 <el-checkbox v-model="form.sealLocationLocal" :disabled="!isStepFieldEditable('SealLocation')">{{ t('formbusiness.sealapplication.sealLocationLocal') }}</el-checkbox>
                 <el-checkbox v-model="form.sealLocationTaipei" :disabled="!isStepFieldEditable('SealLocation')">{{ t('formbusiness.sealapplication.sealLocationTaipei') }}</el-checkbox>
@@ -228,7 +228,7 @@
 
         <el-row v-if="isContract && isStepFieldVisible('ContractType')" :gutter="16">
           <el-col :span="24">
-            <el-form-item :label="t('formbusiness.sealapplication.contractType')">
+            <el-form-item :label="t('formbusiness.sealapplication.contractType')" prop="contractTypeConfidential" :class="{ 'is-submit-required': isStepFieldEditable('ContractType') }">
               <div class="checkbox-row">
                 <el-checkbox v-model="form.contractTypeConfidential" :disabled="!isStepFieldEditable('ContractType')">{{ t('formbusiness.sealapplication.contractTypeConfidential') }}</el-checkbox>
                 <el-checkbox v-model="form.contractTypeSales" :disabled="!isStepFieldEditable('ContractType')">{{ t('formbusiness.sealapplication.contractTypeSales') }}</el-checkbox>
@@ -246,7 +246,7 @@
 
         <el-row v-if="isNonContract && isStepFieldVisible('NonContractType')" :gutter="16">
           <el-col :span="24">
-            <el-form-item :label="t('formbusiness.sealapplication.nonContractType')">
+            <el-form-item :label="t('formbusiness.sealapplication.nonContractType')" prop="nonContractAcceptance" :class="{ 'is-submit-required': isStepFieldEditable('NonContractType') }">
               <div class="checkbox-row">
                 <el-checkbox v-model="form.nonContractAcceptance" :disabled="!isStepFieldEditable('NonContractType')">{{ t('formbusiness.sealapplication.nonContractAcceptance') }}</el-checkbox>
                 <el-checkbox v-model="form.nonContractCustoms" :disabled="!isStepFieldEditable('NonContractType')">{{ t('formbusiness.sealapplication.nonContractCustoms') }}</el-checkbox>
@@ -318,7 +318,7 @@
 
           <el-row :gutter="16">
             <el-col :span="24">
-              <el-form-item :label="t('formbusiness.sealapplication.contractSubject')">
+              <el-form-item :label="t('formbusiness.sealapplication.contractSubject')" prop="contractSubject" :class="{ 'is-submit-required': isStepFieldEditable('ContractContent') }">
                 <el-input
                   v-model="form.contractSubject"
                   type="textarea"
@@ -332,14 +332,14 @@
 
           <el-row :gutter="16">
             <el-col :span="8">
-              <el-form-item :label="t('formbusiness.sealapplication.contractYears')">
+              <el-form-item :label="t('formbusiness.sealapplication.contractYears')" prop="contractYears" :class="{ 'is-submit-required': isStepFieldEditable('ContractContent') }">
                 <el-input v-model="form.contractYears" :disabled="!isStepFieldEditable('ContractContent')">
                   <template #append>{{ t('formbusiness.sealapplication.yearsUnit') }}</template>
                 </el-input>
               </el-form-item>
             </el-col>
             <el-col :span="16">
-              <el-form-item :label="t('formbusiness.sealapplication.contractPeriod')">
+              <el-form-item :label="t('formbusiness.sealapplication.contractPeriod')" prop="contractStartDate" :class="{ 'is-submit-required': isStepFieldEditable('ContractContent') }">
                 <div class="date-range-row">
                   <el-date-picker
                     v-model="form.contractStartDate"
@@ -368,6 +368,7 @@
               <el-form-item
                 :label="t('formbusiness.sealapplication.contractQuantity')"
                 prop="contractQuantity"
+                :class="{ 'is-submit-required': isStepFieldEditable('ContractContent') }"
               >
                 <el-input
                   v-model="form.contractQuantity"
@@ -377,7 +378,7 @@
               </el-form-item>
             </el-col>
             <el-col :span="12">
-              <el-form-item :label="t('formbusiness.sealapplication.contractPrice')">
+              <el-form-item :label="t('formbusiness.sealapplication.contractPrice')" prop="contractPriceType" :class="{ 'is-submit-required': isStepFieldEditable('ContractContent') }">
                 <el-radio-group v-model="form.contractPriceType" :disabled="!isStepFieldEditable('ContractContent')">
                   <el-radio value="Monthly">{{ t('formbusiness.sealapplication.priceMonthly') }}</el-radio>
                   <el-radio value="Total">{{ t('formbusiness.sealapplication.priceTotal') }}</el-radio>
@@ -410,7 +411,7 @@
               </el-form-item>
             </el-col>
             <el-col :span="8">
-              <el-form-item :label="t('formbusiness.sealapplication.amountExclTax')" prop="amountExclTax">
+              <el-form-item :label="t('formbusiness.sealapplication.amountExclTax')" prop="amountExclTax" :class="{ 'is-submit-required': isStepFieldEditable('ContractContent') }">
                 <el-input
                   v-model="form.amountExclTax"
                   :disabled="!isStepFieldEditable('ContractContent')"
@@ -422,7 +423,7 @@
               </el-form-item>
             </el-col>
             <el-col :span="8">
-              <el-form-item :label="t('formbusiness.sealapplication.amountInclTax')" prop="amountInclTax">
+              <el-form-item :label="t('formbusiness.sealapplication.amountInclTax')" prop="amountInclTax" :class="{ 'is-submit-required': isStepFieldEditable('ContractContent') }">
                 <el-input
                   v-model="form.amountInclTax"
                   :disabled="!isStepFieldEditable('ContractContent')"
@@ -437,7 +438,7 @@
 
           <el-row :gutter="16">
             <el-col :span="12">
-              <el-form-item :label="t('formbusiness.sealapplication.guarantee')" prop="guarantee">
+              <el-form-item :label="t('formbusiness.sealapplication.guarantee')" prop="guarantee" :class="{ 'is-submit-required': isStepFieldEditable('ContractContent') }">
                 <el-input
                   v-model="form.guarantee"
                   maxlength="60"
@@ -447,7 +448,7 @@
               </el-form-item>
             </el-col>
             <el-col :span="12">
-              <el-form-item :label="t('formbusiness.sealapplication.acceptanceDefined')">
+              <el-form-item :label="t('formbusiness.sealapplication.acceptanceDefined')" prop="acceptanceDefined" :class="{ 'is-submit-required': isStepFieldEditable('ContractContent') }">
                 <el-radio-group v-model="form.acceptanceDefined" :disabled="!isStepFieldEditable('ContractContent')">
                   <el-radio :value="true">{{ t('formbusiness.sealapplication.yes') }}</el-radio>
                   <el-radio :value="false">{{ t('formbusiness.sealapplication.no') }}</el-radio>
@@ -460,7 +461,7 @@
         <!-- 需检附资料 -->
         <el-row v-if="isStepFieldVisible('RequiredDocs')" :gutter="16">
           <el-col :span="24">
-            <el-form-item :label="t('formbusiness.sealapplication.requiredDocs')">
+            <el-form-item :label="t('formbusiness.sealapplication.requiredDocs')" prop="reqDocContract" :class="{ 'is-submit-required': isStepFieldEditable('RequiredDocs') }">
               <div class="checkbox-row">
                 <el-checkbox v-model="form.reqDocContract" :disabled="!isStepFieldEditable('RequiredDocs')">{{ t('formbusiness.sealapplication.reqDocContract') }}</el-checkbox>
                 <el-checkbox v-model="form.reqDocSpec" :disabled="!isStepFieldEditable('RequiredDocs')">{{ t('formbusiness.sealapplication.reqDocSpec') }}</el-checkbox>
@@ -1012,8 +1013,41 @@ const canDownloadCustodian = computed(() =>
   isStepFieldVisible('DownloadCustodian') && isStepFieldEditable('DownloadCustodian')
 )
 
+function requiredSealField (messageKey, fieldKey = 'ContractContent', hasValue = value => value != null && String(value).trim() !== '') {
+  return {
+    validator: (rule, value, callback) => {
+      if ((fieldKey !== 'ContractContent' || isContract.value) &&
+          isStepFieldVisible(fieldKey) && isStepFieldEditable(fieldKey) && !hasValue(value)) {
+        callback(new Error(t(`formbusiness.sealapplication.${messageKey}`)))
+        return
+      }
+      callback()
+    },
+    trigger: ['blur', 'change']
+  }
+}
+
 // 送审校验规则；草稿不校验
 const submitRules = {
+  counterparty: [requiredSealField('counterpartyRequired', 'Counterparty')],
+  sealReason: [requiredSealField('sealReasonRequired', 'SealReason')],
+  isContract: [requiredSealField('isContractRequired', 'IsContract', value => typeof value === 'boolean')],
+  sealLocationLocal: [requiredSealField('sealLocationRequired', 'SealLocation', () =>
+    !isContract.value || form.sealLocationLocal || form.sealLocationTaipei)],
+  contractTypeConfidential: [requiredSealField('contractTypeRequired', 'ContractType', () =>
+    !isContract.value || form.contractTypeConfidential || form.contractTypeSales || form.contractTypeLease ||
+    form.contractTypeMaintenance || form.contractTypeFixedAsset || form.contractTypeContracting ||
+    form.contractTypeLabor || form.contractTypeSupplier || form.contractTypeOther)],
+  nonContractAcceptance: [requiredSealField('nonContractTypeRequired', 'NonContractType', () =>
+    !isNonContract.value || form.nonContractAcceptance || form.nonContractCustoms || form.nonContractPacking ||
+    form.nonContractInvoice || form.nonContractStatement || form.nonContractOther)],
+  contractSubject: [requiredSealField('contractSubjectRequired')],
+  contractYears: [requiredSealField('contractYearsRequired')],
+  contractStartDate: [requiredSealField('contractPeriodRequired', 'ContractContent', () => !!form.contractStartDate && !!form.contractEndDate)],
+  contractPriceType: [requiredSealField('contractPriceTypeRequired')],
+  acceptanceDefined: [requiredSealField('acceptanceDefinedRequired', 'ContractContent', value => typeof value === 'boolean')],
+  reqDocContract: [requiredSealField('requiredDocsRequired', 'RequiredDocs', () =>
+    form.reqDocContract || form.reqDocSpec || form.reqDocQuotation || form.reqDocAcceptance || form.reqDocOther)],
   sealCompany: [
     { required: true, message: t('formbusiness.sealapplication.sealCompanyRequired'), trigger: 'change' }
   ],
@@ -1100,6 +1134,7 @@ const submitRules = {
     }
   ],
   guarantee: [
+    requiredSealField('guaranteeRequired'),
     {
       validator: (rule, value, callback) => {
         const s = String(value || '').trim()
@@ -1125,6 +1160,7 @@ const submitRules = {
     }
   ],
   contractQuantity: [
+    requiredSealField('contractQuantityRequired'),
     {
       validator: (rule, value, callback) => {
         const s = String(value ?? '').trim()
@@ -1138,6 +1174,7 @@ const submitRules = {
     }
   ],
   amountExclTax: [
+    requiredSealField('amountExclTaxRequired'),
     {
       validator: (rule, value, callback) => {
         if (isContract.value && !isValidAmountText(value)) {
@@ -1150,6 +1187,7 @@ const submitRules = {
     }
   ],
   amountInclTax: [
+    requiredSealField('amountInclTaxRequired'),
     {
       validator: (rule, value, callback) => {
         if (isContract.value && !isValidAmountText(value)) {
@@ -2050,8 +2088,8 @@ function showForbiddenResult () {
   resultState.detailMessage = ''
   resultState.visible = true
   resultState.status = 'warning'
-  resultState.titleKey = 'formbusiness.sealapplication.forbiddenReviewTitle'
-  resultState.subTitleKey = 'formbusiness.sealapplication.forbiddenReviewSubTitle'
+  resultState.titleKey = 'formbusiness.publicform.forbiddenReviewTitle'
+  resultState.subTitleKey = 'formbusiness.publicform.forbiddenReviewSubTitle'
 }
 
 function showBadRequestResult (message) {

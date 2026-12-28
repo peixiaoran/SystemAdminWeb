@@ -17,9 +17,9 @@
             <el-icon class="forbidden-result__icon"><Lock /></el-icon>
           </span>
         </div>
-        <p class="forbidden-result__eyebrow">{{ t('formbusiness.systemaccountrequest.forbiddenViewEyebrow') }}</p>
-        <h2 class="forbidden-result__title">{{ t('formbusiness.systemaccountrequest.forbiddenViewTitle') }}</h2>
-        <p class="forbidden-result__desc">{{ t('formbusiness.systemaccountrequest.forbiddenViewSubTitle') }}</p>
+        <p class="forbidden-result__eyebrow">{{ t('formbusiness.publicform.forbiddenViewEyebrow') }}</p>
+        <h2 class="forbidden-result__title">{{ t('formbusiness.publicform.forbiddenViewTitle') }}</h2>
+        <p class="forbidden-result__desc">{{ t('formbusiness.publicform.forbiddenViewSubTitle') }}</p>
         <span class="result-back-link" @click="closeCurrentPage">[ {{ t('formbusiness.systemaccountrequest.backToFormPending') }} ]</span>
       </div>
       <el-result
@@ -693,8 +693,8 @@ function showForbiddenResult () {
   resultState.detailMessage = ''
   resultState.visible = true
   resultState.status = 'warning'
-  resultState.titleKey = 'formbusiness.systemaccountrequest.forbiddenViewTitle'
-  resultState.subTitleKey = 'formbusiness.systemaccountrequest.forbiddenViewSubTitle'
+  resultState.titleKey = 'formbusiness.publicform.forbiddenViewTitle'
+  resultState.subTitleKey = 'formbusiness.publicform.forbiddenViewSubTitle'
 }
 
 function showBadRequestResult (message) {

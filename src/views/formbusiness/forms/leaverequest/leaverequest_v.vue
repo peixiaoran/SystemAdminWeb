@@ -18,9 +18,9 @@
               <el-icon class="forbidden-result__icon"><Lock /></el-icon>
             </span>
           </div>
-          <p class="forbidden-result__eyebrow">{{ t('formbusiness.leaverequest.forbiddenViewEyebrow') }}</p>
-          <h2 class="forbidden-result__title">{{ t('formbusiness.leaverequest.forbiddenViewTitle') }}</h2>
-          <p class="forbidden-result__desc">{{ t('formbusiness.leaverequest.forbiddenViewSubTitle') }}</p>
+          <p class="forbidden-result__eyebrow">{{ t('formbusiness.publicform.forbiddenViewEyebrow') }}</p>
+          <h2 class="forbidden-result__title">{{ t('formbusiness.publicform.forbiddenViewTitle') }}</h2>
+          <p class="forbidden-result__desc">{{ t('formbusiness.publicform.forbiddenViewSubTitle') }}</p>
           <span class="result-back-link" @click="closeCurrentPage">[ {{ t('formbusiness.leaverequest.backToFormPending') }} ]</span>
         </div>
         <el-result
@@ -1059,8 +1059,8 @@
     resultState.detailMessage = ''
     resultState.visible = true
     resultState.status = 'warning'
-    resultState.titleKey = 'formbusiness.leaverequest.forbiddenViewTitle'
-    resultState.subTitleKey = 'formbusiness.leaverequest.forbiddenViewSubTitle'
+    resultState.titleKey = 'formbusiness.publicform.forbiddenViewTitle'
+    resultState.subTitleKey = 'formbusiness.publicform.forbiddenViewSubTitle'
   }
 
   function showBadRequestResult (message) {

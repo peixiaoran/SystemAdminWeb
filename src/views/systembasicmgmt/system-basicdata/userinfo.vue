@@ -393,7 +393,7 @@ const editForm = reactive({
   userNameCn: '',
   userNameEn: '',
   roleId: '',
-  gender: '',
+  gender: null,
   hireDate: '',
   nationalityId: '',
   email: '',
@@ -589,15 +589,11 @@ const getGenderText = (gender) => {
 
 const filterNodeMethod = (value, data) => data.departmentName.includes(value)
 
-/**
- * 性别下拉：固定选项
- * 说明：不再调用后端 GetGenderDropDown 接口，避免前端依赖业务码/字典接口。
- * 注意：genderCode 的取值需与后端契约一致（本项目：1=Male, 2=Female）。
- */
+// 与后端保持一致：1=男，2=女。
 const initGenderOptions = () => {
   genderOptions.value = [
-    { genderCode: '1', genderName: t('systembasicmgmt.userInfo.genderOptions.male') },
-    { genderCode: '2', genderName: t('systembasicmgmt.userInfo.genderOptions.female') }
+    { genderCode: 1, genderName: t('systembasicmgmt.userInfo.genderOptions.male') },
+    { genderCode: 2, genderName: t('systembasicmgmt.userInfo.genderOptions.female') }
   ]
 }
 
@@ -701,10 +697,8 @@ const fetchUserEntity = async (userId) => {
   delete editForm.IsApproval
   // 规范化：el-switch 使用 active/inactive-value=1/0（数字），必须确保 v-model 也是数字 0/1
   normalizeEditFormSwitches()
-  // 规范化：确保性别值与固定下拉选项 value 类型一致（字符串）
-  if (editForm.gender !== null && editForm.gender !== undefined) {
-    editForm.gender = String(editForm.gender)
-  }
+  const gender = Number(res.data.gender)
+  editForm.gender = gender === 1 || gender === 2 ? gender : null
   editForm.hireDate = normalizeHireDateFromApi(res.data.hireDate ?? res.data.HireDate ?? editForm.hireDate)
   editForm.noticeLanguage = res.data.noticeLanguage ?? res.data.NoticeLanguage ?? editForm.noticeLanguage ?? 'zh-CN'
 
