@@ -69,7 +69,6 @@
               {{ Number(row.isStartStep) === 1 ? $t('common.yes') : $t('common.no') }}
             </template>
           </el-table-column>
-          <el-table-column prop="sortOrder" :label="$t('formbusiness.workflowstep.sortOrder')" width="100" align="center" />
           <el-table-column :label="$t('formbusiness.workflowstep.operation')" width="350" align="center" fixed="right">
             <template #default="{ row }">
               <el-button type="primary" size="small" plain @click="handleEditStep(row)">

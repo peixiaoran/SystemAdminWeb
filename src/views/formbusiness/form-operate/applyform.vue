@@ -60,7 +60,7 @@
               </el-link>
             </template>
           </el-table-column>
-          <el-table-column prop="formTypeName" :label="$t('formbusiness.applyform.formName')" align="center" width="240" />
+          <el-table-column prop="formTypeName" :label="$t('formbusiness.applyform.formName')" align="left" width="240" />
           <el-table-column prop="description" :label="$t('formbusiness.applyform.description')" align="left" min-width="900">
             <template #default="scope">
               <el-tooltip

@@ -4,10 +4,10 @@
     <el-aside :width="isCollapse ? '64px' : '230px'" class="aside-container">
       <div class="logo-container">
         <div class="logo-content" v-if="!isCollapse">
-          <img src="/favicon.svg" alt="Logo" class="logo-icon" />
+          <el-icon class="logo-icon"><Operation /></el-icon>
           <h1 class="logo-text">{{ $t('common.systemTitle') }}</h1>
         </div>
-        <img src="/favicon.svg" alt="Logo" class="logo-mini" v-else />
+        <el-icon v-else class="logo-mini"><Operation /></el-icon>
       </div>
 
       <!-- 菜单组件 -->
@@ -201,7 +201,7 @@ import { MODULE_API } from '@/config/api/modulemenu/menu'
 import { useUserStore } from '@/stores/user'
 import { usePMenuStore } from '@/stores/pmenu'
 import { clearClientSession } from '@/utils/sessionCleanup'
-import { Fold, Expand, ArrowDown } from '@element-plus/icons-vue'
+import { Fold, Expand, ArrowDown, Operation } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
 import { resolveFileUrl } from '@/utils/fileUrl'
 import defaultAvatar from '@/assets/images/default-avatar.svg'
@@ -1282,6 +1282,8 @@ const openMenuForPath = (path) => {
 .logo-icon {
   width: 30px;
   height: 30px;
+  font-size: 30px;
+  color: #303133;
   margin-right: 10px;
 }
 
@@ -1296,6 +1298,8 @@ const openMenuForPath = (path) => {
 .logo-mini {
   width: 30px;
   height: 30px;
+  font-size: 30px;
+  color: #303133;
 }
 
 .el-menu-vertical {

@@ -259,7 +259,7 @@
           <el-col :span="24">
             <el-form-item class="form-actions-form-item">
               <div class="form-actions-row">
-                <div class="workflow-view-entry">
+                <div v-if="String(form.formStatus ?? '').trim().toLowerCase() !== 'approved'" class="workflow-view-entry">
                   <div class="workflow-view-hint">
                     <span class="workflow-view-hint-text">{{ t('formbusiness.overseastripapp.viewFullWorkflowHint') }}</span>
                   </div>
@@ -269,11 +269,7 @@
                       :class="{ 'is-disabled': !form.formId }"
                       @click="openWorkflowDrawer"
                     >
-                      <svg class="hand-drawn-icon" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                        <rect x="4.5" y="5.5" width="11" height="7.5" rx="2.4" fill="#E6D8B8" stroke="#1f1f1f" stroke-width="1.8" stroke-linejoin="round" />
-                        <path d="M15.5 9.3 H20.5 Q23 9.3 23 11.9 V18.5" fill="none" stroke="#1f1f1f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-                        <rect x="17.5" y="19" width="11" height="7.5" rx="2.4" fill="none" stroke="#1f1f1f" stroke-width="1.8" stroke-linejoin="round" />
-                      </svg>
+                      <el-icon class="workflow-standard-icon"><Share /></el-icon>
                     </span>
                   </el-tooltip>
                 </div>
@@ -300,6 +296,7 @@
 </template>
 
 <script setup>
+import { Share } from '@element-plus/icons-vue'
 import { reactive, ref, computed, onMounted } from 'vue'
 import i18n from '@/i18n'
 import { ElMessage, reportError } from '@/utils/message'
@@ -1167,7 +1164,8 @@ onMounted(async () => {
   flex-shrink: 0;
 }
 
-.workflow-view-icon .hand-drawn-icon {
+.workflow-view-icon .workflow-standard-icon {
+  font-size: 22px;
   width: 22px;
   height: 22px;
   display: block;

@@ -1174,7 +1174,7 @@
         saveButton: '保存',
         submitButton: '送审',
         submitConfirmTitle: '确认送审',
-        submitConfirmMessage: '确定要提交送审吗？提交后将进入审批流程',
+        submitConfirmMessage: '确定要提交送审吗？',
         approvalResultTitle: '送审成功',
         approvalResultSubTitle: '表单已成功送审，请等待审批处理',
         badRequestFallbackMessage: '服务器未返回详细说明',
