@@ -475,6 +475,8 @@
         <el-table
           :data="stepFieldPermissionList"
           max-height="430"
+          size="small"
+          class="field-permission-table"
           :empty-text="$t('formbusiness.workflowstep.fieldPermissionEmpty')"
         >
           <el-table-column
@@ -491,6 +493,7 @@
             <template #default="{ row }">
               <el-switch
                 v-model="row.isVisible"
+                size="small"
                 :active-value="1"
                 :inactive-value="0"
                 @change="onFieldVisibleChange(row)"
@@ -505,6 +508,7 @@
             <template #default="{ row }">
               <el-switch
                 v-model="row.isDisabled"
+                size="small"
                 :active-value="1"
                 :inactive-value="0"
                 :disabled="row.isVisible === 0"
@@ -1412,6 +1416,10 @@ onUnmounted(() => {
   justify-content: flex-end;
   flex-wrap: wrap;
   gap: 12px;
+}
+
+.field-permission-table :deep(.el-table__cell) {
+  padding: 3px 0;
 }
 
 .assigned-user-tags {

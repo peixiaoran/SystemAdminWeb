@@ -3,7 +3,7 @@
     <div class="header-actions">
       <language-switcher class="language-switcher" />
       <div class="user-info">
-        <el-dropdown trigger="click">
+        <el-dropdown trigger="click" popper-class="module-select-dropdown-popper">
           <div class="user-avatar-wrapper">
             <div class="user-avatar">
               <el-avatar
@@ -19,8 +19,12 @@
           </div>
           <template #dropdown>
             <el-dropdown-menu>
-              <el-dropdown-item @click="logout">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="margin-right: 8px;">
+              <el-dropdown-item @click="goPersonalInfo">
+                <el-icon><User /></el-icon>
+                <span>{{ $t('common.personalInfo') }}</span>
+              </el-dropdown-item>
+              <el-dropdown-item class="dropdown-item-divided" @click="logout">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
                   <path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.59L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/>
                 </svg>
                 <span>{{ $t('common.safeLogout') }}</span>
@@ -73,7 +77,7 @@
 import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, reportError } from '@/utils/message'
-import { ArrowDown, Grid } from '@element-plus/icons-vue'
+import { ArrowDown, Grid, User } from '@element-plus/icons-vue'
 import { post } from '@/utils/request'
 import { MODULE_API } from '@/config/api/modulemenu/menu'
 import { useUserStore } from '@/stores/user'
@@ -208,6 +212,33 @@ const enterPMenu = (pmenu) => {
 
   // 跳转到layout页面，然后由layout处理模块路由
   router.push(`/${pmenuIdentifier}`)
+}
+
+// 个人信息
+const goPersonalInfo = () => {
+  const pmenu = pmenues.value.find(item => (item.path || '').split('/').filter(Boolean)[0] === 'systembasicmgmt')
+  if (!pmenu) return
+  const moduleNameCn =
+    pmenu.moduleNameCn ||
+    pmenu.ModuleNameCn ||
+    pmenu.moduleNameCh ||
+    pmenu.ModuleNameCh ||
+    pmenu.moduleName ||
+    pmenu.ModuleName ||
+    ''
+  const moduleNameEn =
+    pmenu.moduleNameEn ||
+    pmenu.ModuleNameEn ||
+    pmenu.moduleName ||
+    pmenu.ModuleName ||
+    ''
+  pmenuStore.setCurrentPMenu(String(pmenu.moduleId), getPMenuName(pmenu), 'systembasicmgmt', moduleNameCn, moduleNameEn)
+  try {
+    localStorage.removeItem('tabs-store')
+  } catch {
+    // localStorage 不可用时忽略，不影响跳转
+  }
+  router.push('/systembasicmgmt/system-basicdata/personalinfo')
 }
 
 // 退出登录
@@ -390,7 +421,7 @@ const logout = async () => {
 }
 
 .pmenu-info h2 {
-  font-size: 18px;
+  font-size: 14px;
   margin: 0 0 12px 0;
   color: #111111;
   font-weight: 700;
@@ -678,44 +709,74 @@ const logout = async () => {
   }
 }
 
-/* 下拉：与语言切换下拉框保持一致 */
-:deep(.el-dropdown-menu) {
-  padding: 8px;
-  border-radius: 12px;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
-  border: 1px solid #ebeef5;
-  min-width: 160px;
+</style>
+
+<!-- 用户下拉菜单弹层（挂载到 body，需用 popper-class 限定） -->
+<style>
+.module-select-dropdown-popper.el-popper.el-dropdown__popper {
+  
+  padding: 4px;
+  border: 1px solid #eceef2;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12), 0 2px 8px rgba(15, 23, 42, 0.06);
 }
 
-:deep(.el-dropdown-menu__item) {
-  padding: 8px 12px;
-  border-radius: 8px;
-  margin-bottom: 4px;
-  font-size: 14px;
-  color: #606266;
+.module-select-dropdown-popper .el-popper__arrow {
+  display: none;
+}
+
+.module-select-dropdown-popper .el-dropdown-menu {
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+
+.module-select-dropdown-popper .el-dropdown-menu__item {
   display: flex;
   align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  margin: 1px 0;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  color: #1f2937;
+  transition: background-color 0.15s ease;
 }
 
-:deep(.el-dropdown-menu__item:not(.is-disabled):focus),
-:deep(.el-dropdown-menu__item:not(.is-disabled):hover) {
-  background-color: var(--el-color-primary-light-9);
-  color: var(--el-color-primary);
+.module-select-dropdown-popper .el-dropdown-menu__item:not(.is-disabled):hover,
+.module-select-dropdown-popper .el-dropdown-menu__item:not(.is-disabled):focus {
+  background-color: #f3f4f6;
+  color: #1f2937;
 }
 
-:deep(.el-dropdown-menu__item i) {
-  margin-right: 8px;
-  font-size: 16px;
-  color: #8c8c8c;
+.module-select-dropdown-popper .el-dropdown-menu__item i,
+.module-select-dropdown-popper .el-dropdown-menu__item svg {
+  flex-shrink: 0;
+  margin-right: 0;
+  color: #4b5563;
+  font-size: 14px;
 }
 
-:deep(.el-dropdown-menu__item:not(.is-disabled):hover i) {
-  color: var(--el-color-primary);
+.module-select-dropdown-popper .el-dropdown-menu__item:not(.is-disabled):hover i,
+.module-select-dropdown-popper .el-dropdown-menu__item:not(.is-disabled):hover svg {
+  color: #1f2937;
 }
 
-:deep(.el-dropdown-menu__item--divided) {
-  border-top: 1px solid var(--el-border-color-lighter);
-  margin-top: 8px;
-  padding-top: 8px;
+.module-select-dropdown-popper .el-dropdown-menu__item.dropdown-item-divided {
+  position: relative;
+  margin-top: 11px;
+}
+
+.module-select-dropdown-popper .el-dropdown-menu__item.dropdown-item-divided::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -6px;
+  height: 1px;
+  background-color: #e5e7eb;
 }
 </style>
