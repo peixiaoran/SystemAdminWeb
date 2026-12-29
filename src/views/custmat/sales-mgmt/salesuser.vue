@@ -78,10 +78,11 @@
 
     <el-dialog v-model="dialogVisible"
                :title="`${$t('custmat.salesuser.mergedDialogTitle')} - ${isEdit ? $t('custmat.salesuser.editSalesUserTitle') : $t('custmat.salesuser.addSalesUserTitle')}`"
-               width="900px"
+               width="min(900px, calc(100% - 32px))"
                :close-on-click-modal="false"
                :append-to-body="true"
                :lock-scroll="true"
+               class="personnel-select-dialog"
                @close="handleDialogClose">
       <div v-loading="dialogLoading">
         <el-form ref="editFormRef"
@@ -106,7 +107,7 @@
 
         <el-form :inline="true"
                  :model="userSelectFilters"
-                 class="conventional-filter-form user-select-filter-form"
+                 class="personnel-select-filters conventional-filter-form user-select-filter-form"
                  role="search"
                  :aria-label="$t('custmat.salesuser.ariaUserSelectLabel')">
           <el-form-item :label="$t('custmat.salesuser.userNo')">

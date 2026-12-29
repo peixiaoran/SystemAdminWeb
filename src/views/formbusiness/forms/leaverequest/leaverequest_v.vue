@@ -394,14 +394,14 @@ import { Share } from '@element-plus/icons-vue'
   import WorkflowDrawer from '../components/workflowdrawer.vue'
   import KeywordHighlightField from '../components/keywordhighlightfield.vue'
   import { post } from '@/utils/request'
-  import { INIT_LEAVEREQUEST_API, GET_LEAVEREQUEST_DETAIL_API, GET_LEAVEREQUEST_DROPDOWN_API, GET_LEAVE_BALANCES_API, GET_FULL_REVIEW_FLOW_API, GET_FORM_NOTIFY_TOKEN_API } from '@/config/api/formbusiness/forms/leaverequest'
+  import { useFormMailEntry } from '@/composables/useFormReviewActions'
+  import { INIT_LEAVEREQUEST_API, GET_LEAVEREQUEST_DETAIL_API, GET_LEAVEREQUEST_DROPDOWN_API, GET_LEAVE_BALANCES_API, GET_FULL_REVIEW_FLOW_API } from '@/config/api/formbusiness/forms/leaverequest'
   import { MODULE_API } from '@/config/api/modulemenu/menu'
   import { calculateLeaveHoursForYear } from '@/utils/leaveHours'
   import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
   import { useRoute, useRouter } from 'vue-router'
   import { useUserStore } from '@/stores/user'
   import { usePMenuStore } from '@/stores/pmenu'
-  import { normalizeRouteLang, persistRouteLanguage } from '@/utils/routeLanguage'
   import { getLocationQueryParam } from '@/utils/hashRouteBootstrap'
   import { resolveRouteKeyword, highlightKeywordHtml } from '@/utils/keywordHighlight'
   import '@/assets/styles/keywordHighlight.css'
@@ -933,7 +933,8 @@ import { Share } from '@element-plus/icons-vue'
       formData.append('years', years.join(','))
       const res = await post(GET_LEAVE_BALANCES_API, formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
-        silentForbiddenError: false
+        silentForbiddenError: false,
+        silentErrorCodes: [400, 403]
       })
 
       if (requestId !== leaveBalanceRequestId) return
@@ -1161,7 +1162,8 @@ import { Share } from '@element-plus/icons-vue'
         headers: {
           'Content-Type': 'multipart/form-data'
         },
-        silentForbiddenError: false
+        silentForbiddenError: false,
+        silentErrorCodes: [400, 403]
       })
 
       const raw = res.data
@@ -1196,7 +1198,8 @@ import { Share } from '@element-plus/icons-vue'
       formData.append('type', String(route.query.type || 'View'))
       const res = await post(GET_LEAVEREQUEST_DETAIL_API, formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
-        silentForbiddenError: false
+        silentForbiddenError: false,
+        silentErrorCodes: [400, 403]
       })
 
       const data = res.data || {}
@@ -1241,7 +1244,8 @@ import { Share } from '@element-plus/icons-vue'
       formData.append('ReviewUserId', String(userStore.userId || ''))
       const res = await post(GET_FULL_REVIEW_FLOW_API, formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
-        silentForbiddenError: false
+        silentForbiddenError: false,
+        silentErrorCodes: [400, 403]
       })
 
       const data = res.data || {}
@@ -1322,45 +1326,12 @@ import { Share } from '@element-plus/icons-vue'
     }
   }
 
-  async function syncRouteLanguage () {
-    const lang = persistRouteLanguage(
-      normalizeRouteLang(route.query.lang ?? route.query.Lang ?? getLocationQueryParam('lang', 'Lang'))
-    )
-    if (!lang) return
-    if (locale.value !== lang) locale.value = lang
-
-    if (route.query.lang != null || route.query.Lang != null) {
-      const restQuery = { ...route.query }
-      delete restQuery.lang
-      delete restQuery.Lang
-      try {
-        await router.replace({ path: route.path, query: restQuery })
-      } catch {
-        /* 重复/取消导航忽略 */
-      }
-    }
-  }
-
-  async function resolveTokenFormId (tokenValue) {
-    try {
-      const formData = new window.FormData()
-      formData.append('token', String(tokenValue))
-      const res = await post(GET_FORM_NOTIFY_TOKEN_API, formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-        silentForbiddenError: false,
-        useServerAuthMessage: true
-      })
-
-      const data = res.data || {}
-      return data.formId ? String(data.formId) : null
-    } catch (error) {
-      if (error.code === 403) showForbiddenResult()
-      if (error.code === 400) showBadRequestResult(error.message)
-
-      reportError(error, t('formbusiness.messages.loadError'))
-      return null
-    }
-  }
+  const { syncRouteLanguage, resolveTokenFormId } = useFormMailEntry({
+    route,
+    router,
+    showForbiddenResult,
+    showBadRequestResult
+  })
 
   onMounted(async () => {
     try {

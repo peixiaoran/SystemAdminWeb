@@ -87,11 +87,11 @@
 
       <el-dialog v-model="dialogVisible"
                  :title="`${$t('systembasicmgmt.userPartTime.mergedDialogTitle')} - ${isEdit ? $t('systembasicmgmt.userPartTime.editPartTimeTitle') : $t('systembasicmgmt.userPartTime.addPartTimeTitle')}`"
-                 width="70%"
+                 width="min(calc(100% - 32px), max(70%, 1280px))"
                  :close-on-click-modal="false"
                  :append-to-body="true"
                  :lock-scroll="true"
-                 class="parttime-dialog"
+                 class="personnel-select-dialog parttime-dialog"
                  @close="handleDialogClose">
         <div class="parttime-dialog-body" v-loading="dialogLoading">
           <el-form ref="editFormRef"
@@ -110,13 +110,13 @@
                                 filterable
                                 :filter-node-method="filterNodeMethod"
                                 @change="handleFormDeptChange"
-                                style="width: 210px"
+                                style="width: 100%"
                                 popper-class="main-dept-filter-popper"
                                 :placeholder="$t('systembasicmgmt.userPartTime.pleaseSelectPartTimeDepartment')" />
               </el-form-item>
               <el-form-item :label="$t('systembasicmgmt.userPartTime.partTimePosition')" prop="partTimePositionId">
                 <el-select v-model="editForm.partTimePositionId"
-                           style="width: 210px"
+                           style="width: 100%"
                            :placeholder="$t('systembasicmgmt.userPartTime.pleaseSelectPartTimePosition')">
                   <el-option v-for="item in positionOptions"
                              :key="item.positionId"
@@ -127,7 +127,7 @@
               <el-form-item :label="$t('systembasicmgmt.userPartTime.startTime')" prop="startTime">
                 <el-date-picker v-model="editForm.startTime"
                                 type="datetime"
-                                style="width: 210px"
+                                style="width: 100%"
                                 :clearable="false"
                                 :placeholder="$t('systembasicmgmt.userPartTime.pleaseSelectStartTime')"
                                 :disabled-date="date => editForm.endTime && formatDateTime(date).slice(0, 10) > editForm.endTime.slice(0, 10)"
@@ -138,7 +138,7 @@
               <el-form-item :label="$t('systembasicmgmt.userPartTime.endTime')" prop="endTime">
                 <el-date-picker v-model="editForm.endTime"
                                 type="datetime"
-                                style="width: 210px"
+                                style="width: 100%"
                                 :clearable="false"
                                 :placeholder="$t('systembasicmgmt.userPartTime.pleaseSelectEndTime')"
                                 :disabled-date="date => editForm.startTime && formatDateTime(date).slice(0, 10) < editForm.startTime.slice(0, 10)"
@@ -153,7 +153,7 @@
 
           <el-form :inline="true"
                    :model="userSelectFilters"
-                   class="conventional-filter-form"
+                   class="personnel-select-filters conventional-filter-form"
                    role="search"
                    :aria-label="$t('systembasicmgmt.userPartTime.ariaUserSelectLabel')">
             <el-form-item :label="$t('systembasicmgmt.userPartTime.userNo')">
@@ -840,15 +840,36 @@ onUnmounted(() => {
 }
 
 .parttime-form-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: center;
-  flex-wrap: wrap;
-  gap: 24px;
+  gap: 16px;
   margin-bottom: 0;
 }
 
 .parttime-form-row .el-form-item {
+  min-width: 0;
   margin-bottom: 0;
+}
+
+.parttime-form-row :deep(.el-form-item__content) {
+  min-width: 0;
+}
+
+@media (max-width: 1100px) {
+  .parttime-form-row .el-form-item {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .parttime-form-row :deep(.el-form-item__label-wrap) {
+    margin-left: 0 !important;
+  }
+
+  .parttime-form-row :deep(.el-form-item__label) {
+    justify-content: flex-start;
+    padding-right: 0;
+  }
 }
 .dialog-footer-row {
   padding-top: 0;

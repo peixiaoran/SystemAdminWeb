@@ -140,8 +140,8 @@
       </div>
     </el-dialog>
 
-    <el-dialog v-model="pickerVisible" :title="t(`formbusiness.workflowhandover.${pickerRole}`)" width="min(1200px, 94vw)" class="handover-picker" append-to-body :lock-scroll="true" draggable :close-on-click-modal="false" @closed="closePicker">
-      <el-form :inline="true" :model="pickerSearch" class="conventional-filter-form picker-filters" @submit.prevent="searchUsers">
+    <el-dialog v-model="pickerVisible" :title="t(`formbusiness.workflowhandover.${pickerRole}`)" width="min(1200px, 94vw)" class="personnel-select-dialog handover-picker" append-to-body :lock-scroll="true" draggable :close-on-click-modal="false" @closed="closePicker">
+      <el-form :inline="true" :model="pickerSearch" class="personnel-select-filters conventional-filter-form picker-filters" @submit.prevent="searchUsers">
         <el-form-item :label="t('formbusiness.workflowhandover.userNo')"><el-input v-model="pickerSearch.userNo" :placeholder="t('formbusiness.workflowhandover.userNo')" clearable @keyup.enter="searchUsers" /></el-form-item>
         <el-form-item :label="t('formbusiness.workflowhandover.userName')"><el-input v-model="pickerSearch.userName" :placeholder="t('formbusiness.workflowhandover.userName')" clearable @keyup.enter="searchUsers" /></el-form-item>
         <el-form-item>

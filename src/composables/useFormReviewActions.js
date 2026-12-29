@@ -3,7 +3,11 @@ import { ElMessage, reportError } from '@/utils/message'
 import i18n from '@/i18n'
 import { post } from '@/utils/request'
 import { isAutomatic } from '@/utils/automatic'
+import { useUserStore } from '@/stores/user'
+import { getLocationQueryParam } from '@/utils/hashRouteBootstrap'
+import { normalizeRouteLang, persistRouteLanguage } from '@/utils/routeLanguage'
 import {
+  GET_FORM_NOTIFY_TOKEN_API,
   GET_REJECT_STEP_DROP_API,
   APPROVE_FORM_API,
   REJECT_FORM_API
@@ -85,6 +89,7 @@ export function useFormReviewActions (options) {
         comment: approvalComment.value || null
       }, {
         silentForbiddenError: false,
+        silentErrorCodes: [403],
         disableAutoLogout: true
       })
 
@@ -92,6 +97,7 @@ export function useFormReviewActions (options) {
       applyAutomaticFlag(res)
       return
     } catch (error) {
+      if (error.code === 403) showForbiddenResult()
       reportError(error)
     } finally {
       approving.value = false
@@ -107,7 +113,8 @@ export function useFormReviewActions (options) {
       formData.append('formId', formId)
       const res = await post(GET_REJECT_STEP_DROP_API, formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
-        silentForbiddenError: false
+        silentForbiddenError: false,
+        silentErrorCodes: [400, 403]
       })
 
       rejectStepDropOptions.value = Array.isArray(res.data) ? res.data : []
@@ -149,7 +156,7 @@ export function useFormReviewActions (options) {
         rejectStepId,
         stepId: getPageStepId(),
         comment: rejectReason || null
-      }, { silentForbiddenError: false })
+      }, { silentForbiddenError: false, silentErrorCodes: [400, 403] })
 
       showResult('success', `${i18nPrefix}.rejectResultTitle`, `${i18nPrefix}.rejectResultSubTitle`)
       applyAutomaticFlag(res)
@@ -174,4 +181,57 @@ export function useFormReviewActions (options) {
     onReject,
     handleRejectConfirm
   }
+}
+
+/** 表单邮件入口：同步语言、换取身份和单据编号 */
+export function useFormMailEntry ({ route, router, showForbiddenResult, showBadRequestResult }) {
+  const userStore = useUserStore()
+
+  async function syncRouteLanguage () {
+    const lang = persistRouteLanguage(
+      normalizeRouteLang(route.query.lang ?? route.query.Lang ?? getLocationQueryParam('lang', 'Lang'))
+    )
+    if (!lang) return
+    i18n.global.locale.value = lang
+    if (route.query.lang == null && route.query.Lang == null) return
+    const query = { ...route.query }
+    delete query.lang
+    delete query.Lang
+    try {
+      await router.replace({ path: route.path, query })
+    } catch {
+      // 忽略重复或取消的导航
+    }
+  }
+
+  async function resolveTokenFormId (tokenValue) {
+    try {
+      const formData = new window.FormData()
+      formData.append('token', String(tokenValue))
+      const res = await post(GET_FORM_NOTIFY_TOKEN_API, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+        silentForbiddenError: false,
+        silentErrorCodes: [400, 403],
+        useServerAuthMessage: true
+      })
+      const data = res.data || {}
+      const formId = data.formId ?? data.FormId
+      if (!formId) throw new Error(i18n.global.t('common.operationFailed'))
+      userStore.setUserInfo({
+        userId: '',
+        loginNo: data.userNo ?? data.UserNo ?? '',
+        userNameCn: data.userNameCn ?? data.UserNameCn ?? '',
+        userNameEn: data.userNameEn ?? data.UserNameEn ?? '',
+        avatar: data.avatarAddress ?? data.AvatarAddress ?? ''
+      })
+      return String(formId)
+    } catch (error) {
+      if (error.code === 403) showForbiddenResult()
+      if (error.code === 400) showBadRequestResult(error.message)
+      reportError(error)
+      return ''
+    }
+  }
+
+  return { syncRouteLanguage, resolveTokenFormId }
 }

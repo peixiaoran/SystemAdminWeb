@@ -27,13 +27,27 @@ export function highlightKeywordHtml (value, keyword) {
 
 /**
  * 富文本 HTML 展示场景（如内容摘要）：解析出的文本节点逐个标黄命中的关键字子串，
- * 不破坏原有标签结构（表格/颜色/对齐等内联样式保持不变）
+ * 仅保留安全标签后高亮文本节点
  */
 export function highlightHtmlContent (html, keyword) {
-  const source = String(html ?? '')
+  const input = String(html ?? '')
+  if (!input || typeof window === 'undefined' || typeof DOMParser === 'undefined') return ''
+  const allowed = new Set(['P', 'BR', 'STRONG', 'B', 'EM', 'I', 'S', 'U', 'MARK', 'SPAN', 'DIV', 'UL', 'OL', 'LI', 'BLOCKQUOTE', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'TABLE', 'TBODY', 'THEAD', 'TFOOT', 'TR', 'TH', 'TD', 'COLGROUP', 'COL', 'HR'])
+  const parsed = new window.DOMParser().parseFromString(input, 'text/html')
+  const clean = document.createElement('div')
+  function copySafe (sourceNode, parent) {
+    if (sourceNode.nodeType === window.Node.TEXT_NODE) {
+      parent.appendChild(document.createTextNode(sourceNode.nodeValue))
+    } else if (sourceNode.nodeType === window.Node.ELEMENT_NODE && allowed.has(sourceNode.tagName)) {
+      const element = document.createElement(sourceNode.tagName.toLowerCase())
+      parent.appendChild(element)
+      sourceNode.childNodes.forEach(child => copySafe(child, element))
+    }
+  }
+  parsed.body.childNodes.forEach(node => copySafe(node, clean))
+  const source = clean.innerHTML
   const kw = String(keyword ?? '').trim()
   if (!kw || !source) return source
-  if (typeof window === 'undefined' || typeof DOMParser === 'undefined') return source
 
   try {
     const parser = new window.DOMParser()

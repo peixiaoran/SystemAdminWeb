@@ -126,11 +126,11 @@
 
     <el-dialog v-model="userSelectDialogVisible"
                :title="`${$t('systembasicmgmt.userAgent.addAgent')} - ${currentUserInfo.userName || ''}`"
-               width="70%"
+               width="min(calc(100% - 32px), max(70%, 900px))"
                :close-on-click-modal="false"
                :append-to-body="true"
                :lock-scroll="true"
-               class="user-select-dialog"
+               class="personnel-select-dialog user-select-dialog"
                @closed="handleUserSelectDialogClosed">
       <div class="user-select-body">
         <el-form ref="agentTimeFormRef"
@@ -143,7 +143,7 @@
             <el-form-item :label="$t('systembasicmgmt.userAgent.startTime')" prop="startTime">
               <el-date-picker v-model="agentTimeRange.startTime"
                               type="datetime"
-                              style="width: 220px"
+                              style="width: 100%"
                               :placeholder="$t('systembasicmgmt.userAgent.pleaseSelectStartTime')"
                               :disabled-date="(date) => agentTimeRange.endTime && date > new Date(agentTimeRange.endTime)"
                               @change="handleStartTimeChange"
@@ -153,7 +153,7 @@
             <el-form-item :label="$t('systembasicmgmt.userAgent.endTime')" prop="endTime">
               <el-date-picker v-model="agentTimeRange.endTime"
                               type="datetime"
-                              style="width: 220px"
+                              style="width: 100%"
                               :placeholder="$t('systembasicmgmt.userAgent.pleaseSelectEndTime')"
                               :disabled-date="(date) => agentTimeRange.startTime && date < new Date(agentTimeRange.startTime)"
                               @change="handleEndTimeChange"
@@ -167,7 +167,7 @@
 
         <el-form :inline="true"
                  :model="userSelectFilters"
-                 class="conventional-filter-form"
+                 class="personnel-select-filters conventional-filter-form"
                  role="search"
                  :aria-label="$t('systembasicmgmt.userAgent.ariaUserSelectLabel')">
           <el-form-item :label="$t('systembasicmgmt.userAgent.userNo')">
@@ -773,15 +773,33 @@ onUnmounted(() => {
 }
 
 .agent-time-form-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 660px;
   align-items: center;
-  flex-wrap: wrap;
   gap: 24px;
   margin-bottom: 0;
 }
 
 .agent-time-form-row .el-form-item {
+  min-width: 0;
   margin-bottom: 0;
+}
+
+.agent-time-form-row :deep(.el-form-item__content) {
+  min-width: 0;
+}
+
+@media (max-width: 600px) {
+  .agent-time-form-row .el-form-item {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .agent-time-form-row :deep(.el-form-item__label) {
+    justify-content: flex-start;
+    padding-right: 0;
+  }
 }
 
 .conventional-table :deep(.el-checkbox) {

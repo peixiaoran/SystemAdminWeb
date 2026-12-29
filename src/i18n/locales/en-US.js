@@ -222,10 +222,6 @@
       getFieldPermissionFailed: 'Failed to get field permissions',
       updateFieldPermissionSuccess: 'Field permissions saved successfully',
       updateFieldPermissionFailed: 'Failed to save field permissions',
-      overwriteAllStepFieldPermission: 'Overwrite All Steps',
-      overwriteAllFieldPermissionConfirm: 'Overwrite the field permissions of all steps under this form type with the current settings? This cannot be undone',
-      overwriteAllFieldPermissionSuccess: 'Field permissions overwritten for all steps',
-      overwriteAllFieldPermissionFailed: 'Failed to overwrite field permissions for all steps',
     },
 
     // Workflow Rule Page Specific

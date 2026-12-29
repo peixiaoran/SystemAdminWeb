@@ -500,6 +500,8 @@ import WorkflowDrawer from '../components/workflowdrawer.vue'
 import KeywordHighlightField from '../components/keywordhighlightfield.vue'
 import CustodianAttachment from './components/custodianattachment.vue'
 import { post } from '@/utils/request'
+import { useFormMailEntry } from '@/composables/useFormReviewActions'
+import { getLocationQueryParam } from '@/utils/hashRouteBootstrap'
 import { MODULE_API } from '@/config/api/modulemenu/menu'
 import { GET_SEALAPPLICATION_API, GET_FULL_REVIEW_FLOW_API } from '@/config/api/formbusiness/forms/sealapplication'
 import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
@@ -702,7 +704,8 @@ async function fetchFullReviewFlow () {
     formData.append('ReviewUserId', String(userStore.userId || ''))
     const res = await post(GET_FULL_REVIEW_FLOW_API, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
-      silentForbiddenError: false
+      silentForbiddenError: false,
+      silentErrorCodes: [400, 403]
     })
 
     const data = res.data || {}
@@ -883,7 +886,8 @@ async function getSealApplicationDetail (formId) {
       new URLSearchParams({ formId: String(formId || ''), type: String(route.query.type || 'View') }),
       {
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        silentForbiddenError: false
+        silentForbiddenError: false,
+        silentErrorCodes: [400, 403]
       }
     )
 
@@ -984,18 +988,38 @@ async function closeCurrentPage () {
   }
 }
 
+const { syncRouteLanguage, resolveTokenFormId } = useFormMailEntry({
+  route,
+  router,
+  showForbiddenResult,
+  showBadRequestResult
+})
+
 onMounted(async () => {
   try {
+    await syncRouteLanguage()
     searchKeyword.value = resolveRouteKeyword(route)
+    const routeToken = route.query.token || route.query.Token || getLocationQueryParam('token', 'Token')
+    if (routeToken) {
+      const tokenFormId = await resolveTokenFormId(routeToken)
+      if (!tokenFormId) return
+      form.formId = tokenFormId
+      await getSealApplicationDetail(tokenFormId)
+      return
+    }
+
     const routeFormId = route.query.formId || route.params?.formId
     if (routeFormId) {
       form.formId = String(routeFormId)
       await getSealApplicationDetail(form.formId)
     }
+  } catch (error) {
+    reportError(error, t('formbusiness.messages.loadError'))
   } finally {
     loading.value = false
   }
 })
+
 </script>
 
 <style scoped>

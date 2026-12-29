@@ -77,9 +77,9 @@
   </el-dialog>
 
   <el-dialog v-model="pickerVisible" :title="t('systembasicmgmt.userInfo.workHandoverTarget')"
-             width="min(1100px, 94vw)" class="work-handover-picker" append-to-body :lock-scroll="true" draggable
+             width="min(1100px, 94vw)" class="personnel-select-dialog work-handover-picker" append-to-body :lock-scroll="true" draggable
              :close-on-click-modal="false" @closed="closePicker">
-    <el-form :inline="true" :model="pickerSearch" class="conventional-filter-form picker-filters" @submit.prevent="searchUsers">
+    <el-form :inline="true" :model="pickerSearch" class="personnel-select-filters conventional-filter-form picker-filters" @submit.prevent="searchUsers">
       <el-form-item :label="t('systembasicmgmt.userInfo.userNo')">
         <el-input v-model="pickerSearch.userNo" :placeholder="t('systembasicmgmt.userInfo.userNo')" clearable @keyup.enter="searchUsers" />
       </el-form-item>

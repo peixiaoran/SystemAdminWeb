@@ -408,8 +408,9 @@ import ReviewLogCard from '../components/reviewlogcard.vue'
 import FormSkeleton from '../components/formskeleton.vue'
 import WorkflowDrawer from '../components/workflowdrawer.vue'
 import RejectDialog from '../components/rejectdialog.vue'
-import { useFormReviewActions } from '@/composables/useFormReviewActions'
+import { useFormReviewActions, useFormMailEntry } from '@/composables/useFormReviewActions'
 import { post } from '@/utils/request'
+import { getLocationQueryParam } from '@/utils/hashRouteBootstrap'
 import {
   INIT_LEAVECANCELL_API,
   GET_LEAVEREQUEST_VIEW_API,
@@ -556,7 +557,8 @@ async function fetchFullReviewFlow () {
     formData.append('ReviewUserId', String(userStore.userId || ''))
     const res = await post(GET_FULL_REVIEW_FLOW_API, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
-      silentForbiddenError: false
+      silentForbiddenError: false,
+      silentErrorCodes: [400, 403]
     })
 
     const data = res.data || {}
@@ -723,7 +725,8 @@ async function getLeaveCancellDetail (formId) {
       new URLSearchParams({ formId: String(formId || ''), type: 'Review' }),
       {
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        silentForbiddenError: false
+        silentForbiddenError: false,
+        silentErrorCodes: [400, 403]
       }
     )
 
@@ -746,7 +749,8 @@ async function initLeaveCancell () {
       new URLSearchParams({ formTypeId: String(route.query.formTypeId || '') }),
       {
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        silentForbiddenError: false
+        silentForbiddenError: false,
+        silentErrorCodes: [400, 403]
       }
     )
 
@@ -962,7 +966,7 @@ async function fetchLeaveRequestList () {
       pageIndex: String(leaveRequestPagination.pageIndex),
       pageSize: String(leaveRequestPagination.pageSize),
       totalCount: String(leaveRequestPagination.totalCount || 0)
-    })
+    }, { silentForbiddenError: false, silentErrorCodes: [400, 403] })
 
     if (requestId !== leaveRequestListRequestId) return
 
@@ -1319,8 +1323,25 @@ async function onApproveAgain () {
   }
 }
 
+const { syncRouteLanguage, resolveTokenFormId } = useFormMailEntry({
+  route,
+  router,
+  showForbiddenResult,
+  showBadRequestResult
+})
+
 onMounted(async () => {
   try {
+    await syncRouteLanguage()
+    const routeToken = route.query.token || route.query.Token || getLocationQueryParam('token', 'Token')
+    if (routeToken) {
+      const tokenFormId = await resolveTokenFormId(routeToken)
+      if (!tokenFormId) return
+      form.formId = tokenFormId
+      await getLeaveCancellDetail(tokenFormId)
+      return
+    }
+
     const routeFormId = route.query.formId || route.params?.formId
     if (routeFormId) {
       form.formId = String(routeFormId)

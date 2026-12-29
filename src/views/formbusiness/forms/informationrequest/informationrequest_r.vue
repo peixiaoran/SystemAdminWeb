@@ -359,13 +359,14 @@
     <el-dialog
       v-model="addReviewDialogVisible"
       :title="t('formbusiness.informationrequest.addReviewDialogTitle')"
-      width="1100px"
+      width="min(1100px, calc(100% - 32px))"
       :close-on-click-modal="false"
       :append-to-body="true"
       destroy-on-close
       @closed="onAddReviewDialogClosed"
+      class="personnel-select-dialog"
     >
-      <el-form :inline="true" class="add-review-filter-form">
+      <el-form :inline="true" class="personnel-select-filters add-review-filter-form">
         <el-form-item :label="t('formbusiness.informationrequest.applicantUserNo')">
           <el-input
             v-model="addReviewFilters.userNo"
@@ -479,7 +480,7 @@ import ReviewLogCard from '../components/reviewlogcard.vue'
 import FormSkeleton from '../components/formskeleton.vue'
 import WorkflowDrawer from '../components/workflowdrawer.vue'
 import RejectDialog from '../components/rejectdialog.vue'
-import { useFormReviewActions } from '@/composables/useFormReviewActions'
+import { useFormReviewActions, useFormMailEntry } from '@/composables/useFormReviewActions'
 import { post } from '@/utils/request'
 import {
   INIT_INFORMATIONREQUEST_API,
@@ -488,7 +489,6 @@ import {
   UPLOAD_FILE_API,
   DELETE_FILE_API,
   GET_FULL_REVIEW_FLOW_API,
-  GET_FORM_NOTIFY_TOKEN_API,
   GET_ADD_REVIEW_USER_PAGE_API,
   INSERT_FORM_ADD_REVIEW_API,
   UPDATE_FORM_ADD_REVIEW_API,
@@ -501,7 +501,6 @@ import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
 import { usePMenuStore } from '@/stores/pmenu'
 import { MODULE_API } from '@/config/api/modulemenu/menu'
-import { normalizeRouteLang, persistRouteLanguage } from '@/utils/routeLanguage'
 import { getLocationQueryParam } from '@/utils/hashRouteBootstrap'
 
 const { t, locale } = i18n.global
@@ -1075,7 +1074,8 @@ async function fetchFullReviewFlow () {
     formData.append('ReviewUserId', String(userStore.userId || ''))
     const res = await post(GET_FULL_REVIEW_FLOW_API, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
-      silentForbiddenError: false
+      silentForbiddenError: false,
+      silentErrorCodes: [400, 403]
     })
 
     const data = res.data || {}
@@ -1209,7 +1209,7 @@ function notifyOpenerRefreshFormPending () {
   }
 }
 
-/** 弹出窗口才能被 window.close() 关闭，否则浏览器会拦截，此时改为跳转回待签核列表 */
+/** 弹出窗口才能被 window.close() 关闭，否则浏览器会拦截，此时改为跳转回待审批列表 */
 function isPopupWindow () {
   try {
     return !!(window.opener && !window.opener.closed)
@@ -1264,7 +1264,7 @@ function viewFormDetail () {
   router.replace({ path: '/formbusiness/forms/informationrequest/informationrequest_v', query })
 }
 
-/** 签核完成后关闭当前页面并通知父页面刷新；非脚本打开的页面关不掉，改为跳转回待签核列表 */
+/** 签核完成后关闭当前页面并通知父页面刷新；非脚本打开的页面关不掉，改为跳转回待审批列表 */
 async function closeCurrentPage () {
   if (isPopupWindow()) {
     notifyOpenerRefreshFormPending()
@@ -1344,7 +1344,8 @@ async function getInformationRequestDetail (formId) {
       new URLSearchParams({ formId: String(formId || ''), type: 'Review' }),
       {
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        silentForbiddenError: false
+        silentForbiddenError: false,
+        silentErrorCodes: [400, 403]
       }
     )
 
@@ -1366,7 +1367,8 @@ async function initInformationRequest () {
     formData.append('formTypeId', currentFormTypeId.value || String(route.query.formTypeId || ''))
     const res = await post(INIT_INFORMATIONREQUEST_API, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
-      silentForbiddenError: false
+      silentForbiddenError: false,
+      silentErrorCodes: [400, 403]
     })
 
     const raw = res.data
@@ -1559,48 +1561,7 @@ async function removeAttachment (file, idx) {
   }
 }
 
-async function syncRouteLanguage () {
-  const lang = persistRouteLanguage(
-    normalizeRouteLang(route.query.lang ?? route.query.Lang ?? getLocationQueryParam('lang', 'Lang'))
-  )
-  if (!lang) return
-  if (locale.value !== lang) locale.value = lang
 
-  if (route.query.lang != null || route.query.Lang != null) {
-    const restQuery = { ...route.query }
-    delete restQuery.lang
-    delete restQuery.Lang
-    try {
-      await router.replace({ path: route.path, query: restQuery })
-    } catch {
-      /* 重复/取消导航忽略 */
-    }
-  }
-}
-
-/** token 换会话并同步 userStore（仅设 loginNo，不设 userId） */
-async function resolveTokenFormId (tokenValue) {
-  try {
-    const formData = new window.FormData()
-    formData.append('token', String(tokenValue))
-    const res = await post(GET_FORM_NOTIFY_TOKEN_API, formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-      silentForbiddenError: false,
-      useServerAuthMessage: true
-    })
-
-    const data = res.data || {}
-    const loginNo = data.loginNo ?? data.userNo ?? data.LoginNo ?? data.UserNo
-    if (loginNo) userStore.loginNo = String(loginNo)
-    return data.formId != null ? String(data.formId) : ''
-  } catch (error) {
-    if (error.code === 403) showForbiddenResult()
-    if (error.code === 400) showBadRequestResult(error.message)
-    reportError(error)
-
-    return ''
-  }
-}
 
 /** 自动审批提示：用户点击后重新载入单据，再手动审批一次 */
 async function onApproveAgain () {
@@ -1618,22 +1579,30 @@ async function onApproveAgain () {
   }
 }
 
+const { syncRouteLanguage, resolveTokenFormId } = useFormMailEntry({
+  route,
+  router,
+  showForbiddenResult,
+  showBadRequestResult
+})
+
 onMounted(async () => {
   try {
     await syncRouteLanguage()
     currentFormTypeId.value = String(route.query.formTypeId || '')
-    loadCategoryOptions()
 
     const routeToken = route.query.token || route.query.Token || getLocationQueryParam('token', 'Token')
     if (routeToken) {
       const tokenFormId = await resolveTokenFormId(String(routeToken))
       if (tokenFormId) {
         form.formId = tokenFormId
+        loadCategoryOptions()
         await getInformationRequestDetail(tokenFormId)
       }
       return
     }
 
+    loadCategoryOptions()
     const routeFormId = route.query.formId || route.params?.formId
     if (routeFormId) {
       form.formId = String(routeFormId)

@@ -38,6 +38,3 @@ export const DELETE_FILE_API = 'FormBusiness/Forms/PublicForm/DeleteAttachment'
 
 // 获取完整签核流程API
 export const GET_FULL_REVIEW_FLOW_API = 'FormBusiness/Forms/PublicForm/GetFullReviewFlow'
-
-// 获取表单通知令牌API
-export const GET_FORM_NOTIFY_TOKEN_API = 'FormBusiness/Forms/PublicForm/GetFormNotifyToken'

@@ -431,13 +431,14 @@
     <el-dialog
       v-model="agentDialogVisible"
       :title="t('formbusiness.leaverequest.selectAgentTitle')"
-      width="1100px"
+      width="min(1100px, calc(100% - 32px))"
       :close-on-click-modal="false"
       :append-to-body="true"
       destroy-on-close
       @closed="handleAgentDialogClosed"
+      class="personnel-select-dialog"
     >
-      <el-form :inline="true" class="agent-filter-form">
+      <el-form :inline="true" class="personnel-select-filters agent-filter-form">
         <el-form-item :label="t('formbusiness.leaverequest.applicantUserNo')">
           <el-input
             v-model="agentFilters.userNo"
@@ -547,9 +548,9 @@ import ReviewLogCard from '../components/reviewlogcard.vue'
 import FormSkeleton from '../components/formskeleton.vue'
 import WorkflowDrawer from '../components/workflowdrawer.vue'
 import RejectDialog from '../components/rejectdialog.vue'
-import { useFormReviewActions } from '@/composables/useFormReviewActions'
+import { useFormReviewActions, useFormMailEntry } from '@/composables/useFormReviewActions'
 import { post } from '@/utils/request'
-import { INIT_LEAVEREQUEST_API, SAVE_LEAVEREQUEST_API, GET_LEAVEREQUEST_DETAIL_API, GET_LEAVEREQUEST_DROPDOWN_API, GET_LEAVE_BALANCES_API, VALIDATE_LEAVE_BALANCE_API, GET_AGENT_USER_INFO_API, UPLOAD_FILE_API, DELETE_FILE_API, GET_FULL_REVIEW_FLOW_API, GET_FORM_NOTIFY_TOKEN_API } from '@/config/api/formbusiness/forms/leaverequest'
+import { INIT_LEAVEREQUEST_API, SAVE_LEAVEREQUEST_API, GET_LEAVEREQUEST_DETAIL_API, GET_LEAVEREQUEST_DROPDOWN_API, GET_LEAVE_BALANCES_API, VALIDATE_LEAVE_BALANCE_API, GET_AGENT_USER_INFO_API, UPLOAD_FILE_API, DELETE_FILE_API, GET_FULL_REVIEW_FLOW_API } from '@/config/api/formbusiness/forms/leaverequest'
 import { UPLOAD_API_TIMEOUT } from '@/config/api/base'
 import { MODULE_API } from '@/config/api/modulemenu/menu'
 import {
@@ -562,7 +563,6 @@ import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
 import { usePMenuStore } from '@/stores/pmenu'
-import { normalizeRouteLang, persistRouteLanguage } from '@/utils/routeLanguage'
 import { getLocationQueryParam } from '@/utils/hashRouteBootstrap'
 
 const { t, tm, locale } = i18n.global
@@ -1044,7 +1044,8 @@ async function fetchLeaveBalances () {
     formData.append('years', years.join(','))
     const res = await post(GET_LEAVE_BALANCES_API, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
-      silentForbiddenError: false
+      silentForbiddenError: false,
+      silentErrorCodes: [400, 403]
     })
 
     if (requestId !== leaveBalanceRequestId) return
@@ -1463,7 +1464,8 @@ async function initLeaveRequest () {
       headers: {
         'Content-Type': 'multipart/form-data'
       },
-      silentForbiddenError: false
+      silentForbiddenError: false,
+      silentErrorCodes: [400, 403]
     })
 
     const raw = res.data
@@ -1498,7 +1500,8 @@ async function getLeaveRequestDetail (id) {
     formData.append('type', 'Review')
     const res = await post(GET_LEAVEREQUEST_DETAIL_API, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
-      silentForbiddenError: false
+      silentForbiddenError: false,
+      silentErrorCodes: [400, 403]
     })
 
     const data = res.data || {}
@@ -1624,7 +1627,8 @@ async function fetchFullReviewFlow () {
     formData.append('ReviewUserId', String(userStore.userId || ''))
     const res = await post(GET_FULL_REVIEW_FLOW_API, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
-      silentForbiddenError: false
+      silentForbiddenError: false,
+      silentErrorCodes: [400, 403]
     })
 
     const data = res.data || {}
@@ -1708,7 +1712,7 @@ async function fetchAgentUserList (showLoading = true) {
       pageIndex: String(agentPagination.pageIndex),
       pageSize: String(agentPagination.pageSize),
       totalCount: String(agentPagination.totalCount || 0)
-    })
+    }, { silentForbiddenError: false, silentErrorCodes: [400, 403] })
 
     if (requestId !== agentListRequestId) return
 
@@ -1980,57 +1984,7 @@ async function removeAttachment (file, idx) {
   }
 }
 
-async function syncRouteLanguage () {
-  const lang = persistRouteLanguage(
-    normalizeRouteLang(route.query.lang ?? route.query.Lang ?? getLocationQueryParam('lang', 'Lang'))
-  )
-  if (!lang) return
-  if (locale.value !== lang) locale.value = lang
 
-  if (route.query.lang != null || route.query.Lang != null) {
-    const restQuery = { ...route.query }
-    delete restQuery.lang
-    delete restQuery.Lang
-    try {
-      await router.replace({ path: route.path, query: restQuery })
-    } catch {
-      /* 重复/取消导航忽略 */
-    }
-  }
-}
-
-/** token 换会话并同步 userStore（仅设 loginNo，不设 userId） */
-async function resolveTokenFormId (tokenValue) {
-  try {
-    const formData = new window.FormData()
-    formData.append('token', String(tokenValue))
-    const res = await post(GET_FORM_NOTIFY_TOKEN_API, formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-      silentForbiddenError: false,
-      useServerAuthMessage: true
-    })
-
-    const data = res.data || {}
-    const formId = data.formId ? String(data.formId) : null
-    if (!formId) return null
-
-    userStore.setUserInfo({
-      userId: '',
-      loginNo: data.userNo || '',
-      userNameCn: data.userNameCn || '',
-      userNameEn: data.userNameEn || '',
-      avatar: data.avatarAddress || ''
-    })
-
-    return formId
-  } catch (error) {
-    if (error.code === 403) showForbiddenResult()
-    if (error.code === 400) showBadRequestResult(error.message)
-
-    reportError(error, t('formbusiness.messages.loadError'))
-    return null
-  }
-}
 
 /** 自动审批提示：用户点击后重新载入单据，再手动审批一次 */
 async function onApproveAgain () {
@@ -2047,6 +2001,13 @@ async function onApproveAgain () {
     loading.value = false
   }
 }
+
+const { syncRouteLanguage, resolveTokenFormId } = useFormMailEntry({
+  route,
+  router,
+  showForbiddenResult,
+  showBadRequestResult
+})
 
 onMounted(async () => {
   try {

@@ -308,10 +308,10 @@ import FormSkeleton from '../components/formskeleton.vue'
 import WorkflowDrawer from '../components/workflowdrawer.vue'
 import KeywordHighlightField from '../components/keywordhighlightfield.vue'
 import { post } from '@/utils/request'
+import { useFormMailEntry } from '@/composables/useFormReviewActions'
 import {
   GET_OVERSEASTRIPAPP_API,
   GET_FULL_REVIEW_FLOW_API,
-  GET_FORM_NOTIFY_TOKEN_API,
   GET_SITE_DROP_API
 } from '@/config/api/formbusiness/forms/overseastripapp'
 import { MODULE_API } from '@/config/api/modulemenu/menu'
@@ -319,7 +319,6 @@ import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
 import { usePMenuStore } from '@/stores/pmenu'
-import { normalizeRouteLang, persistRouteLanguage } from '@/utils/routeLanguage'
 import { getLocationQueryParam } from '@/utils/hashRouteBootstrap'
 import { resolveRouteKeyword, highlightKeywordHtml } from '@/utils/keywordHighlight'
 import '@/assets/styles/keywordHighlight.css'
@@ -514,7 +513,8 @@ async function fetchFullReviewFlow () {
     formData.append('ReviewUserId', String(userStore.userId || ''))
     const res = await post(GET_FULL_REVIEW_FLOW_API, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
-      silentForbiddenError: false
+      silentForbiddenError: false,
+      silentErrorCodes: [400, 403]
     })
 
     const data = res.data || {}
@@ -732,7 +732,8 @@ async function getOverseasTripAppDetail (formId) {
       new URLSearchParams({ formId: String(formId || ''), type: String(route.query.type || 'View') }),
       {
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        silentForbiddenError: false
+        silentForbiddenError: false,
+        silentErrorCodes: [400, 403]
       }
     )
 
@@ -782,66 +783,31 @@ async function handleDownload (file) {
   }
 }
 
-async function syncRouteLanguage () {
-  const lang = persistRouteLanguage(
-    normalizeRouteLang(route.query.lang ?? route.query.Lang ?? getLocationQueryParam('lang', 'Lang'))
-  )
-  if (!lang) return
-  if (locale.value !== lang) locale.value = lang
-
-  if (route.query.lang != null || route.query.Lang != null) {
-    const restQuery = { ...route.query }
-    delete restQuery.lang
-    delete restQuery.Lang
-    try {
-      await router.replace({ path: route.path, query: restQuery })
-    } catch {
-      /* 重复/取消导航忽略 */
-    }
-  }
-}
-
-/** token 换会话并同步 userStore（仅设 loginNo，不设 userId） */
-async function resolveTokenFormId (tokenValue) {
-  try {
-    const formData = new window.FormData()
-    formData.append('token', String(tokenValue))
-    const res = await post(GET_FORM_NOTIFY_TOKEN_API, formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-      silentForbiddenError: false,
-      useServerAuthMessage: true
-    })
-
-    const data = res.data || {}
-    const loginNo = data.loginNo ?? data.userNo ?? data.LoginNo ?? data.UserNo
-    if (loginNo) userStore.loginNo = String(loginNo)
-    return data.formId != null ? String(data.formId) : ''
-  } catch (error) {
-    if (error.code === 403) showForbiddenResult()
-    if (error.code === 400) showBadRequestResult(error.message)
-    reportError(error)
-
-    return ''
-  }
-}
+const { syncRouteLanguage, resolveTokenFormId } = useFormMailEntry({
+  route,
+  router,
+  showForbiddenResult,
+  showBadRequestResult
+})
 
 onMounted(async () => {
   try {
     await syncRouteLanguage()
     loading.value = true
     searchKeyword.value = resolveRouteKeyword(route)
-    loadSiteOptions()
 
     const routeToken = route.query.token || route.query.Token || getLocationQueryParam('token', 'Token')
     if (routeToken) {
       const tokenFormId = await resolveTokenFormId(String(routeToken))
       if (tokenFormId) {
         form.formId = tokenFormId
+        loadSiteOptions()
         await getOverseasTripAppDetail(tokenFormId)
       }
       return
     }
 
+    loadSiteOptions()
     const routeFormId = route.query.formId || route.params?.formId
     if (routeFormId) {
       form.formId = String(routeFormId)

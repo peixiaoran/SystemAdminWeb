@@ -368,13 +368,14 @@
     <el-dialog
       v-model="userSelectDialogVisible"
       :title="$t('formbusiness.workflowstep.selectUser')"
-      width="70%"
+      width="min(calc(100% - 32px), max(70%, 900px))"
       :close-on-click-modal="false"
       :append-to-body="true"
       :lock-scroll="true"
+      class="personnel-select-dialog"
     >
       <div class="user-select-body">
-        <el-form :inline="true" :model="userSearchForm" class="conventional-filter-form" @submit.prevent="handleSearchUser">
+        <el-form :inline="true" :model="userSearchForm" class="personnel-select-filters conventional-filter-form" @submit.prevent="handleSearchUser">
           <el-form-item :label="$t('formbusiness.workflowstep.userNo')">
             <el-input v-model="userSearchForm.userNo" clearable style="width: 220px" :placeholder="$t('formbusiness.workflowstep.userNo')" @keyup.enter="handleSearchUser" />
           </el-form-item>
@@ -514,15 +515,6 @@
       </div>
       <template #footer>
         <div class="field-permission-footer">
-          <el-button
-            type="warning"
-            plain
-            :loading="overwriteAllSubmitting"
-            :disabled="!stepFieldPermissionList.length"
-            @click="handleOverwriteAllStepFieldPermission"
-          >
-            {{ $t('formbusiness.workflowstep.overwriteAllStepFieldPermission') }}
-          </el-button>
           <span class="dialog-footer">
             <el-button @click="fieldPermissionDialogVisible = false">{{ $t('common.cancel') }}</el-button>
             <el-button type="primary" :loading="fieldPermissionSubmitting" @click="submitFieldPermission">
@@ -559,8 +551,7 @@ import {
   GET_WORKFLOWSTEP_ENTITY_API,
   UPDATE_WORKFLOWSTEP_API,
   GET_STEP_FIELD_PERMISSION_LIST_API,
-  UPDATE_STEP_FIELD_PERMISSION_API,
-  UPDATE_ALL_STEP_FIELD_PERMISSION_API
+  UPDATE_STEP_FIELD_PERMISSION_API
 } from '@/config/api/formbusiness/form-workflow/workflowstep.js'
 import { useI18n } from 'vue-i18n'
 
@@ -643,7 +634,6 @@ const fieldPermissionDialogVisible = ref(false)
 const stepFieldPermissionList = ref([])
 const stepFieldPermissionLoading = ref(false)
 const fieldPermissionSubmitting = ref(false)
-const overwriteAllSubmitting = ref(false)
 const fieldPermissionStepId = ref('')
 const fieldPermissionFormTypeId = ref('')
 const addStepForm = reactive({
@@ -910,42 +900,6 @@ const submitFieldPermission = async () => {
     reportError(error, t('formbusiness.workflowstep.updateFieldPermissionFailed'))
   } finally {
     fieldPermissionSubmitting.value = false
-  }
-}
-
-// 用当前弹窗内的栏位权限设置覆盖该表单类别下所有步骤（不区分 stepId）
-const handleOverwriteAllStepFieldPermission = async () => {
-  if (!stepFieldPermissionList.value.length || !fieldPermissionFormTypeId.value) return
-
-  try {
-    await ElMessageBox.confirm(
-      t('formbusiness.workflowstep.overwriteAllFieldPermissionConfirm'),
-      t('common.tip'),
-      { type: 'warning' }
-    )
-  } catch {
-    return
-  }
-
-  overwriteAllSubmitting.value = true
-  try {
-    const payload = stepFieldPermissionList.value.map((row) => ({
-      fieldId: row.fieldId,
-      isVisible: row.isVisible,
-      isDisabled: row.isDisabled
-    }))
-    const response = await post(
-      UPDATE_ALL_STEP_FIELD_PERMISSION_API,
-      payload,
-      { params: { formTypeId: fieldPermissionFormTypeId.value } }
-    )
-
-    showMessage(response.message || t('formbusiness.workflowstep.overwriteAllFieldPermissionSuccess'), 'success')
-    fieldPermissionDialogVisible.value = false
-  } catch (error) {
-    reportError(error, t('formbusiness.workflowstep.overwriteAllFieldPermissionFailed'))
-  } finally {
-    overwriteAllSubmitting.value = false
   }
 }
 
@@ -1455,7 +1409,7 @@ onUnmounted(() => {
 .field-permission-footer {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   flex-wrap: wrap;
   gap: 12px;
 }

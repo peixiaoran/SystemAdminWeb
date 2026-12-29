@@ -734,13 +734,14 @@
     <el-dialog
       v-model="addReviewDialogVisible"
       :title="t('formbusiness.sealapplication.addReviewDialogTitle')"
-      width="1100px"
+      width="min(1100px, calc(100% - 32px))"
       :close-on-click-modal="false"
       :append-to-body="true"
       destroy-on-close
       @closed="onAddReviewDialogClosed"
+      class="personnel-select-dialog"
     >
-      <el-form :inline="true" class="add-review-filter-form">
+      <el-form :inline="true" class="personnel-select-filters add-review-filter-form">
         <el-form-item :label="t('formbusiness.sealapplication.applicantUserNo')">
           <el-input
             v-model="addReviewFilters.userNo"
@@ -856,8 +857,9 @@ import ReviewLogCard from '../components/reviewlogcard.vue'
 import FormSkeleton from '../components/formskeleton.vue'
 import WorkflowDrawer from '../components/workflowdrawer.vue'
 import RejectDialog from '../components/rejectdialog.vue'
-import { useFormReviewActions } from '@/composables/useFormReviewActions'
+import { useFormReviewActions, useFormMailEntry } from '@/composables/useFormReviewActions'
 import service, { post } from '@/utils/request'
+import { getLocationQueryParam } from '@/utils/hashRouteBootstrap'
 import {
   GET_SEAL_DROP_API,
   INIT_SEALAPPLICATION_API,
@@ -1874,7 +1876,8 @@ async function getSealApplicationDetail (formId) {
       new URLSearchParams({ formId: String(formId || ''), type: 'Review' }),
       {
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        silentForbiddenError: false
+        silentForbiddenError: false,
+        silentErrorCodes: [400, 403]
       }
     )
 
@@ -1896,7 +1899,8 @@ async function initSealApplication () {
       new URLSearchParams({ formTypeId: String(route.query.formTypeId || '') }),
       {
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        silentForbiddenError: false
+        silentForbiddenError: false,
+        silentErrorCodes: [400, 403]
       }
     )
 
@@ -2000,7 +2004,7 @@ async function saveSealRequest (payload) {
 
 async function validateSealBeforeAction (payload) {
   try {
-    const res = await post(VALIDATE_SEALAPPLICATION_API, payload, { silentForbiddenError: false })
+    const res = await post(VALIDATE_SEALAPPLICATION_API, payload, { silentForbiddenError: false, silentErrorCodes: [403] })
     if (res.data === false) {
       showFormActionNotice(res?.message || t('formbusiness.sealapplication.submitFailed'), 'warning')
       return false
@@ -2205,7 +2209,8 @@ async function fetchFullReviewFlow () {
     formData.append('ReviewUserId', String(userStore.userId || ''))
     const res = await post(GET_FULL_REVIEW_FLOW_API, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
-      silentForbiddenError: false
+      silentForbiddenError: false,
+      silentErrorCodes: [400, 403]
     })
 
     const data = res.data || {}
@@ -2357,8 +2362,26 @@ async function removeAttachment (file, idx) {
   }
 }
 
+const { syncRouteLanguage, resolveTokenFormId } = useFormMailEntry({
+  route,
+  router,
+  showForbiddenResult,
+  showBadRequestResult
+})
+
 onMounted(async () => {
   try {
+    await syncRouteLanguage()
+    const routeToken = route.query.token || route.query.Token || getLocationQueryParam('token', 'Token')
+    if (routeToken) {
+      const tokenFormId = await resolveTokenFormId(routeToken)
+      if (!tokenFormId) return
+      form.formId = tokenFormId
+      await fetchSealDrop()
+      await getSealApplicationDetail(tokenFormId)
+      return
+    }
+
     await fetchSealDrop()
     const routeFormId = route.query.formId || route.params?.formId
     if (routeFormId) {
@@ -2373,6 +2396,7 @@ onMounted(async () => {
     loading.value = false
   }
 })
+
 </script>
 
 <style scoped>

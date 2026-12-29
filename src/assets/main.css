@@ -153,6 +153,95 @@ html, body {
   margin-left: auto;
 }
 
+/* 人员选择弹窗共用布局 */
+.personnel-select-dialog.el-dialog {
+  max-width: calc(100% - 32px);
+}
+
+.personnel-select-dialog .personnel-select-filters.el-form {
+  display: grid;
+  grid-template-columns: minmax(0, 320px) minmax(0, 320px) max-content;
+  align-items: center;
+  gap: 12px 16px;
+}
+
+.personnel-select-dialog .personnel-select-filters .el-form-item {
+  min-width: 0;
+  margin: 0;
+}
+
+.personnel-select-dialog .el-form-item__content {
+  min-width: 0;
+}
+
+.personnel-select-dialog .el-select {
+  max-width: 100%;
+}
+
+.personnel-select-dialog .personnel-select-filters .el-input {
+  width: 100% !important;
+  min-width: 0;
+}
+
+.personnel-select-dialog .dialog-footer-row {
+  flex-wrap: wrap;
+  gap: 12px 16px;
+}
+
+.personnel-select-dialog .dialog-footer-pagination {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.personnel-select-dialog .dialog-footer-pagination .el-pagination {
+  flex-shrink: 0;
+}
+
+.personnel-select-dialog .picker-actions {
+  margin-left: auto;
+}
+
+@media (max-width: 640px) {
+  .personnel-select-dialog .personnel-select-filters.el-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .personnel-select-dialog .personnel-select-filters .el-form-item {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .personnel-select-dialog .personnel-select-filters .el-form-item__label {
+    justify-content: flex-start;
+  }
+
+  .personnel-select-dialog .personnel-select-filters .el-form-item:last-child {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
+}
+
+@media (max-height: 760px) {
+  .personnel-select-dialog.el-dialog {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - 32px);
+    margin: 16px auto;
+  }
+
+  .personnel-select-dialog .el-dialog__header,
+  .personnel-select-dialog .el-dialog__footer {
+    flex-shrink: 0;
+  }
+
+  .personnel-select-dialog .el-dialog__body {
+    min-height: 0;
+    overflow-y: auto;
+  }
+}
+
 /* 响应式调整 */
 @media screen and (max-width: 768px) {
   .table-toolbar {
