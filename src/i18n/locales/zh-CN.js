@@ -135,7 +135,7 @@
     },
 
     // 流程步骤配置
-    workflowhandover: {
+    reviewhandover: {
       affectedTasks: '待交接审批任务',
       items: '{count} 项',
       emptyBeforePreview: '选择交接双方后自动显示受影响项',
@@ -1605,7 +1605,7 @@
     formTypeField: '表单栏位维护',
     formworkflow: '表单流程配置',
     workflowstep: '流程步骤维护',
-    workflowhandover: '审批人员交接',
+    reviewhandover: '审批人员交接',
     workflowrule: '流程规则维护',
     workflowrulestep: '流程规则步骤',
     formoperate: '表单操作',
@@ -1748,7 +1748,7 @@
       Employed: '在职',
       Resigned: '离职',
       isFreeze: '是否冻结',
-      isReview: '签核状态',
+      isReview: '审批状态',
       isRealtimeNotification: '实时邮件通知',
       isScheduledNotification: '定时邮件通知',
       noticeLanguage: '语言',
@@ -1844,7 +1844,7 @@
       userName: '用户姓名',
       department: '部门',
       position: '职级',
-      isReview: '签核状态',
+      isReview: '审批状态',
       isAgent: '代理其他用户',
       operation: '操作',
       pleaseEnterUserNo: '请输入用户工号',
@@ -2253,7 +2253,7 @@
       labor: '职业',
       partTimeDepartment: '兼任部门',
       partTimePosition: '兼任职级',
-      isReview: '是否签核',
+      isReview: '是否审批',
       startTime: '开始时间',
       endTime: '结束时间',
       operation: '操作',

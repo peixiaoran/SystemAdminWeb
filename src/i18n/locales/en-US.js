@@ -134,7 +134,7 @@
     },
 
     // Workflow Step Page Specific
-    workflowhandover: {
+    reviewhandover: {
       affectedTasks: 'Pending approvals to transfer',
       items: '{count} items',
       emptyBeforePreview: 'Affected items will be shown after selecting both users',
@@ -1604,7 +1604,7 @@
     formTypeField: 'Form Field',
     formworkflow: 'Form Workflow',
     workflowstep: 'Workflow Step',
-    workflowhandover: 'Approval Handover',
+    reviewhandover: 'Review Handover',
     workflowrule: 'Workflow Rule',
     workflowrulestep: 'Wf Rule Step',
     formoperate: 'Form Operation',

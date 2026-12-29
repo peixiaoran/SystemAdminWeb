@@ -2,43 +2,43 @@
   <div class="conventional-table-container">
     <el-card class="conventional-card">
       <el-form :inline="true" :model="filters" class="conventional-filter-form" role="search" @submit.prevent="searchRecords">
-        <el-form-item :label="t('formbusiness.workflowhandover.sourceUserNo')">
+        <el-form-item :label="t('formbusiness.reviewhandover.sourceUserNo')">
           <el-input v-model="filters.sourceUserNo" style="width: 220px" clearable
-                    :placeholder="t('formbusiness.workflowhandover.sourceUserNoPlaceholder')" @keyup.enter="searchRecords" />
+                    :placeholder="t('formbusiness.reviewhandover.sourceUserNoPlaceholder')" @keyup.enter="searchRecords" />
         </el-form-item>
-        <el-form-item :label="t('formbusiness.workflowhandover.targetUserNo')">
+        <el-form-item :label="t('formbusiness.reviewhandover.targetUserNo')">
           <el-input v-model="filters.targetUserNo" style="width: 220px" clearable
-                    :placeholder="t('formbusiness.workflowhandover.targetUserNoPlaceholder')" @keyup.enter="searchRecords" />
+                    :placeholder="t('formbusiness.reviewhandover.targetUserNoPlaceholder')" @keyup.enter="searchRecords" />
         </el-form-item>
         <el-form-item class="form-button-group">
           <el-button type="primary" plain @click="searchRecords">{{ t('common.search') }}</el-button>
           <el-button plain @click="resetRecords">{{ t('common.reset') }}</el-button>
         </el-form-item>
         <el-form-item class="form-right-button">
-          <el-button type="primary" @click="openHandover">{{ t('formbusiness.workflowhandover.handoverButton') }}</el-button>
+          <el-button type="primary" @click="openHandover">{{ t('formbusiness.reviewhandover.handoverButton') }}</el-button>
         </el-form-item>
       </el-form>
 
       <div class="table-container">
         <el-table :data="records" v-loading="recordsLoading" border stripe class="conventional-table"
                   :header-cell-style="{ background: '#f5f7fa' }" :empty-text="t('common.noData')">
-          <el-table-column type="index" :index="recordIndex" :label="t('formbusiness.workflowhandover.index')" width="70" align="center" />
-          <el-table-column :label="t('formbusiness.workflowhandover.sourceUser')" min-width="200" show-overflow-tooltip>
+          <el-table-column type="index" :index="recordIndex" :label="t('formbusiness.reviewhandover.index')" width="70" align="center" />
+          <el-table-column :label="t('formbusiness.reviewhandover.sourceUser')" min-width="200" show-overflow-tooltip>
             <template #default="{ row }">{{ userDisplay(row.sourceUserNo, row.sourceUserName) }}</template>
           </el-table-column>
-          <el-table-column :label="t('formbusiness.workflowhandover.targetUser')" min-width="200" show-overflow-tooltip>
+          <el-table-column :label="t('formbusiness.reviewhandover.targetUser')" min-width="200" show-overflow-tooltip>
             <template #default="{ row }">{{ userDisplay(row.targetUserNo, row.targetUserName) }}</template>
           </el-table-column>
-          <el-table-column prop="affectedCount" :label="t('formbusiness.workflowhandover.affectedCount')" width="150" align="center" />
-          <el-table-column :label="t('formbusiness.workflowhandover.operator')" min-width="180" show-overflow-tooltip>
+          <el-table-column prop="affectedCount" :label="t('formbusiness.reviewhandover.affectedCount')" width="150" align="center" />
+          <el-table-column :label="t('formbusiness.reviewhandover.operator')" min-width="180" show-overflow-tooltip>
             <template #default="{ row }">{{ userDisplay(row.operationUserNo, row.operationUserName) }}</template>
           </el-table-column>
-          <el-table-column prop="handoverDate" :label="t('formbusiness.workflowhandover.handoverTime')" min-width="180" align="center">
+          <el-table-column prop="handoverDate" :label="t('formbusiness.reviewhandover.handoverTime')" min-width="180" align="center">
             <template #default="{ row }">{{ formatDateTime(row.handoverDate) }}</template>
           </el-table-column>
           <el-table-column :label="t('common.operation')" width="140" align="center" fixed="right">
             <template #default="{ row }">
-              <el-button size="small" type="primary" plain @click="openDetail(row)">{{ t('formbusiness.workflowhandover.viewDetail') }}</el-button>
+              <el-button size="small" type="primary" plain @click="openDetail(row)">{{ t('formbusiness.reviewhandover.viewDetail') }}</el-button>
             </template>
           </el-table-column>
         </el-table>
@@ -51,7 +51,7 @@
       </div>
     </el-card>
 
-    <el-dialog v-model="handoverVisible" :title="t('formbusiness.workflowhandover.pending')" width="min(1100px, 94vw)"
+    <el-dialog v-model="handoverVisible" :title="t('formbusiness.reviewhandover.pending')" width="min(1100px, 94vw)"
                class="handover-dialog" append-to-body :modal="true" :lock-scroll="true" draggable
                :close-on-click-modal="false" :close-on-press-escape="!saving" :show-close="!saving" @closed="resetHandover">
       <section class="handover-panel">
@@ -63,7 +63,7 @@
                 <button type="button" class="person-selector" :class="{ 'is-selected': source }" :disabled="saving" @click="openPicker('source')">
                   <span class="person-icon"><el-icon><User /></el-icon></span>
                   <span class="person-content">
-                    <span class="person-label">{{ t('formbusiness.workflowhandover.source') }}</span>
+                    <span class="person-label">{{ t('formbusiness.reviewhandover.source') }}</span>
                     <span class="person-name" :class="{ 'is-placeholder': !source }">{{ source ? userName(source) || source.userNo : t('common.pleaseSelect') }}</span>
                     <span v-if="source" class="person-detail" :title="personDetail(source)">{{ personDetail(source) }}</span>
                   </span>
@@ -72,17 +72,17 @@
               </template>
               <div class="relation-panel" v-loading="relationsLoading">
                 <div class="relation-row">
-                  <span class="relation-label">{{ t('formbusiness.workflowhandover.agentRelation') }}</span>
+                  <span class="relation-label">{{ t('formbusiness.reviewhandover.agentRelation') }}</span>
                   <span class="relation-values">
                     <span v-for="(item, index) in sourceRelations.agents" :key="`agent-${index}`" class="relation-item">{{ agentRelationText(item) }}</span>
-                    <span v-if="!sourceRelations.agents.length" class="relation-empty">{{ t('formbusiness.workflowhandover.none') }}</span>
+                    <span v-if="!sourceRelations.agents.length" class="relation-empty">{{ t('formbusiness.reviewhandover.none') }}</span>
                   </span>
                 </div>
                 <div class="relation-row">
-                  <span class="relation-label">{{ t('formbusiness.workflowhandover.partTimeRelation') }}</span>
+                  <span class="relation-label">{{ t('formbusiness.reviewhandover.partTimeRelation') }}</span>
                   <span class="relation-values">
                     <span v-for="(item, index) in sourceRelations.partTimes" :key="`part-time-${index}`" class="relation-item">{{ partTimeRelationText(item) }}</span>
-                    <span v-if="!sourceRelations.partTimes.length" class="relation-empty">{{ t('formbusiness.workflowhandover.none') }}</span>
+                    <span v-if="!sourceRelations.partTimes.length" class="relation-empty">{{ t('formbusiness.reviewhandover.none') }}</span>
                   </span>
                 </div>
               </div>
@@ -94,7 +94,7 @@
                     :disabled="saving" @click="openPicker('target')">
               <span class="person-icon"><el-icon><UserFilled /></el-icon></span>
               <span class="person-content">
-                <span class="person-label">{{ t('formbusiness.workflowhandover.target') }}</span>
+                <span class="person-label">{{ t('formbusiness.reviewhandover.target') }}</span>
                 <span class="person-name" :class="{ 'is-placeholder': !target }">{{ target ? userName(target) || target.userNo : t('common.pleaseSelect') }}</span>
                 <span v-if="target" class="person-detail" :title="personDetail(target)">{{ personDetail(target) }}</span>
               </span>
@@ -104,15 +104,15 @@
         </div>
         <div class="handover-actions">
           <el-button type="primary" :disabled="!canExecute" :loading="saving" @click="execute">
-            {{ t('formbusiness.workflowhandover.execute') }}
+            {{ t('formbusiness.reviewhandover.execute') }}
           </el-button>
         </div>
       </section>
 
       <div class="results-heading">
         <div class="results-title">
-          <h3>{{ t('formbusiness.workflowhandover.affectedTasks') }}</h3>
-          <span v-if="hasPreview" class="results-count">{{ t('formbusiness.workflowhandover.items', { count: previewPage.totalCount }) }}</span>
+          <h3>{{ t('formbusiness.reviewhandover.affectedTasks') }}</h3>
+          <span v-if="hasPreview" class="results-count">{{ t('formbusiness.reviewhandover.items', { count: previewPage.totalCount }) }}</span>
         </div>
       </div>
       <div class="table-container handover-table-wrap">
@@ -120,16 +120,16 @@
                   :row-key="previewRowKey" @selection-change="handlePreviewSelection"
                   :header-cell-style="{ background: 'var(--el-fill-color-light)' }">
           <el-table-column type="selection" width="48" align="center" :reserve-selection="true" />
-          <el-table-column prop="formNo" :label="t('formbusiness.workflowhandover.formNo')" min-width="180" show-overflow-tooltip />
-          <el-table-column prop="formTypeName" :label="t('formbusiness.workflowhandover.formType')" min-width="160" show-overflow-tooltip />
-          <el-table-column prop="applyUserName" :label="t('formbusiness.workflowhandover.applyUserName')" min-width="130" show-overflow-tooltip />
-          <el-table-column prop="applyUserDeptName" :label="t('formbusiness.workflowhandover.applyUserDeptName')" min-width="200" show-overflow-tooltip />
-          <el-table-column prop="stepName" :label="t('formbusiness.workflowhandover.step')" min-width="180" show-overflow-tooltip />
-          <el-table-column :label="t('formbusiness.workflowhandover.mode')" width="140" align="center">
+          <el-table-column prop="formNo" :label="t('formbusiness.reviewhandover.formNo')" min-width="180" show-overflow-tooltip />
+          <el-table-column prop="formTypeName" :label="t('formbusiness.reviewhandover.formType')" min-width="160" show-overflow-tooltip />
+          <el-table-column prop="applyUserName" :label="t('formbusiness.reviewhandover.applyUserName')" min-width="130" show-overflow-tooltip />
+          <el-table-column prop="applyUserDeptName" :label="t('formbusiness.reviewhandover.applyUserDeptName')" min-width="200" show-overflow-tooltip />
+          <el-table-column prop="stepName" :label="t('formbusiness.reviewhandover.step')" min-width="180" show-overflow-tooltip />
+          <el-table-column :label="t('formbusiness.reviewhandover.mode')" width="140" align="center">
             <template #default="{ row }"><el-tag size="small" type="info" effect="plain">{{ modeLabel(row.reviewMode) }}</el-tag></template>
           </el-table-column>
           <template #empty>
-            <el-empty :image-size="72" :description="hasPreview ? t('common.noData') : t('formbusiness.workflowhandover.emptyBeforePreview')" />
+            <el-empty :image-size="72" :description="hasPreview ? t('common.noData') : t('formbusiness.reviewhandover.emptyBeforePreview')" />
           </template>
         </el-table>
       </div>
@@ -140,10 +140,10 @@
       </div>
     </el-dialog>
 
-    <el-dialog v-model="pickerVisible" :title="t(`formbusiness.workflowhandover.${pickerRole}`)" width="min(1200px, 94vw)" class="personnel-select-dialog handover-picker" append-to-body :lock-scroll="true" draggable :close-on-click-modal="false" @closed="closePicker">
+    <el-dialog v-model="pickerVisible" :title="t(`formbusiness.reviewhandover.${pickerRole}`)" width="min(1200px, 94vw)" class="personnel-select-dialog handover-picker" append-to-body :lock-scroll="true" draggable :close-on-click-modal="false" @closed="closePicker">
       <el-form :inline="true" :model="pickerSearch" class="personnel-select-filters conventional-filter-form picker-filters" @submit.prevent="searchUsers">
-        <el-form-item :label="t('formbusiness.workflowhandover.userNo')"><el-input v-model="pickerSearch.userNo" :placeholder="t('formbusiness.workflowhandover.userNo')" clearable @keyup.enter="searchUsers" /></el-form-item>
-        <el-form-item :label="t('formbusiness.workflowhandover.userName')"><el-input v-model="pickerSearch.userName" :placeholder="t('formbusiness.workflowhandover.userName')" clearable @keyup.enter="searchUsers" /></el-form-item>
+        <el-form-item :label="t('formbusiness.reviewhandover.userNo')"><el-input v-model="pickerSearch.userNo" :placeholder="t('formbusiness.reviewhandover.userNo')" clearable @keyup.enter="searchUsers" /></el-form-item>
+        <el-form-item :label="t('formbusiness.reviewhandover.userName')"><el-input v-model="pickerSearch.userName" :placeholder="t('formbusiness.reviewhandover.userName')" clearable @keyup.enter="searchUsers" /></el-form-item>
         <el-form-item>
           <el-button type="primary" @click="searchUsers">{{ t('common.search') }}</el-button>
           <el-button @click="resetSearch">{{ t('common.reset') }}</el-button>
@@ -153,12 +153,12 @@
         <el-table-column width="48" align="center">
           <template #default="{ row }"><el-radio :model-value="String(pendingUser?.userId || '')" :value="String(row.userId)" :aria-label="userLabel(row)" @click.stop="selectPending(row)"><span></span></el-radio></template>
         </el-table-column>
-        <el-table-column prop="userNo" :label="t('formbusiness.workflowhandover.userNo')" min-width="140" />
-        <el-table-column :label="t('formbusiness.workflowhandover.userName')" min-width="180">
+        <el-table-column prop="userNo" :label="t('formbusiness.reviewhandover.userNo')" min-width="140" />
+        <el-table-column :label="t('formbusiness.reviewhandover.userName')" min-width="180">
           <template #default="{ row }">{{ userName(row) }}</template>
         </el-table-column>
-        <el-table-column prop="departmentName" :label="t('formbusiness.workflowhandover.department')" min-width="150" />
-        <el-table-column prop="positionName" :label="t('formbusiness.workflowhandover.position')" min-width="110" />
+        <el-table-column prop="departmentName" :label="t('formbusiness.reviewhandover.department')" min-width="150" />
+        <el-table-column prop="positionName" :label="t('formbusiness.reviewhandover.position')" min-width="110" />
       </el-table>
       <template #footer>
         <div class="picker-footer">
@@ -169,34 +169,34 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="detailVisible" :title="t('formbusiness.workflowhandover.detailTitle')" width="min(1100px, 94vw)" append-to-body :close-on-click-modal="false" @closed="resetDetail">
+    <el-dialog v-model="detailVisible" :title="t('formbusiness.reviewhandover.detailTitle')" width="min(1100px, 94vw)" append-to-body :close-on-click-modal="false" @closed="resetDetail">
       <div v-if="detailRecord" class="detail-summary">
         <div class="detail-pair">
           <div class="detail-person">
-            <span class="detail-label">{{ t('formbusiness.workflowhandover.sourceUser') }}</span>
+            <span class="detail-label">{{ t('formbusiness.reviewhandover.sourceUser') }}</span>
             <span class="detail-value">{{ userDisplay(detailRecord.sourceUserNo, detailRecord.sourceUserName) }}</span>
           </div>
           <el-icon class="detail-arrow"><Right /></el-icon>
           <div class="detail-person">
-            <span class="detail-label">{{ t('formbusiness.workflowhandover.targetUser') }}</span>
+            <span class="detail-label">{{ t('formbusiness.reviewhandover.targetUser') }}</span>
             <span class="detail-value">{{ userDisplay(detailRecord.targetUserNo, detailRecord.targetUserName) }}</span>
           </div>
         </div>
         <div class="detail-meta">
-          <span>{{ t('formbusiness.workflowhandover.affectedCount') }} {{ detailRecord.affectedCount }}</span>
-          <span>{{ t('formbusiness.workflowhandover.operator') }} {{ userDisplay(detailRecord.operationUserNo, detailRecord.operationUserName) }}</span>
+          <span>{{ t('formbusiness.reviewhandover.affectedCount') }} {{ detailRecord.affectedCount }}</span>
+          <span>{{ t('formbusiness.reviewhandover.operator') }} {{ userDisplay(detailRecord.operationUserNo, detailRecord.operationUserName) }}</span>
           <span>{{ formatDateTime(detailRecord.handoverDate) }}</span>
         </div>
       </div>
       <div class="table-container detail-table-wrap">
         <el-table :data="detailRows" v-loading="detailLoading" border stripe class="conventional-table"
                   :header-cell-style="{ background: 'var(--el-fill-color-light)' }">
-          <el-table-column v-if="detailRecord?.kind === 'Pending'" prop="formNo" :label="t('formbusiness.workflowhandover.formNo')" min-width="180" show-overflow-tooltip />
-          <el-table-column prop="formTypeName" :label="t('formbusiness.workflowhandover.formType')" min-width="160" show-overflow-tooltip />
-          <el-table-column v-if="detailRecord?.kind === 'Pending'" prop="applyUserName" :label="t('formbusiness.workflowhandover.applyUserName')" min-width="130" show-overflow-tooltip />
-          <el-table-column v-if="detailRecord?.kind === 'Pending'" prop="applyUserDeptName" :label="t('formbusiness.workflowhandover.applyUserDeptName')" min-width="200" show-overflow-tooltip />
-          <el-table-column prop="stepName" :label="t('formbusiness.workflowhandover.step')" min-width="180" show-overflow-tooltip />
-          <el-table-column :label="t('formbusiness.workflowhandover.mode')" width="140" align="center">
+          <el-table-column v-if="detailRecord?.kind === 'Pending'" prop="formNo" :label="t('formbusiness.reviewhandover.formNo')" min-width="180" show-overflow-tooltip />
+          <el-table-column prop="formTypeName" :label="t('formbusiness.reviewhandover.formType')" min-width="160" show-overflow-tooltip />
+          <el-table-column v-if="detailRecord?.kind === 'Pending'" prop="applyUserName" :label="t('formbusiness.reviewhandover.applyUserName')" min-width="130" show-overflow-tooltip />
+          <el-table-column v-if="detailRecord?.kind === 'Pending'" prop="applyUserDeptName" :label="t('formbusiness.reviewhandover.applyUserDeptName')" min-width="200" show-overflow-tooltip />
+          <el-table-column prop="stepName" :label="t('formbusiness.reviewhandover.step')" min-width="180" show-overflow-tooltip />
+          <el-table-column :label="t('formbusiness.reviewhandover.mode')" width="140" align="center">
             <template #default="{ row }"><el-tag size="small" type="info" effect="plain">{{ modeLabel(row.reviewMode) }}</el-tag></template>
           </el-table-column>
           <template #empty>
@@ -220,7 +220,7 @@ import { ElMessageBox } from 'element-plus'
 import { ArrowRight, Right, User, UserFilled } from '@element-plus/icons-vue'
 import { ElMessage, reportError } from '@/utils/message'
 import { post } from '@/utils/request'
-import { WORKFLOW_HANDOVER_API } from '@/config/api/formbusiness/form-workflow/workflowhandover'
+import { REVIEW_HANDOVER_API } from '@/config/api/formbusiness/form-workflow/reviewhandover'
 
 const { t, locale } = useI18n()
 
@@ -256,7 +256,7 @@ const fetchRecords = async () => {
   const request = ++recordRequest
   recordsLoading.value = true
   try {
-    const res = await post(WORKFLOW_HANDOVER_API.RECORDS, {
+    const res = await post(REVIEW_HANDOVER_API.RECORDS, {
       sourceUserNo: filters.sourceUserNo, targetUserNo: filters.targetUserNo,
       pageIndex: recordPage.pageIndex, pageSize: recordPage.pageSize
     })
@@ -308,7 +308,7 @@ let previewRequest = 0
 const userName = user => locale.value === 'zh-CN' ? user.userNameCn : user.userNameEn
 const userLabel = user => [user.userNo, userName(user)].filter(Boolean).join(' / ')
 const personDetail = user => [user.userNo, user.departmentName, user.positionName].filter(Boolean).join(' · ')
-const modeLabel = mode => ['Review', 'OrReview', 'AndReview'].includes(mode) ? t(`formbusiness.workflowhandover.${mode}`) : mode
+const modeLabel = mode => ['Review', 'OrReview', 'AndReview'].includes(mode) ? t(`formbusiness.reviewhandover.${mode}`) : mode
 const warning = message => ElMessage({ type: 'warning', message, plain: true })
 
 const invalidatePreview = () => {
@@ -323,7 +323,7 @@ const invalidatePreview = () => {
 }
 const validateUsers = () => {
   if (!source.value || !target.value || source.value.userId === target.value.userId) {
-    warning(t('formbusiness.workflowhandover.chooseUsers'))
+    warning(t('formbusiness.reviewhandover.chooseUsers'))
     return false
   }
   return true
@@ -335,7 +335,7 @@ const fetchPreview = async () => {
   previewKey.value = ''
   previewLoading.value = true
   try {
-    const res = await post(WORKFLOW_HANDOVER_API.PREVIEW, { sourceUserId: source.value.userId, pageIndex: previewPage.pageIndex, pageSize: previewPage.pageSize })
+    const res = await post(REVIEW_HANDOVER_API.PREVIEW, { sourceUserId: source.value.userId, pageIndex: previewPage.pageIndex, pageSize: previewPage.pageSize })
 
     if (request !== previewRequest || key !== signature()) return
 
@@ -366,14 +366,14 @@ const execute = async () => {
     items: selected.map(row => ({ formId: String(row.formId ?? '0'), stepId: String(row.stepId) }))
   }
   try {
-    await ElMessageBox.confirm(t('formbusiness.workflowhandover.confirm', { count: selected.length, source: userLabel(source.value), target: userLabel(target.value) }), t('common.tip'), { type: 'warning' })
+    await ElMessageBox.confirm(t('formbusiness.reviewhandover.confirm', { count: selected.length, source: userLabel(source.value), target: userLabel(target.value) }), t('common.tip'), { type: 'warning' })
   } catch { return }
   if (key !== signature() || !canExecute.value) return
   saving.value = true
   try {
-    const res = await post(WORKFLOW_HANDOVER_API.EXECUTE, command)
+    const res = await post(REVIEW_HANDOVER_API.EXECUTE, command)
 
-    ElMessage({ type: 'success', message: t('formbusiness.workflowhandover.success', { count: res.data }), plain: true })
+    ElMessage({ type: 'success', message: t('formbusiness.reviewhandover.success', { count: res.data }), plain: true })
     saving.value = false
     handoverVisible.value = false
     recordPage.pageIndex = 1
@@ -397,7 +397,7 @@ const fetchRelations = async userId => {
   sourceRelations.agents = []
   sourceRelations.partTimes = []
   try {
-    const res = await post(WORKFLOW_HANDOVER_API.USER_RELATIONS, { userId })
+    const res = await post(REVIEW_HANDOVER_API.USER_RELATIONS, { userId })
     if (request !== relationRequest) return
     sourceRelations.agents = res.data?.agents || []
     sourceRelations.partTimes = res.data?.partTimes || []
@@ -412,8 +412,8 @@ const relationPeriod = item => `${formatDate(item.startTime)} ~ ${formatDate(ite
 const agentRelationText = item => {
   const user = [item.userNo, item.userName].filter(Boolean).join(' ')
   const text = item.direction === 'Passive'
-    ? t('formbusiness.workflowhandover.agentPassive', { user })
-    : t('formbusiness.workflowhandover.agentProactive', { user })
+    ? t('formbusiness.reviewhandover.agentPassive', { user })
+    : t('formbusiness.reviewhandover.agentProactive', { user })
   return `${text}（${relationPeriod(item)}）`
 }
 const partTimeRelationText = item => `${[item.departmentName, item.positionName].filter(Boolean).join(' · ')}（${relationPeriod(item)}）`
@@ -449,7 +449,7 @@ const fetchUsers = async () => {
   const request = ++userRequest
   usersLoading.value = true
   try {
-    const res = await post(WORKFLOW_HANDOVER_API.USERS, {
+    const res = await post(REVIEW_HANDOVER_API.USERS, {
       ...pickerSearch, pageIndex: userPage.pageIndex, pageSize: userPage.pageSize,
       onlyAvailable: pickerRole.value === 'target', excludeUserId: (pickerRole.value === 'source' ? target.value?.userId : source.value?.userId) || null
     })
@@ -481,7 +481,7 @@ const selectPending = user => { pendingUser.value = { ...user, userId: String(us
 const confirmPicker = () => {
   if (!pendingUser.value) return
   const other = pickerRole.value === 'source' ? target.value : source.value
-  if (other?.userId === pendingUser.value.userId) { warning(t('formbusiness.workflowhandover.chooseUsers')); return }
+  if (other?.userId === pendingUser.value.userId) { warning(t('formbusiness.reviewhandover.chooseUsers')); return }
   if (pickerRole.value === 'source') {
     source.value = { ...pendingUser.value }
     fetchRelations(source.value.userId)
@@ -504,7 +504,7 @@ const fetchDetail = async () => {
   const request = ++detailRequest
   detailLoading.value = true
   try {
-    const res = await post(WORKFLOW_HANDOVER_API.RECORD_DETAILS, {
+    const res = await post(REVIEW_HANDOVER_API.RECORD_DETAILS, {
       handoverRecordId: detailRecord.value.handoverRecordId,
       pageIndex: detailPage.pageIndex, pageSize: detailPage.pageSize
     })

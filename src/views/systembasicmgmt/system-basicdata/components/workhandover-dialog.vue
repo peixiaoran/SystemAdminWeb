@@ -4,9 +4,8 @@
              width="min(1100px, 94vw)"
              class="work-handover-dialog"
              append-to-body
-             :modal="false"
-             :modal-penetrable="true"
-             :lock-scroll="false"
+             :modal="true"
+             :lock-scroll="true"
              draggable
              :close-on-click-modal="false"
              :close-on-press-escape="!saving"
