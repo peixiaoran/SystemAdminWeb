@@ -476,29 +476,29 @@
         <!-- 法务确认 -->
         <el-row v-if="isStepFieldVisible('LegalConfirm')" :gutter="16">
           <el-col :span="24">
-            <el-form-item :label="t('formbusiness.sealapplication.legalConfirm')">
+            <el-form-item :label="t('formbusiness.sealapplication.legalConfirm')" :class="{ 'is-submit-required': isStepFieldEditable('LegalConfirm') }">
               <div class="legal-confirm-list">
-                <div class="legal-confirm-item">
+                <el-form-item prop="legalDocsComplete" class="legal-confirm-item">
                   <span class="legal-confirm-label">{{ t('formbusiness.sealapplication.legalDocsComplete') }}</span>
                   <el-radio-group v-model="form.legalDocsComplete" :disabled="!isStepFieldEditable('LegalConfirm')">
                     <el-radio :value="true">{{ t('formbusiness.sealapplication.yes') }}</el-radio>
                     <el-radio :value="false">{{ t('formbusiness.sealapplication.no') }}</el-radio>
                   </el-radio-group>
-                </div>
-                <div class="legal-confirm-item">
+                </el-form-item>
+                <el-form-item prop="legalAmountConsistent" class="legal-confirm-item">
                   <span class="legal-confirm-label">{{ t('formbusiness.sealapplication.legalAmountConsistent') }}</span>
                   <el-radio-group v-model="form.legalAmountConsistent" :disabled="!isStepFieldEditable('LegalConfirm')">
                     <el-radio :value="true">{{ t('formbusiness.sealapplication.yes') }}</el-radio>
                     <el-radio :value="false">{{ t('formbusiness.sealapplication.no') }}</el-radio>
                   </el-radio-group>
-                </div>
-                <div class="legal-confirm-item">
+                </el-form-item>
+                <el-form-item prop="legalIsStandardContract" class="legal-confirm-item">
                   <span class="legal-confirm-label">{{ t('formbusiness.sealapplication.legalIsStandardContract') }}</span>
                   <el-radio-group v-model="form.legalIsStandardContract" :disabled="!isStepFieldEditable('LegalConfirm')">
                     <el-radio :value="true">{{ t('formbusiness.sealapplication.yes') }}</el-radio>
                     <el-radio :value="false">{{ t('formbusiness.sealapplication.no') }}</el-radio>
                   </el-radio-group>
-                </div>
+                </el-form-item>
               </div>
             </el-form-item>
           </el-col>
@@ -564,12 +564,23 @@
           </el-col>
         </el-row>
 
+        <el-row v-if="form.isCustodianStep && stepFieldPermissionMap[normalizeFieldKey('PrintPdf')]?.isVisible" :gutter="16">
+          <el-col :span="24">
+            <el-form-item :label="t('formbusiness.sealapplication.printPdf')">
+              <el-button type="warning" plain :loading="printingPdf" :disabled="!isStepFieldEditable('PrintPdf') || !form.formId" @click="printSealPdf">
+                {{ t('formbusiness.sealapplication.printPdf') }}
+              </el-button>
+            </el-form-item>
+          </el-col>
+        </el-row>
+
         <!-- 保管人上传用印单（独立附件控件） -->
         <el-row v-if="showCustodianUpload" :gutter="16">
           <el-col :span="24">
             <el-form-item
               :label="t('formbusiness.sealapplication.custodianUpload')"
               prop="custodianAttachments"
+              :error="custodianUploadMissing && !custodianAttachments.length ? t('formbusiness.sealapplication.custodianFileRequired') : ''"
               :class="{ 'is-submit-required': isStepFieldEditable('UploadCustodian') }"
             >
               <div class="upload-section">
@@ -846,13 +857,14 @@ import FormSkeleton from '../components/formskeleton.vue'
 import WorkflowDrawer from '../components/workflowdrawer.vue'
 import RejectDialog from '../components/rejectdialog.vue'
 import { useFormReviewActions } from '@/composables/useFormReviewActions'
-import { post } from '@/utils/request'
+import service, { post } from '@/utils/request'
 import {
   GET_SEAL_DROP_API,
   INIT_SEALAPPLICATION_API,
   GET_SEALAPPLICATION_API,
   SAVE_SEALAPPLICATION_API,
   VALIDATE_SEALAPPLICATION_API,
+  PRINT_SEALAPPLICATION_PDF_API,
   UPLOAD_FILE_API,
   DELETE_FILE_API,
   GET_FULL_REVIEW_FLOW_API,
@@ -886,6 +898,7 @@ const pmenuStore = usePMenuStore()
 
 const loading = ref(true)
 const saving = ref(false)
+const printingPdf = ref(false)
 
 const workflowDrawerVisible = ref(false)
 const workflowDrawerLoading = ref(false)
@@ -1026,6 +1039,9 @@ function requiredSealField (messageKey, fieldKey = 'ContractContent', hasValue =
 
 // 送审校验规则；草稿不校验
 const submitRules = {
+  legalDocsComplete: [requiredSealField('legalConfirmRequired', 'LegalConfirm', value => typeof value === 'boolean')],
+  legalAmountConsistent: [requiredSealField('legalConfirmRequired', 'LegalConfirm', value => typeof value === 'boolean')],
+  legalIsStandardContract: [requiredSealField('legalConfirmRequired', 'LegalConfirm', value => typeof value === 'boolean')],
   counterparty: [requiredSealField('counterpartyRequired', 'Counterparty')],
   sealReason: [requiredSealField('sealReasonRequired', 'SealReason')],
   isContract: [requiredSealField('isContractRequired', 'IsContract', value => typeof value === 'boolean')],
@@ -1205,6 +1221,7 @@ const generalFileInputRef = ref(null)
 const uploadingGeneral = ref(false)
 const generalAttachments = ref([])
 const custodianAttachments = ref([])
+const custodianUploadMissing = ref(false)
 const attachmentActionKeys = reactive(new Set())
 
 /* ---------------- 加审人员 ---------------- */
@@ -2011,9 +2028,8 @@ async function onSubmit () {
 }
 
 function checkCustodianAttachmentBeforeSubmit () {
-  if (!showCustodianUpload.value || !isStepFieldEditable('UploadCustodian')) return true
-  if (custodianAttachments.value.length > 0) return true
-  showFormActionNotice(t('formbusiness.sealapplication.custodianFileRequired'), 'warning')
+  custodianUploadMissing.value = showCustodianUpload.value && isStepFieldEditable('UploadCustodian') && custodianAttachments.value.length === 0
+  if (!custodianUploadMissing.value) return true
   formRef.value?.scrollToField('custodianAttachments')
   return false
 }
@@ -2217,6 +2233,37 @@ function openWorkflowDrawer () {
   }
   workflowDrawerVisible.value = true
   fetchFullReviewFlow()
+}
+
+async function printSealPdf () {
+  if (!form.formId || printingPdf.value) return
+  printingPdf.value = true
+  try {
+    const data = new FormData()
+    data.append('formId', String(form.formId))
+    const blob = await service({
+      url: PRINT_SEALAPPLICATION_PDF_API,
+      method: 'post',
+      data,
+      headers: { 'Content-Type': 'multipart/form-data' },
+      responseType: 'blob'
+    })
+    if (!(blob instanceof Blob) || !blob.size || !blob.type.includes('pdf')) {
+      throw new Error(t('formbusiness.sealapplication.printPdfFailed'))
+    }
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `${form.formNo || 'seal-application'}.pdf`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(url)
+  } catch (error) {
+    reportError(error)
+  } finally {
+    printingPdf.value = false
+  }
 }
 
 /* ---------------- 附件 ---------------- */
@@ -2604,6 +2651,10 @@ onMounted(async () => {
 }
 
 .legal-confirm-item {
+  margin-bottom: 8px;
+}
+
+.legal-confirm-item :deep(.el-form-item__content) {
   display: flex;
   flex-direction: column;
   align-items: flex-start;

@@ -21,6 +21,9 @@ export const SAVE_SEALAPPLICATION_API = 'FormBusiness/Forms/SealApplication/Save
 // 用印申请单送审校验
 export const VALIDATE_SEALAPPLICATION_API = 'FormBusiness/Forms/SealApplication/ValidateSealApplication'
 
+// 打印用印申请单PDF
+export const PRINT_SEALAPPLICATION_PDF_API = 'FormBusiness/Forms/SealApplication/PrintFormPdf'
+
 // 上传保管人用印单附件（用印申请单独立附件表）
 export const UPLOAD_CUSTODIAN_ATTACHMENT_API = 'FormBusiness/Forms/SealApplication/UploadCustodianAttachment'
 
