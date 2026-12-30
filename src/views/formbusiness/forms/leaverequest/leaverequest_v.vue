@@ -1,4 +1,4 @@
-﻿<template>
+<template>
     <div class="leave-form-page">
       <el-config-provider :locale="elementPlusLocale">
       <!-- Skeleton 骨架屏：分区、内边距、标签列宽与下方真实表单对应 -->
@@ -89,7 +89,11 @@
             </el-col>
             <el-col v-if="isStepFieldVisible('Department')" :span="8">
               <el-form-item :label="t('formbusiness.leaverequest.applicantDeptName')" prop="applicantDeptName">
-                <KeywordHighlightField :value="form.applicantDeptName" :keyword="searchKeyword" />
+                <el-tooltip :content="String(form.applicantDeptName || '')" :disabled="!form.applicantDeptName" placement="top">
+                  <span style="display: block; width: 100%; min-width: 0;">
+                    <KeywordHighlightField :value="form.applicantDeptName" :keyword="searchKeyword" />
+                  </span>
+                </el-tooltip>
               </el-form-item>
             </el-col>
           </el-row>
@@ -1777,7 +1781,7 @@ import { Share } from '@element-plus/icons-vue'
   }
 
   .workflow-view-hint-text {
-    font-size: 13px;
+    font-size: 14px;
     color: var(--el-text-color-secondary);
     line-height: 1.5;
     letter-spacing: 0.3px;

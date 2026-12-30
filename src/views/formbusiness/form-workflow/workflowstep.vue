@@ -449,7 +449,7 @@
     <el-dialog
       v-model="fieldPermissionDialogVisible"
       :title="$t('formbusiness.workflowstep.fieldPermissionTitle')"
-      width="680px"
+      width="min(760px, 94vw)"
       :close-on-click-modal="false"
       :append-to-body="true"
       @close="handleFieldPermissionDialogClose"
@@ -474,8 +474,7 @@
         </div>
         <el-table
           :data="stepFieldPermissionList"
-          max-height="430"
-          size="small"
+          max-height="500"
           class="field-permission-table"
           :empty-text="$t('formbusiness.workflowstep.fieldPermissionEmpty')"
         >
@@ -493,7 +492,6 @@
             <template #default="{ row }">
               <el-switch
                 v-model="row.isVisible"
-                size="small"
                 :active-value="1"
                 :inactive-value="0"
                 @change="onFieldVisibleChange(row)"
@@ -508,7 +506,6 @@
             <template #default="{ row }">
               <el-switch
                 v-model="row.isDisabled"
-                size="small"
                 :active-value="1"
                 :inactive-value="0"
                 :disabled="row.isVisible === 0"
@@ -1408,6 +1405,10 @@ onUnmounted(() => {
 }
 .field-permission-toolbar-label {
   color: var(--el-text-color-regular);
+}
+
+.field-permission-table {
+  font-size: 14px;
 }
 
 .field-permission-footer {

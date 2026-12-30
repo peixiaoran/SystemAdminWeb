@@ -89,7 +89,11 @@
           </el-col>
           <el-col v-if="isStepFieldVisible('Department')" :span="8">
             <el-form-item :label="t('formbusiness.informationrequest.applicantDeptName')" prop="applicantDeptName">
-              <KeywordHighlightField :value="form.applicantDeptName" :keyword="searchKeyword" style="width: 100%;" />
+              <el-tooltip :content="String(form.applicantDeptName || '')" :disabled="!form.applicantDeptName" placement="top">
+                <span style="display: block; width: 100%; min-width: 0;">
+                  <KeywordHighlightField :value="form.applicantDeptName" :keyword="searchKeyword" style="width: 100%;" />
+                </span>
+              </el-tooltip>
             </el-form-item>
           </el-col>
         </el-row>
@@ -1027,7 +1031,7 @@ onMounted(async () => {
 }
 
 .workflow-view-hint-text {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--el-text-color-secondary);
   line-height: 1.5;
   letter-spacing: 0.3px;

@@ -109,10 +109,10 @@ const handleCommand = (command) => {
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  padding: 6px 10px;
+  padding: 7px 12px;
   margin: 1px 0;
   border-radius: 6px;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 500;
   line-height: 18px;
   color: #1f2937;

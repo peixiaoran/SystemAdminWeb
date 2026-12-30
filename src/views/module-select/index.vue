@@ -23,7 +23,7 @@
                 <el-icon><User /></el-icon>
                 <span>{{ $t('common.personalInfo') }}</span>
               </el-dropdown-item>
-              <el-dropdown-item class="dropdown-item-divided" @click="logout">
+              <el-dropdown-item class="dropdown-item-divided" @click="userStore.logout()">
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
                   <path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.59L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/>
                 </svg>
@@ -85,7 +85,6 @@ import { usePMenuStore } from '@/stores/pmenu'
 import { useI18n } from 'vue-i18n'
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue'
 import { resolveFileUrl } from '@/utils/fileUrl'
-import { clearClientSession } from '@/utils/sessionCleanup'
 import defaultAvatar from '@/assets/images/default-avatar.svg'
 
 const { t, locale } = useI18n()
@@ -241,18 +240,6 @@ const goPersonalInfo = () => {
   router.push('/systembasicmgmt/system-basicdata/personalinfo')
 }
 
-// 退出登录
-const logout = async () => {
-  try {
-    const result = await userStore.logout()
-    if (result && result.success) {
-      clearClientSession({ keepLanguage: true })
-      router.replace('/login')
-    }
-  } catch {
-    // 登出异常不额外处理
-  }
-}
 </script>
 
 <style scoped>
@@ -281,6 +268,7 @@ const logout = async () => {
   top: 0;
   right: 0;
   z-index: 1;
+  transform: translateX(10px);
 }
 
 .language-switcher {
@@ -300,7 +288,7 @@ const logout = async () => {
 .user-avatar {
   display: flex;
   align-items: center;
-  padding: 6px 10px;
+  padding: 6px 20px 6px 10px;
   border-radius: var(--el-border-radius-round);
   cursor: pointer;
   transition: background-color var(--el-transition-duration, 0.3s);
@@ -421,7 +409,7 @@ const logout = async () => {
 }
 
 .pmenu-info h2 {
-  font-size: 14px;
+  font-size: 17px;
   margin: 0 0 12px 0;
   color: #111111;
   font-weight: 700;
@@ -623,6 +611,7 @@ const logout = async () => {
 @media (max-width: 768px) {
   .header-actions {
     position: static;
+    transform: none;
     height: auto;
     flex-direction: column;
     padding: 20px;
@@ -655,7 +644,7 @@ const logout = async () => {
   }
 
   .pmenu-info h2 {
-    font-size: 16px;
+    font-size: 18px;
     white-space: normal;
   }
 
@@ -695,7 +684,7 @@ const logout = async () => {
   }
 
   .pmenu-info h2 {
-    font-size: 15px;
+    font-size: 17px;
   }
 
   .pmenu-info p {

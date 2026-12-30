@@ -36,16 +36,16 @@
           <el-table-column type="index" :label="$t('systembasicmgmt.userAgent.index')" width="70" align="center" fixed />
           <el-table-column prop="userNo" :label="$t('systembasicmgmt.userAgent.userNo')" align="left" min-width="120" />
           <el-table-column prop="userName" :label="$t('systembasicmgmt.userAgent.userName')" align="left" min-width="180" />
-          <el-table-column prop="departmentName" :label="$t('systembasicmgmt.userAgent.department')" align="left" min-width="230" />
+          <el-table-column prop="departmentName" :label="$t('systembasicmgmt.userAgent.department')" align="left" min-width="320" show-overflow-tooltip />
           <el-table-column prop="positionName" :label="$t('systembasicmgmt.userAgent.position')" align="left" min-width="120" />
-          <el-table-column :label="$t('systembasicmgmt.userAgent.isReview')" align="center" min-width="110">
+          <el-table-column :label="$t('systembasicmgmt.userAgent.isReview')" align="center" width="100">
             <template #default="scope">
               <el-tag :type="scope.row.isReview === '1' ? 'primary' : 'info'">
                 {{ scope.row.isReview === '1' ? $t('common.yes') : $t('common.no') }}
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column :label="$t('systembasicmgmt.userAgent.isAgent')" align="center" min-width="110">
+          <el-table-column :label="$t('systembasicmgmt.userAgent.isAgent')" align="center" width="100">
             <template #default="scope">
               <el-tag :type="scope.row.isAgent === '1' ? 'primary' : 'info'">
                 {{ scope.row.isAgent === '1' ? $t('common.yes') : $t('common.no') }}
@@ -167,7 +167,7 @@
 
         <el-form :inline="true"
                  :model="userSelectFilters"
-                 class="personnel-select-filters conventional-filter-form"
+                 class="personnel-select-filters compact-user-filters conventional-filter-form"
                  role="search"
                  :aria-label="$t('systembasicmgmt.userAgent.ariaUserSelectLabel')">
           <el-form-item :label="$t('systembasicmgmt.userAgent.userNo')">
@@ -210,8 +210,15 @@
             </el-table-column>
             <el-table-column prop="userNo" :label="$t('systembasicmgmt.userAgent.userNo')" align="center" min-width="80" />
             <el-table-column prop="userName" :label="$t('systembasicmgmt.userAgent.userName')" align="left" min-width="120" />
-            <el-table-column prop="departmentName" :label="$t('systembasicmgmt.userAgent.department')" align="left" min-width="120" />
-            <el-table-column prop="positionName" :label="$t('systembasicmgmt.userAgent.position')" align="left" min-width="100" />
+            <el-table-column prop="departmentName" :label="$t('systembasicmgmt.userAgent.department')" align="left" min-width="320" show-overflow-tooltip />
+            <el-table-column prop="positionName" :label="$t('systembasicmgmt.userAgent.position')" align="left" min-width="150" show-overflow-tooltip />
+            <el-table-column :label="$t('systembasicmgmt.userAgent.isReview')" align="center" width="110">
+              <template #default="scope">
+                <el-tag :type="Number(scope.row.isReview) === 1 ? 'primary' : 'info'">
+                  {{ Number(scope.row.isReview) === 1 ? $t('common.yes') : $t('common.no') }}
+                </el-tag>
+              </template>
+            </el-table-column>
           </el-table>
         </div>
 

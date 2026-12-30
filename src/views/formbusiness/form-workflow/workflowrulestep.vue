@@ -55,13 +55,13 @@
         :empty-text="$t('common.noData')"
         >
           <el-table-column type="index" :label="$t('formbusiness.workflowrulestep.index')" width="70" align="center" fixed />
-          <el-table-column prop="currentStepName" :label="$t('formbusiness.workflowrulestep.currentStepName')" align="left" min-width="180" show-overflow-tooltip />
-          <el-table-column :label="$t('formbusiness.workflowrulestep.nextStepName')" align="left" min-width="180" show-overflow-tooltip>
+          <el-table-column prop="currentStepName" :label="$t('formbusiness.workflowrulestep.currentStepName')" align="left" min-width="220" show-overflow-tooltip />
+          <el-table-column :label="$t('formbusiness.workflowrulestep.nextStepName')" align="left" min-width="220" show-overflow-tooltip>
             <template #default="{ row }">
               {{ isNextStepEnd(row.nextStepId) ? $t('formbusiness.workflowrulestep.nextStepEnd') : (row.nextStepName || '') }}
             </template>
           </el-table-column>
-          <el-table-column :label="$t('formbusiness.workflowrulestep.automatic')" min-width="150" align="center">
+          <el-table-column :label="$t('formbusiness.workflowrulestep.automatic')" width="130" align="center">
             <template #default="{ row }">
               <el-tag :type="isAutomatic(row.historyAutomatic ?? row.HistoryAutomatic) ? 'success' : 'info'" size="small">
                 {{ isAutomatic(row.historyAutomatic ?? row.HistoryAutomatic) ? $t('common.yes') : $t('common.no') }}
@@ -70,7 +70,6 @@
           </el-table-column>
           <el-table-column prop="processGuidance" :label="$t('formbusiness.workflowrulestep.processGuidance')" align="left" min-width="160" show-overflow-tooltip />
           <el-table-column prop="conclusionGuidance" :label="$t('formbusiness.workflowrulestep.conclusionGuidance')" align="left" min-width="160" show-overflow-tooltip />
-          <el-table-column prop="sortOrder" :label="$t('formbusiness.workflowrulestep.sortOrder')" width="90" align="center" />
           <el-table-column :label="$t('formbusiness.workflowrulestep.operation')" width="220" align="center" fixed="right">
             <template #default="{ row }">
               <el-button size="small" type="primary" @click="handleEdit(row)" plain>
@@ -573,7 +572,7 @@ const handleEdit = async (row) => {
       dialogForm.historyAutomatic     = isAutomatic(d.historyAutomatic ?? d.HistoryAutomatic ?? row.historyAutomatic ?? row.HistoryAutomatic)
       dialogForm.processGuidance    = d.processGuidance   ?? d.ProcessGuidance    ?? row.processGuidance    ?? ''
       dialogForm.conclusionGuidance = d.conclusionGuidance ?? d.ConclusionGuidance ?? row.conclusionGuidance ?? ''
-      dialogForm.sortOrder     = d.sortOrder     ?? row.sortOrder     ?? 1
+      dialogForm.sortOrder     = d.sortOrder     ?? 1
       nextTick(() => dialogFormRef.value?.clearValidate())
     } else {
       dialogVisible.value = false

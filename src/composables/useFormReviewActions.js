@@ -1,7 +1,7 @@
 import { ref, nextTick } from 'vue'
 import { ElMessage, reportError } from '@/utils/message'
 import i18n from '@/i18n'
-import { post } from '@/utils/request'
+import { post, resetAuthErrorState } from '@/utils/request'
 import { isAutomatic } from '@/utils/automatic'
 import { useUserStore } from '@/stores/user'
 import { getLocationQueryParam } from '@/utils/hashRouteBootstrap'
@@ -12,6 +12,42 @@ import {
   APPROVE_FORM_API,
   REJECT_FORM_API
 } from '@/config/api/formbusiness/forms/publicform'
+
+const validationScrollFrames = new WeakMap()
+
+/** 将首个校验错误字段平滑定位到可视区域中央，顶部字段自动靠顶。 */
+export async function scrollToInvalidField (form, prop) {
+  await nextTick()
+  const field = prop ? form?.fields?.find(item => item.prop === prop)?.$el : form?.$el?.querySelector('.el-form-item.is-error')
+  if (!field) return
+  let scroller = field.parentElement
+  while (scroller && scroller !== document.documentElement) {
+    if (/(auto|scroll)/.test(getComputedStyle(scroller).overflowY) && scroller.scrollHeight > scroller.clientHeight) break
+    scroller = scroller.parentElement
+  }
+  scroller = scroller || document.scrollingElement
+  const page = scroller === document.documentElement || scroller === document.scrollingElement
+  const top = page ? 0 : scroller.getBoundingClientRect().top + scroller.clientTop
+  const height = page ? window.innerHeight : scroller.clientHeight
+  const rect = field.getBoundingClientRect()
+  const start = scroller.scrollTop
+  const target = Math.max(0, Math.min(scroller.scrollHeight - height,
+    start + rect.top - top - Math.max(0, (height - rect.height) / 2)))
+  cancelAnimationFrame(validationScrollFrames.get(scroller))
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    scroller.scrollTo({ top: target, behavior: 'instant' })
+    return
+  }
+  const began = performance.now()
+  function move (now) {
+    const progress = Math.min(1, (now - began) / 300)
+    const eased = 1 - Math.pow(1 - progress, 3)
+    scroller.scrollTo({ top: start + (target - start) * eased, behavior: 'instant' })
+    if (progress < 1) validationScrollFrames.set(scroller, requestAnimationFrame(move))
+    else validationScrollFrames.delete(scroller)
+  }
+  validationScrollFrames.set(scroller, requestAnimationFrame(move))
+}
 
 /**
  * 表单审批 / 驳回的公共调用（送审、获取驳回步骤、驳回）。
@@ -205,11 +241,13 @@ export function useFormMailEntry ({ route, router, showForbiddenResult, showBadR
   }
 
   async function resolveTokenFormId (tokenValue) {
+    const entryPath = route.path
     try {
       const formData = new window.FormData()
       formData.append('token', String(tokenValue))
       const res = await post(GET_FORM_NOTIFY_TOKEN_API, formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
+        skipTokenRefresh: true,
         silentForbiddenError: false,
         silentErrorCodes: [400, 403],
         useServerAuthMessage: true
@@ -217,6 +255,9 @@ export function useFormMailEntry ({ route, router, showForbiddenResult, showBadR
       const data = res.data || {}
       const formId = data.formId ?? data.FormId
       if (!formId) throw new Error(i18n.global.t('common.operationFailed'))
+      if (route.path !== entryPath) return ''
+      resetAuthErrorState()
+      userStore.resetState()
       userStore.setUserInfo({
         userId: '',
         loginNo: data.userNo ?? data.UserNo ?? '',
@@ -224,6 +265,11 @@ export function useFormMailEntry ({ route, router, showForbiddenResult, showBadR
         userNameEn: data.userNameEn ?? data.UserNameEn ?? '',
         avatar: data.avatarAddress ?? data.AvatarAddress ?? ''
       })
+      // 刷新或后退时只按表单编号访问，避免再次用邮件令牌登录。
+      const query = { ...route.query, formId: String(formId) }
+      delete query.token
+      delete query.Token
+      await router.replace({ path: entryPath, query, hash: '' })
       return String(formId)
     } catch (error) {
       if (error.code === 403) showForbiddenResult()

@@ -1,7 +1,7 @@
 import axios from 'axios'
 import i18n from '@/i18n'
 import { ElMessage, reportError } from '@/utils/message'
-import { BASE_API_URL, API_TIMEOUT, REFRESH_TOKEN_API } from '@/config/api/login/api'
+import { BASE_API_URL, API_TIMEOUT, LOGOUT_API, REFRESH_TOKEN_API } from '@/config/api/login/api'
 import { clearClientSession } from '@/utils/sessionCleanup'
 
 /** 成功返回数据；失败统一提示并抛出异常，请求取消不提示。 */
@@ -146,17 +146,9 @@ const extractHttpErrorMessage = (responseData, fallback) => {
   return fallback
 }
 
-// replace + reload，避免跳转后 Pinia 内存态残留
 const hardRedirectToLogin = (redirectPath = '') => {
   const redirectQuery = redirectPath ? `?redirect=${encodeURIComponent(redirectPath)}` : ''
   window.location.replace(buildAppUrl(`login${redirectQuery}`))
-  setTimeout(() => {
-    try {
-      window.location.reload()
-    } catch {
-      // 忽略
-    }
-  }, 0)
 }
 
 const handleLogout = ({ redirect = true } = {}) => {
@@ -247,7 +239,7 @@ const rejectRequest = async (cause, options = {}) => {
   const message = timeout ? fallback : extractHttpErrorMessage(data, fallback)
   const error = new RequestError(message, { code, status, data, response, cause })
 
-  if (!options.allowLoginBusinessCodes) {
+  if (!signingOut && !options.allowLoginBusinessCodes) {
     if (status === 401 || code === 401) {
       handleUnauthorized(options, message)
       error.silent = true
@@ -280,6 +272,7 @@ const resolveResponse = async (response) => {
 const getResultCode = (response) => Number(response?.code ?? response?.Code)
 
 let isRefreshingToken = false
+let signingOut = false
 let refreshWaiters = []
 
 const waitForTokenRefresh = () => new Promise((resolve, reject) => {
@@ -309,6 +302,7 @@ const retryAfterRefresh = (config) => {
 const handleTokenRefresh = async (error) => {
   const originalConfig = error.config
   const shouldAttemptRefresh =
+    !signingOut &&
     error.response?.status === 401 &&
     originalConfig &&
     !originalConfig.__isRefreshTokenRequest &&
@@ -332,7 +326,7 @@ const handleTokenRefresh = async (error) => {
     const refreshResult = await requestTokenRefresh()
     isRefreshingToken = false
 
-    if (getResultCode(refreshResult) === 200) {
+    if (!signingOut && getResultCode(refreshResult) === 200) {
       settleTokenRefreshWaiters(true)
       return retryAfterRefresh(originalConfig)
     }
@@ -410,6 +404,27 @@ export const post = (url, data, options = {}) => {
     allowLoginBusinessCodes,
     __skipTokenRefresh: allowLoginBusinessCodes || skipTokenRefresh
   })
+}
+
+export const signOut = async () => {
+  if (signingOut) return
+  signingOut = true
+  try {
+    // 等待已发出的续期请求结束，避免退出后重新写入 Cookie。
+    if (isRefreshingToken) await waitForTokenRefresh().catch(() => {})
+    await post(LOGOUT_API.USER_LOGOUT, {}, {
+      skipTokenRefresh: true,
+      skipDedupe: true,
+      silentErrorCodes: [401, 406]
+    })
+  } catch (error) {
+    if (![401, 406].includes(error.code)) {
+      safeSessionSet(AUTH_EXPIRED_MESSAGE_KEY, t('common.logoutUnconfirmed'))
+    }
+  } finally {
+    clearClientSession()
+    hardRedirectToLogin()
+  }
 }
 
 // 下载成功返回完整响应，失败同样统一提示。

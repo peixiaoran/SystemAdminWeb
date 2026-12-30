@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div
     class="leave-form-page"
     v-loading.fullscreen.lock="formActionLoading"
@@ -61,7 +61,7 @@
       <el-divider style="margin: 22px 0;"></el-divider>
 
       <el-form ref="formRef" :model="form" :rules="rules" label-width="100px" class="leave-form" :validate-on-rule-change="false"
-               scroll-to-error :scroll-into-view-options="{ behavior: 'smooth', block: 'center' }">
+               :scroll-to-error="false">
 
         <el-row v-if="isAnyStepFieldVisible(['FormNo', 'ApplyDate'])" :gutter="16" class="basic-info-row" style="justify-content: flex-start;">
           <el-col v-if="isStepFieldVisible('FormNo')" :span="8">
@@ -102,7 +102,11 @@
           </el-col>
           <el-col v-if="isStepFieldVisible('Department')" :span="8">
             <el-form-item :label="t('formbusiness.leavecancell.applicantDeptName')" prop="applicantDeptName">
-              <el-input v-model="form.applicantDeptName" :disabled="!isStepFieldEditable('Department')" />
+              <el-tooltip :content="String(form.applicantDeptName || '')" :disabled="!form.applicantDeptName" placement="top">
+                <span style="display: block; width: 100%; min-width: 0;">
+                  <el-input v-model="form.applicantDeptName" :disabled="!isStepFieldEditable('Department')" />
+                </span>
+              </el-tooltip>
             </el-form-item>
           </el-col>
         </el-row>
@@ -408,7 +412,7 @@ import ReviewLogCard from '../components/reviewlogcard.vue'
 import FormSkeleton from '../components/formskeleton.vue'
 import WorkflowDrawer from '../components/workflowdrawer.vue'
 import RejectDialog from '../components/rejectdialog.vue'
-import { useFormReviewActions, useFormMailEntry } from '@/composables/useFormReviewActions'
+import { useFormReviewActions, useFormMailEntry, scrollToInvalidField } from '@/composables/useFormReviewActions'
 import { post } from '@/utils/request'
 import { getLocationQueryParam } from '@/utils/hashRouteBootstrap'
 import {
@@ -1286,7 +1290,10 @@ async function onSubmitForApproval () {
   const invalidFields = await new Promise((resolve) => {
     formRef.value?.validate((valid, fields) => resolve(valid ? null : fields))
   })
-  if (invalidFields) return
+  if (invalidFields) {
+    await scrollToInvalidField(formRef.value)
+    return
+  }
   try {
     await ElMessageBox.confirm(
       t('formbusiness.leavecancell.submitConfirmMessage'),

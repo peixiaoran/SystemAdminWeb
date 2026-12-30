@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="leave-form-page">
     <el-config-provider :locale="elementPlusLocale">
     <FormSkeleton v-if="loading && !resultState.visible" readonly />
@@ -89,7 +89,11 @@
           </el-col>
           <el-col v-if="isStepFieldVisible('Department')" :span="8">
             <el-form-item :label="t('formbusiness.documentcirculate.applicantDeptName')" prop="applicantDeptName">
-              <KeywordHighlightField :value="form.applicantDeptName" :keyword="searchKeyword" />
+              <el-tooltip :content="String(form.applicantDeptName || '')" :disabled="!form.applicantDeptName" placement="top">
+                <span style="display: block; width: 100%; min-width: 0;">
+                  <KeywordHighlightField :value="form.applicantDeptName" :keyword="searchKeyword" />
+                </span>
+              </el-tooltip>
             </el-form-item>
           </el-col>
         </el-row>
@@ -99,7 +103,11 @@
         <el-row v-if="isStepFieldVisible('IssueDept')" :gutter="16">
           <el-col :span="24">
             <el-form-item :label="t('formbusiness.documentcirculate.issueDept')" prop="issueDept">
-              <KeywordHighlightField :value="form.issueDept" :keyword="searchKeyword" />
+              <el-tooltip :content="String(form.issueDept || '')" :disabled="!form.issueDept" placement="top">
+                <span style="display: block; width: 100%; min-width: 0;">
+                  <KeywordHighlightField :value="form.issueDept" :keyword="searchKeyword" />
+                </span>
+              </el-tooltip>
             </el-form-item>
           </el-col>
         </el-row>
@@ -1072,7 +1080,7 @@ onMounted(async () => {
 }
 
 .workflow-view-hint-text {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--el-text-color-secondary);
   line-height: 1.5;
   letter-spacing: 0.3px;

@@ -90,6 +90,7 @@
       </el-table>
       <el-empty
         v-else
+        class="review-log-empty"
         :description="t(`${i18nPrefix}.reviewLogEmpty`)"
         style="padding: 20px 0;"
       />
@@ -230,6 +231,10 @@ function formatReviewDateTime (val) {
 </script>
 
 <style scoped>
+.review-log-empty :deep(.el-empty__image) {
+  display: none;
+}
+
 .review-log-card.leave-form-card {
   margin-top: 10px;
   /* 撤回记录行：底色区分状态，文字对比度保持在 4.5:1 以上 */

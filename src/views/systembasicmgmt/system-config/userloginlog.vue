@@ -6,7 +6,7 @@
           <el-button :icon="Filter" @click="filterDialogVisible = true">
             {{ $t('systembasicmgmt.userloginlog.filterQuery') }}
           </el-button>
-          <el-button :icon="RefreshLeft" :title="$t('systembasicmgmt.userloginlog.clearAll')" @click="handleClearFiltersAndSearch" />
+          <el-button @click="handleClearFiltersAndSearch">{{ $t('common.reset') }}</el-button>
         </el-form-item>
       </el-form>
 
@@ -113,7 +113,7 @@ import { ref, reactive, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { post } from '@/utils/request'
 import { GET_USER_LOGIN_LOG_PAGES_API } from '@/config/api/systembasicmgmt/system-config/userloginlog'
-import { Filter, RefreshLeft } from '@element-plus/icons-vue'
+import { Filter } from '@element-plus/icons-vue'
 
 const { t } = useI18n()
 

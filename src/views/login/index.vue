@@ -56,23 +56,10 @@
             />
           </el-form-item>
 
-          <el-form-item prop="language">
-            <el-select
-              v-model="loginForm.language"
-              :placeholder="$t('login.languagePlaceholder')"
-              class="language-select"
-              popper-class="auth-select-dropdown"
-              @change="handleLanguageChange"
-            >
-              <el-option v-for="(label, value) in languages" :key="value" :label="label" :value="value" />
-            </el-select>
-          </el-form-item>
-
           <el-form-item class="auth-button-item">
             <el-button
               type="primary"
               :loading="loading"
-              :disabled="loading || !loginForm.loginNo || !loginForm.password"
               class="auth-button"
               @click="handleLogin"
             >
@@ -88,18 +75,21 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, computed, nextTick } from 'vue'
+import { ref, reactive, onMounted, nextTick } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage, reportError } from '@/utils/message'
 import { post, resetAuthErrorState } from '@/utils/request'
 import { LOGIN_API } from '@/config/api/login/api'
 import { useUserStore } from '@/stores/user'
 import { useI18n } from 'vue-i18n'
-import { detectBrowserLanguage } from '@/utils/browserLanguage'
 import AuthPrivacyNotice from '@/components/AuthPrivacyNotice.vue'
 import '@/assets/styles/auth-page.css'
 
 const { t, locale } = useI18n()
+const browserLanguage = (navigator.languages?.[0] || navigator.language || '').trim()
+locale.value = /^zh(?:[-_]|$)/i.test(browserLanguage) ? 'zh-CN' : 'en-US'
+localStorage.setItem('language', locale.value)
+document.title = t('common.systemTitle')
 const router = useRouter()
 const route = useRoute()
 const loginFormRef = ref(null)
@@ -112,8 +102,7 @@ const AUTH_EXPIRED_MESSAGE_KEY = '__auth_expired_message__'
 
 const loginForm = reactive({
   loginNo: '',
-  password: '',
-  language: localStorage.getItem('language') || detectBrowserLanguage() // 优先用户已选语言，否则按浏览器语言
+  password: ''
 })
 
 // 在组件挂载后进行初始化
@@ -139,22 +128,6 @@ onMounted(() => {
     loginFormRef.value?.resetFields()
   })
 })
-
-// 使用计算属性获取翻译后的选项
-const languages = computed(() => {
-  return {
-    'zh-CN': t('login.languages.zh-CN'),
-    'en-US': t('login.languages.en-US')
-  }
-})
-
-// 语言切换处理
-const handleLanguageChange = (value) => {
-  locale.value = value
-  localStorage.setItem('language', value)
-  // 更新document标题
-  document.title = t('common.systemTitle')
-}
 
 const enableCredentialInputs = () => {
   credentialInputsReadonly.value = false
@@ -192,9 +165,8 @@ const applyLoginSuccess = (data, fallbackLoginNo = '') => {
 }
 
 const handleLogin = async () => {
-  if (!loginForm.loginNo || !loginForm.password) return
+  if (loading.value || !loginForm.loginNo || !loginForm.password) return
   loading.value = true
-  localStorage.setItem('language', loginForm.language)
   try {
     const res = await post(LOGIN_API.USER_LOGIN, {
       loginNo: loginForm.loginNo,
@@ -214,3 +186,14 @@ const handleLogin = async () => {
   }
 }
 </script>
+
+<style scoped>
+.auth-form :deep(.el-input__wrapper),
+.auth-form :deep(.el-select__wrapper) {
+  border-radius: 10px;
+}
+
+.auth-form :deep(.auth-button.el-button) {
+  border-radius: 10px;
+}
+</style>

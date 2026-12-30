@@ -61,7 +61,7 @@
       <el-divider style="margin: 22px 0;"></el-divider>
 
       <el-form ref="formRef" :model="form" :rules="rules" label-width="100px" class="leave-form" :validate-on-rule-change="false"
-               scroll-to-error :scroll-into-view-options="{ behavior: 'smooth', block: 'center' }">
+               :scroll-to-error="false">
 
         <el-row v-if="isAnyStepFieldVisible(['FormNo', 'ApplyDate'])" :gutter="16" class="basic-info-row" style="justify-content: flex-start;">
           <el-col v-if="isStepFieldVisible('FormNo')" :span="8">
@@ -100,7 +100,11 @@
           </el-col>
           <el-col v-if="isStepFieldVisible('Department')" :span="8">
             <el-form-item :label="t('formbusiness.systemaccountrequest.applicantDeptName')" prop="applicantDeptName">
-              <el-input v-model="form.applicantDeptName" :disabled="!isStepFieldEditable('Department')" style="width: 100%;" />
+              <el-tooltip :content="String(form.applicantDeptName || '')" :disabled="!form.applicantDeptName" placement="top">
+                <span style="display: block; width: 100%; min-width: 0;">
+                  <el-input v-model="form.applicantDeptName" :disabled="!isStepFieldEditable('Department')" style="width: 100%;" />
+                </span>
+              </el-tooltip>
             </el-form-item>
           </el-col>
         </el-row>
@@ -111,19 +115,23 @@
         <el-row v-if="isStepFieldVisible('RequesterUserDept')" :gutter="16" class="basic-info-row requester-row">
           <el-col :span="16">
             <el-form-item :label="t('formbusiness.systemaccountrequest.requesterUserDept')" prop="requesterUserDept" :class="{ 'is-submit-required': isStepFieldEditable('RequesterUserDept') }">
-              <el-tree-select
-                v-model="form.requesterUserDept"
-                :data="departmentOptions"
-                :props="{ value: 'departmentId', label: 'departmentName', children: 'departmentChildList' }"
-                node-key="departmentId"
-                check-strictly
-                filterable
-                clearable
-                :filter-node-method="filterDepartmentNode"
-                :placeholder="t('formbusiness.systemaccountrequest.pleaseSelectRequesterUserDept')"
-                :disabled="!isStepFieldEditable('RequesterUserDept')"
-                style="width: 100%;"
-              />
+              <el-tooltip :content="requesterDeptName" :disabled="!requesterDeptName" placement="top">
+                <span style="display: block; width: 100%; min-width: 0;">
+                  <el-tree-select
+                    v-model="form.requesterUserDept"
+                    :data="departmentOptions"
+                    :props="{ value: 'departmentId', label: 'departmentName', children: 'departmentChildList' }"
+                    node-key="departmentId"
+                    check-strictly
+                    filterable
+                    clearable
+                    :filter-node-method="filterDepartmentNode"
+                    :placeholder="t('formbusiness.systemaccountrequest.pleaseSelectRequesterUserDept')"
+                    :disabled="!isStepFieldEditable('RequesterUserDept')"
+                    style="width: 100%;"
+                  />
+                </span>
+              </el-tooltip>
             </el-form-item>
           </el-col>
         </el-row>
@@ -332,7 +340,7 @@
                   @change="onNativeFileChange"
                 />
                 <div v-if="isStepFieldVisible('Upload') && isStepFieldEditable('Upload')" class="upload-actions">
-                  <el-button class="upload-trigger" type="primary" plain :loading="uploading" :disabled="uploading" @click="openFilePicker">
+                  <el-button class="upload-trigger" size="small" style="height: 28px; padding: 0 12px; font-size: 13px;" type="primary" plain :loading="uploading" :disabled="uploading" @click="openFilePicker">
                     <el-icon><Upload /></el-icon>
                     {{ t('formbusiness.systemaccountrequest.uploadFile') }}
                   </el-button>
@@ -590,9 +598,8 @@
             <el-pagination
               v-model:current-page="addReviewPagination.pageIndex"
               v-model:page-size="addReviewPagination.pageSize"
-              :page-sizes="[10, 15, 20, 50]"
               :total="addReviewPagination.totalCount"
-              layout="total, sizes, prev, pager, next"
+              layout="total, prev, pager, next"
               @size-change="handleAddReviewSizeChange"
               @current-change="handleAddReviewPageChange"
             />
@@ -630,7 +637,7 @@ import ReviewLogCard from '../components/reviewlogcard.vue'
 import FormSkeleton from '../components/formskeleton.vue'
 import WorkflowDrawer from '../components/workflowdrawer.vue'
 import RejectDialog from '../components/rejectdialog.vue'
-import { useFormReviewActions, useFormMailEntry } from '@/composables/useFormReviewActions'
+import { useFormReviewActions, useFormMailEntry, scrollToInvalidField } from '@/composables/useFormReviewActions'
 import { post } from '@/utils/request'
 import {
   GET_SYSTEM_DROP_API,
@@ -789,6 +796,15 @@ const rules = computed(() => (isSubmitScenario.value ? submitRules.value : draft
 const systemOptions = ref([])
 const siteOptions = ref([])
 const departmentOptions = ref([])
+const requesterDeptName = computed(() => {
+  const departments = [...departmentOptions.value]
+  while (departments.length) {
+    const department = departments.pop()
+    if (String(department.departmentId) === String(form.requesterUserDept)) return department.departmentName || ''
+    departments.push(...(department.departmentChildList || []))
+  }
+  return ''
+})
 
 // 性别取值与系统用户一致：1=男，2=女
 const genderOptions = computed(() => [
@@ -1113,7 +1129,7 @@ const addReviewListLoading = ref(false)
 const selectedAddReviewUser = ref(null)
 const selectedAddReviewUserId = ref('')
 const addReviewFilters = reactive({ userNo: '', userName: '' })
-const addReviewPagination = reactive({ pageIndex: 1, pageSize: 20, totalCount: 0 })
+const addReviewPagination = reactive({ pageIndex: 1, pageSize: 10, totalCount: 0 })
 const ADD_REVIEW_SEARCH_DEBOUNCE_MS = 300
 let addReviewSearchTimer = null
 let addReviewListRequestId = 0
@@ -1859,11 +1875,14 @@ async function validateAll () {
   const valid = await new Promise((resolve) => {
     formRef.value?.validate((ok) => resolve(!!ok))
   })
-  if (!valid) return false
+  if (!valid) {
+    await scrollToInvalidField(formRef.value)
+    return false
+  }
   if (isSystemsEditable()) {
     if (!validateSystems()) {
       await nextTick()
-      formRef.value?.$el.querySelector('.system-card .is-error')?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      await scrollToInvalidField(formRef.value)
       return false
     }
   }
@@ -2578,7 +2597,7 @@ onMounted(async () => {
 }
 
 .workflow-view-hint-text {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--el-text-color-secondary);
   line-height: 1.5;
   letter-spacing: 0.3px;

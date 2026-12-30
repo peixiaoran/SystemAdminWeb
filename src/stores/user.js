@@ -1,15 +1,13 @@
 import { defineStore } from 'pinia'
 import { reportError } from '@/utils/message'
-import { post } from '@/utils/request'
-import { LOGOUT_API, ME_API } from '@/config/api/login/api'
+import { post, signOut } from '@/utils/request'
+import { ME_API } from '@/config/api/login/api'
 import { clearAuthStorage } from '@/utils/sessionCleanup'
 import i18n from '@/i18n'
 
 let meInFlightPromise = null
 let lastMeAt = 0
 const ME_TTL_MS = 30 * 1000
-
-/** 登出 Result 406：JWT/会话已失效 */
 
 const parseMeUser = (data) => {
   if (!data) return null
@@ -103,21 +101,9 @@ export const useUserStore = defineStore('user', {
       return meInFlightPromise
     },
 
-    async logout() {
-      try {
-        const response = await post(LOGOUT_API.USER_LOGOUT, {}, { silentErrorCodes: [406] })
-        clearAuthStorage()
-        return { success: true, data: response.data ?? null, message: response.message || '' }
-      } catch (error) {
-        if (error.code === 406) {
-          clearAuthStorage()
-          return { success: true, data: null, message: '' }
-        }
-        reportError(error)
-        return { success: false, message: '' }
-      } finally {
-        this.resetState()
-      }
+    logout() {
+      this.resetState()
+      return signOut()
     },
 
     resetState() {

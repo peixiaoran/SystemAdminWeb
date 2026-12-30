@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div
     class="leave-form-page"
     v-loading.fullscreen.lock="formActionLoading"
@@ -61,7 +61,7 @@
       <el-divider style="margin: 22px 0;"></el-divider>
 
       <el-form ref="formRef" :model="form" :rules="rules" label-width="100px" class="leave-form" :validate-on-rule-change="false"
-               scroll-to-error :scroll-into-view-options="{ behavior: 'smooth', block: 'center' }">
+               :scroll-to-error="false">
 
         <el-row v-if="isAnyStepFieldVisible(['FormNo', 'ApplyDate'])" :gutter="16" class="basic-info-row" style="justify-content: flex-start;">
           <el-col v-if="isStepFieldVisible('FormNo')" :span="8">
@@ -102,7 +102,11 @@
           </el-col>
           <el-col v-if="isStepFieldVisible('Department')" :span="8">
             <el-form-item :label="t('formbusiness.leaverequest.applicantDeptName')" prop="applicantDeptName">
-              <el-input v-model="form.applicantDeptName" :disabled="!isStepFieldEditable('Department')" />
+              <el-tooltip :content="String(form.applicantDeptName || '')" :disabled="!form.applicantDeptName" placement="top">
+                <span style="display: block; width: 100%; min-width: 0;">
+                  <el-input v-model="form.applicantDeptName" :disabled="!isStepFieldEditable('Department')" />
+                </span>
+              </el-tooltip>
             </el-form-item>
           </el-col>
         </el-row>
@@ -257,7 +261,7 @@
                   @change="onNativeFileChange"
                 />
                 <div v-if="isStepFieldVisible('Upload') && (isStepFieldEditable('Upload') || getAttachmentRequirementTip())" class="upload-actions">
-                  <el-button v-if="isStepFieldEditable('Upload')" class="upload-trigger" type="primary" plain :loading="uploading" :disabled="uploading" @click="openFilePicker">
+                  <el-button v-if="isStepFieldEditable('Upload')" class="upload-trigger" size="small" style="height: 28px; padding: 0 12px; font-size: 13px;" type="primary" plain :loading="uploading" :disabled="uploading" @click="openFilePicker">
                     <el-icon><Upload /></el-icon>
                     {{ t('formbusiness.leaverequest.uploadFile') }}
                   </el-button>
@@ -548,7 +552,7 @@ import ReviewLogCard from '../components/reviewlogcard.vue'
 import FormSkeleton from '../components/formskeleton.vue'
 import WorkflowDrawer from '../components/workflowdrawer.vue'
 import RejectDialog from '../components/rejectdialog.vue'
-import { useFormReviewActions, useFormMailEntry } from '@/composables/useFormReviewActions'
+import { useFormReviewActions, useFormMailEntry, scrollToInvalidField } from '@/composables/useFormReviewActions'
 import { post } from '@/utils/request'
 import { INIT_LEAVEREQUEST_API, SAVE_LEAVEREQUEST_API, GET_LEAVEREQUEST_DETAIL_API, GET_LEAVEREQUEST_DROPDOWN_API, GET_LEAVE_BALANCES_API, VALIDATE_LEAVE_BALANCE_API, GET_AGENT_USER_INFO_API, UPLOAD_FILE_API, DELETE_FILE_API, GET_FULL_REVIEW_FLOW_API } from '@/config/api/formbusiness/forms/leaverequest'
 import { UPLOAD_API_TIMEOUT } from '@/config/api/base'
@@ -1803,7 +1807,10 @@ async function onSubmitForApproval () {
   const invalidFields = await new Promise((resolve) => {
     formRef.value?.validate((valid, fields) => resolve(valid ? null : fields))
   })
-  if (invalidFields) return
+  if (invalidFields) {
+    await scrollToInvalidField(formRef.value)
+    return
+  }
   if (shouldRequireAttachment() && uploadedAttachments.value.length === 0) return
   const formId = String(form.formId || '')
   if (!formId) {
@@ -2427,7 +2434,7 @@ onMounted(async () => {
 }
 
 .workflow-view-hint-text {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--el-text-color-secondary);
   line-height: 1.5;
   letter-spacing: 0.3px;

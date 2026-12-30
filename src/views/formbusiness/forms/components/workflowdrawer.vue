@@ -17,12 +17,20 @@
           {{ t(`${i18nPrefix}.workflowRejectCount`, { count: overview.rejectCount }) }}
         </div>
         <template v-if="!loading && overview.stepReviewList?.length">
-          <div
-            v-for="(step, stepIdx) in overview.stepReviewList"
-            :key="step.stepId || stepIdx"
+          <TransitionGroup name="workflow-step-transition">
+          <template v-for="item in displayedSteps" :key="item.key">
+          <div v-if="item.group" :key="item.key" class="workflow-step-block workflow-collapsed-group">
+            <button type="button" class="workflow-collapse-button" @click="toggleGroup(item.key)">
+              <el-icon><ArrowDown v-if="item.expanded" /><ArrowRight v-else /></el-icon>
+              {{ t(item.expanded ? 'common.workflowCollapseSkipped' : 'common.workflowExpandSkipped', { count: item.count }) }}
+            </button>
+          </div>
+          <div v-else
+            :key="item.key"
             class="workflow-step-block"
-            :class="{ 'workflow-step-block--skipped': isWorkflowStepSkipped(step) }"
+            :class="{ 'workflow-step-block--skipped': isWorkflowStepSkipped(item.step) }"
           >
+            <template v-for="step in [item.step]" :key="item.key">
             <div class="workflow-step-head">
               <span
                 class="workflow-step-icon"
@@ -75,7 +83,10 @@
                 >{{ workflowUserStatusLabel(u) }}</span>
               </li>
             </ul>
+            </template>
           </div>
+          </template>
+          </TransitionGroup>
         </template>
         <el-empty v-else-if="!loading" :description="t(`${i18nPrefix}.workflowEmpty`)" />
       </div>
@@ -84,8 +95,9 @@
 </template>
 
 <script setup>
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Clock, CircleCheck, RemoveFilled, Loading } from '@element-plus/icons-vue'
+import { Clock, CircleCheck, RemoveFilled, Loading, ArrowDown, ArrowRight } from '@element-plus/icons-vue'
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
@@ -98,6 +110,35 @@ const props = defineProps({
 defineEmits(['update:visible'])
 
 const { t } = useI18n()
+const expandedGroups = ref(new Set())
+watch(() => props.visible, visible => { if (!visible) expandedGroups.value = new Set() })
+
+const displayedSteps = computed(() => {
+  const steps = props.overview.stepReviewList || []
+  const result = []
+  for (let i = 0; i < steps.length;) {
+    let end = i
+    while (end < steps.length && isWorkflowStepSkipped(steps[end])) end++
+    if (end - i > 5) {
+      const key = `group-${i}`
+      const expanded = expandedGroups.value.has(key)
+      result.push({ group: true, key, count: end - i, expanded })
+      if (expanded) for (let j = i; j < end; j++) result.push({ key: `step-${j}`, step: steps[j] })
+      i = end
+    } else {
+      result.push({ key: `step-${i}`, step: steps[i] })
+      i++
+    }
+  }
+  return result
+})
+
+function toggleGroup (key) {
+  const next = new Set(expandedGroups.value)
+  if (next.has(key)) next.delete(key)
+  else next.add(key)
+  expandedGroups.value = next
+}
 
 /** skip=1 时整步置灰 */
 function isWorkflowStepSkipped (step) {
@@ -216,6 +257,45 @@ function workflowUserShowAppointmentTypeName (u) {
 
 .workflow-step-block:last-child {
   border-left-color: transparent;
+}
+
+.workflow-collapse-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border: 1px solid var(--el-border-color);
+  border-radius: 4px;
+  background: var(--el-fill-color-light);
+  color: var(--el-text-color-primary);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.workflow-step-transition-enter-active,
+.workflow-step-transition-leave-active,
+.workflow-step-transition-move {
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.workflow-step-transition-enter-from,
+.workflow-step-transition-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+.workflow-step-transition-leave-active {
+  position: absolute;
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workflow-step-transition-enter-active,
+  .workflow-step-transition-leave-active,
+  .workflow-step-transition-move {
+    transition: none;
+  }
 }
 
 .workflow-step-head {

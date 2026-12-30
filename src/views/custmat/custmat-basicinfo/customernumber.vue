@@ -6,7 +6,7 @@
           <el-button :icon="Filter" @click="filterDialogVisible = true">
             {{ $t('custmat.customernumber.filterQuery') }}
           </el-button>
-          <el-button :icon="RefreshLeft" :title="$t('custmat.customernumber.clearAll')" @click="handleClearFiltersAndSearch" />
+          <el-button @click="handleClearFiltersAndSearch">{{ $t('common.reset') }}</el-button>
         </el-form-item>
         <el-form-item class="form-right-button">
           <el-button type="warning" @click="handleOpenImport">
@@ -221,7 +221,7 @@
 import { ref, reactive, onMounted, onUnmounted, nextTick } from 'vue'
 import { ElMessageBox } from 'element-plus'
 import { ElMessage, reportError } from '@/utils/message'
-import { UploadFilled, Filter, RefreshLeft } from '@element-plus/icons-vue'
+import { UploadFilled, Filter } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
 import { post, postBlob } from '@/utils/request'
 import { emptyToNull } from '@/utils/payload'

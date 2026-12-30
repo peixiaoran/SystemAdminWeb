@@ -81,7 +81,7 @@
           </div>
 
           <!-- 语言切换下拉菜单 -->
-          <el-dropdown trigger="click" class="language-dropdown" popper-class="layout-dropdown-popper">
+          <el-dropdown trigger="click" class="language-dropdown" popper-class="layout-dropdown-popper layout-language-popper">
             <div class="language-selector">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="icon">
                 <path d="M12.87 15.07l-2.54-2.51.03-.03c1.74-1.94 2.98-4.17 3.71-6.53H17V4h-7V2H8v2H1v1.99h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z"/>
@@ -118,7 +118,7 @@
                   <el-icon><User /></el-icon>
                   <span>{{ $t('common.personalInfo') }}</span>
                 </el-dropdown-item>
-                <el-dropdown-item class="dropdown-item-divided" @click="logout">
+                <el-dropdown-item class="dropdown-item-divided" @click="userStore.logout()">
                   <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
                     <path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.59L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/>
                   </svg>
@@ -210,7 +210,6 @@ import { MENU_API } from '@/config/api/modulemenu/menu'
 import { MODULE_API } from '@/config/api/modulemenu/menu'
 import { useUserStore } from '@/stores/user'
 import { usePMenuStore } from '@/stores/pmenu'
-import { clearClientSession } from '@/utils/sessionCleanup'
 import { Fold, Expand, ArrowDown, Operation, User, Check } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
 import { resolveFileUrl } from '@/utils/fileUrl'
@@ -790,22 +789,6 @@ const goPersonalInfo = async () => {
   }
 }
 
-// 退出登录
-const logout = async () => {
-  try {
-    const result = await userStore.logout()
-    if (result && result.success) {
-      clearClientSession({ keepLanguage: true })
-      // 菜单展开状态重置，避免下次登录沿用上次的展开项
-      openedMenus.value = []
-      saveOpenedMenus()
-      router.replace('/login')
-    }
-  } catch {
-    // 登出异常不额外处理
-  }
-}
-
 // 处理菜单点击 - 添加防抖避免快速点击卡顿
 const handleMenuClick = (menu) => {
   // 防抖处理，避免快速点击造成卡顿
@@ -1357,6 +1340,13 @@ const openMenuForPath = (path) => {
   border-right: none;
 }
 
+.el-menu-vertical:deep(> .el-menu-item + .el-menu-item),
+.el-menu-vertical:deep(> .el-menu-item + .el-sub-menu),
+.el-menu-vertical:deep(> .el-sub-menu + .el-menu-item),
+.el-menu-vertical:deep(> .el-sub-menu + .el-sub-menu) {
+  margin-top: 4px;
+}
+
 .el-menu-vertical:deep(.el-menu-item) {
   height: 40px;
   line-height: 40px;
@@ -1497,13 +1487,14 @@ const openMenuForPath = (path) => {
 .right-menu {
   display: flex;
   align-items: center;
+  transform: translateX(10px);
 }
 
 .avatar-wrapper {
   display: flex;
   align-items: center;
   cursor: pointer;
-  padding: 4px 10px;
+  padding: 4px 20px 4px 10px;
   border-radius: var(--el-border-radius-round);
   transition: background-color var(--el-transition-duration, 0.3s);
 }
@@ -2121,6 +2112,11 @@ body > .el-dialog__wrapper .el-dialog {
   line-height: 18px;
   color: #1f2937;
   transition: background-color 0.15s ease;
+}
+
+.layout-language-popper .el-dropdown-menu__item {
+  padding: 7px 12px;
+  font-size: 13.5px;
 }
 
 .layout-dropdown-popper .el-dropdown-menu__item:not(.is-disabled):hover,

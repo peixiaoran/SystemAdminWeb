@@ -2,7 +2,7 @@
   <div class="custodian-attachment">
     <input v-if="editable" ref="fileInputRef" type="file" multiple style="display: none;" @change="onFileChange" />
     <div v-if="editable" class="upload-actions">
-      <el-button type="primary" plain :loading="uploading" :disabled="uploading" @click="openFilePicker">
+      <el-button size="small" style="height: 28px; padding: 0 12px; font-size: 13px;" type="primary" plain :loading="uploading" :disabled="uploading" @click="openFilePicker">
         <el-icon><Upload /></el-icon>
         {{ t('formbusiness.sealapplication.uploadFile') }}
       </el-button>

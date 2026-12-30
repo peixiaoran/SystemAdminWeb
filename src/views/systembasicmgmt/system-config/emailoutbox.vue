@@ -6,7 +6,7 @@
           <el-button :icon="Filter" @click="filterDialogVisible = true">
             {{ $t('systembasicmgmt.emailOutbox.filterQuery') }}
           </el-button>
-          <el-button :icon="RefreshLeft" :title="$t('systembasicmgmt.emailOutbox.clearAll')" @click="handleClearFiltersAndSearch" />
+          <el-button @click="handleClearFiltersAndSearch">{{ $t('common.reset') }}</el-button>
         </el-form-item>
       </el-form>
 
@@ -208,7 +208,7 @@ import { ElMessage, reportError } from '@/utils/message'
 import { useI18n } from 'vue-i18n'
 import { post, postBlob } from '@/utils/request'
 import { EMAIL_OUTBOX_API } from '@/config/api/systembasicmgmt/system-config/emailoutbox'
-import { Filter, RefreshLeft } from '@element-plus/icons-vue'
+import { Filter } from '@element-plus/icons-vue'
 
 const { t } = useI18n()
 

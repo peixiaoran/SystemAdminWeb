@@ -54,13 +54,14 @@
 </template>
 
 <script setup>
-import { reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import i18n from '@/i18n'
 
 const { t } = i18n.global
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
+  reasonRequired: { type: Boolean, default: true },
   options: { type: Array, default: () => [] },
   i18nPrefix: { type: String, required: true }
 })
@@ -73,14 +74,14 @@ const rejectForm = reactive({
   rejectReason: ''
 })
 
-const rejectRules = reactive({
+const rejectRules = computed(() => ({
   rejectStepId: [
     { required: true, message: t(`${props.i18nPrefix}.rejectStepRequired`), trigger: 'change' }
   ],
   rejectReason: [
-    { required: true, message: t(`${props.i18nPrefix}.rejectReasonRequired`), trigger: 'blur' }
+    { required: props.reasonRequired, message: t(`${props.i18nPrefix}.rejectReasonRequired`), trigger: 'blur' }
   ]
-})
+}))
 
 watch(() => props.visible, (val) => {
   if (val) {

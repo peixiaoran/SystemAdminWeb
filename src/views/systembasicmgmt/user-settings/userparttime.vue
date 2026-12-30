@@ -153,7 +153,7 @@
 
           <el-form :inline="true"
                    :model="userSelectFilters"
-                   class="personnel-select-filters conventional-filter-form"
+                   class="personnel-select-filters compact-user-filters conventional-filter-form"
                    role="search"
                    :aria-label="$t('systembasicmgmt.userPartTime.ariaUserSelectLabel')">
             <el-form-item :label="$t('systembasicmgmt.userPartTime.userNo')">
@@ -196,10 +196,9 @@
               </el-table-column>
               <el-table-column prop="userNo" :label="$t('systembasicmgmt.userPartTime.userNo')" align="left" min-width="100" />
               <el-table-column prop="userName" :label="$t('systembasicmgmt.userPartTime.name')" align="left" min-width="160" />
-              <el-table-column prop="departmentName" :label="$t('systembasicmgmt.userPartTime.department')" align="left" min-width="240" />
-              <el-table-column prop="positionName" :label="$t('systembasicmgmt.userPartTime.position')" align="left" min-width="100" />
-              <el-table-column prop="laborName" :label="$t('systembasicmgmt.userPartTime.labor')" align="left" min-width="240" />
-              <el-table-column :label="$t('systembasicmgmt.userPartTime.isReview')" align="center" min-width="100">
+              <el-table-column prop="departmentName" :label="$t('systembasicmgmt.userPartTime.department')" align="left" min-width="320" show-overflow-tooltip />
+              <el-table-column prop="positionName" :label="$t('systembasicmgmt.userPartTime.position')" align="left" min-width="150" show-overflow-tooltip />
+              <el-table-column :label="$t('systembasicmgmt.userPartTime.isReview')" align="center" width="110">
                 <template #default="scope">
                   <el-tag :type="scope.row.isReview === '1' ? 'primary' : 'info'">
                     {{ getIsReviewText(scope.row.isReview) }}
@@ -307,8 +306,7 @@ const editForm = reactive({
   userNo: '',
   userName: '',
   departmentName: '',
-  positionName: '',
-  laborName: ''
+  positionName: ''
 })
 
 const originalTimes = { startTime: null, endTime: null }
@@ -570,8 +568,7 @@ const resetEditForm = () => {
     userNo: '',
     userName: '',
     departmentName: '',
-    positionName: '',
-    laborName: ''
+    positionName: ''
   })
 }
 
@@ -695,8 +692,7 @@ const handleEdit = async (row) => {
         userNo: row.userNo,
         userName: row.userName,
         departmentName: row.departmentName,
-        positionName: row.positionName,
-        laborName: row.laborName
+        positionName: row.positionName
       })
 
       if (!editForm.partTimeDeptId) {

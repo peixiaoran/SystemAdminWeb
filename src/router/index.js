@@ -637,6 +637,18 @@ const pmenuRoutes = [
     }
   },
   {
+    path: '/formbusiness/forms/contractreview/contractreview_r',
+    name: 'ContractReviewR',
+    component: () => import('../views/formbusiness/forms/contractreview/contractreview_r.vue'),
+    meta: { title: 'route.contractreview_r', [ROUTE_CONFIG.META.AUTH]: true, noTag: true, tokenBypass: true }
+  },
+  {
+    path: '/formbusiness/forms/contractreview/contractreview_v',
+    name: 'ContractReviewV',
+    component: () => import('../views/formbusiness/forms/contractreview/contractreview_v.vue'),
+    meta: { title: 'route.contractreview_v', [ROUTE_CONFIG.META.AUTH]: true, noTag: true, tokenBypass: true }
+  },
+  {
     path: '/formbusiness/forms/documentcirculate/documentcirculate_r',
     name: 'DocumentCirculateR',
     component: () => import('../views/formbusiness/forms/documentcirculate/documentcirculate_r.vue'),

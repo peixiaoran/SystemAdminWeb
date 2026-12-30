@@ -10,14 +10,18 @@
         </el-form-item>
 
         <el-form-item class="form-right-button">
-          <el-button
-            type="primary"
-            :disabled="selectedRows.length === 0"
-            :loading="batchPrinting"
-            @click="handleBatchPrintForm"
-          >
-            {{ $t('formbusiness.applyhistory.batchPrint') }}
-          </el-button>
+          <el-tooltip :content="$t('common.selectRowsToExport')" :disabled="selectedRows.length > 0" placement="top">
+            <span style="display: inline-flex; margin-right: 12px;">
+              <el-button
+                type="primary"
+                :disabled="selectedRows.length === 0"
+                :loading="batchPrinting"
+                @click="handleBatchPrintForm"
+              >
+                {{ $t('formbusiness.applyhistory.batchPrint') }}
+              </el-button>
+            </span>
+          </el-tooltip>
           <el-button
             type="success"
             :loading="exporting"

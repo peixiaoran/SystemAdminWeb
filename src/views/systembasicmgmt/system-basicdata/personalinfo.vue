@@ -221,7 +221,6 @@ import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, reportError } from '@/utils/message'
 import { Plus } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
 import { post } from '@/utils/request'
 import { emptyToNull } from '@/utils/payload'
 import { useUserStore } from '@/stores/user'
@@ -237,7 +236,6 @@ import {
 } from '@/config/api/systembasicmgmt/system-basicdata/personal'
 
 const { t } = useI18n()
-const router = useRouter()
 const userStore = useUserStore()
 
 /** 头像上传时清空 Accept-Language，避免后端按当前语言改写返回的文件名 */
@@ -484,7 +482,6 @@ const handleSave = async () => {
     // 修改过密码需要重新登录
     if (editForm.password && editForm.password.trim() !== '') {
       await userStore.logout()
-      router.push('/login')
 
       return
     }

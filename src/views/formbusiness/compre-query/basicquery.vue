@@ -6,19 +6,22 @@
           <el-button :icon="Filter" @click="filterDialogVisible = true">
             {{ $t('formbusiness.basicquery.filterQuery') }}
           </el-button>
-          <el-button :icon="RefreshLeft" :title="$t('formbusiness.basicquery.clearAll')" @click="handleClearFiltersAndSearch" />
+          <el-button @click="handleClearFiltersAndSearch">{{ $t('common.reset') }}</el-button>
         </el-form-item>
 
         <el-form-item class="form-right-button">
-          <el-button
-            type="primary"
-            :icon="Document"
-            :disabled="selectedRows.length === 0"
-            :loading="batchPrinting"
-            @click="handleBatchPrintForm"
-          >
-            {{ $t('formbusiness.basicquery.batchPrint') }}
-          </el-button>
+          <el-tooltip :content="$t('common.selectRowsToExport')" :disabled="selectedRows.length > 0" placement="top">
+            <span style="display: inline-flex; margin-right: 12px;">
+              <el-button
+                type="primary"
+                :disabled="selectedRows.length === 0"
+                :loading="batchPrinting"
+                @click="handleBatchPrintForm"
+              >
+                {{ $t('formbusiness.basicquery.batchPrint') }}
+              </el-button>
+            </span>
+          </el-tooltip>
           <el-button
             type="success"
             :loading="exporting"
@@ -293,7 +296,7 @@
 import { ref, reactive, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, reportError } from '@/utils/message'
-import { Filter, RefreshLeft, Document } from '@element-plus/icons-vue'
+import { Filter } from '@element-plus/icons-vue'
 import service, { post } from '@/utils/request'
 import { useI18n } from 'vue-i18n'
 import { formatApplicantDate, resolveApplicantDate } from '@/utils/formApplicantDate'
