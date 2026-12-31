@@ -106,11 +106,11 @@
             <el-form-item v-if="!readonly || showWorkflow" class="form-actions-form-item">
               <div class="form-actions-row">
                 <div v-if="!readonly" class="form-actions-buttons">
-                  <el-button v-if="visible('Save')" type="primary" round :loading="saving" :disabled="busy || !editable('Save')"
+                  <el-button type="primary" v-if="visible('Save')" :loading="saving" :disabled="busy || !editable('Save')"
                     @click="saveDraft">{{ label('saveButton') }}</el-button>
-                  <el-button v-if="visible('Submit')" type="success" round :loading="approving"
+                  <el-button type="success" v-if="visible('Submit')" :loading="approving"
                     :disabled="busy || !editable('Submit')" @click="approve">{{ label('submitButton') }}</el-button>
-                  <el-button v-if="visible('Reject') && rejectStepDropOptions.length" type="danger" round
+                  <el-button v-if="visible('Reject') && rejectStepDropOptions.length" type="danger"
                     :disabled="busy || !editable('Reject')" @click="onReject">{{ label('rejectButton') }}</el-button>
                 </div>
                 <div v-if="showWorkflow" class="workflow-view-entry">
@@ -665,7 +665,7 @@ async function closeCurrentPage () {
 }
 
 .form-actions-row { width: 100%; justify-content: space-between; }
-.form-actions-buttons .el-button { width: 80px; }
+.form-actions-buttons .el-button { min-width: 110px; }
 .workflow-view-entry {
   display: inline-flex;
   align-items: center;
