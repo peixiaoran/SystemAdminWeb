@@ -1,27 +1,32 @@
 <template>
-  <div class="trend-chart-page">
-    <div class="trend-chart-header">
-      <div class="trend-chart-header-info">
-        <h2 class="trend-chart-title">{{ $t('custmat.numbertrendchart.pageTitle') }}</h2>
-        <span v-if="partNumber" class="trend-chart-meta">
-          {{ $t('custmat.numbertrend.partNumber') }}：{{ partNumber }}
-        </span>
-      </div>
-      <div class="trend-chart-header-actions">
-        <el-select v-model="selectedVersionIds"
-                   multiple
-                   collapse-tags
-                   collapse-tags-tooltip
-                   :placeholder="$t('custmat.numbertrendchart.pleaseSelectVersion')"
-                   style="width: 320px"
-                   @change="fetchChartData">
-          <el-option v-for="item in versionOptions"
-                     :key="item.versionId"
-                     :label="item.versionCode"
-                     :value="item.versionId" />
-        </el-select>
-        <el-button @click="closeCurrentPage">{{ $t('custmat.numbertrendchart.close') }}</el-button>
-      </div>
+  <el-dialog v-model="visible"
+             :title="$t('custmat.numbertrendchart.pageTitle')"
+             width="min(1400px, 94vw)"
+             top="5vh"
+             append-to-body
+             draggable
+             destroy-on-close
+             :close-on-click-modal="false"
+             :lock-scroll="true"
+             @open="handleOpen"
+             @opened="handleOpened"
+             @closed="handleClosed">
+    <div class="trend-chart-toolbar">
+      <span v-if="partNumber" class="trend-chart-meta">
+        {{ $t('custmat.numbertrend.partNumber') }}：{{ partNumber }}
+      </span>
+      <el-select v-model="selectedVersionIds"
+                 multiple
+                 collapse-tags
+                 collapse-tags-tooltip
+                 :placeholder="$t('custmat.numbertrendchart.pleaseSelectVersion')"
+                 style="width: 320px"
+                 @change="fetchChartData">
+        <el-option v-for="item in versionOptions"
+                   :key="item.versionId"
+                   :label="item.versionCode"
+                   :value="item.versionId" />
+      </el-select>
     </div>
 
     <div class="trend-chart-content" v-loading="loading">
@@ -62,13 +67,12 @@
         <div ref="areaChartRef" class="trend-chart-canvas"></div>
       </div>
     </div>
-  </div>
+  </el-dialog>
 </template>
 
 <script setup>
-import { ref, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, reportError } from '@/utils/message'
 import { post } from '@/utils/request'
 import echarts from '@/utils/echarts'
@@ -77,21 +81,30 @@ import {
   GET_NUMBER_TREND_API
 } from '@/config/api/custmat/rolling-forecast/numbertrend'
 
-const { t } = useI18n()
-const route = useRoute()
-const router = useRouter()
+const props = defineProps({
+  modelValue: { type: Boolean, default: false },
+  partNumber: { type: String, default: '' }
+})
+const emit = defineEmits(['update:modelValue'])
 
-const partNumber = route.query.partNumber ? String(route.query.partNumber) : ''
+const { t } = useI18n()
+
+const visible = computed({
+  get: () => props.modelValue,
+  set: (value) => emit('update:modelValue', value)
+})
 
 const loading = ref(false)
 const versionOptions = ref([])
 const selectedVersionIds = ref([])
 const partInfo = ref(null)
+const chartRows = ref([])
 
 const barChartRef = ref(null)
 const areaChartRef = ref(null)
 let barChartInstance = null
 let areaChartInstance = null
+let requestSeq = 0
 
 const showMessage = (message, type = 'error') => {
   ElMessage({ message, type, plain: true, showClose: true })
@@ -154,44 +167,51 @@ const renderAreaChart = (rows) => {
 }
 
 const fetchChartData = async () => {
-  if (!partNumber) {
+  if (!props.partNumber) {
     showMessage(t('custmat.numbertrendchart.missingPartNumber'), 'warning')
     return
   }
   if (!selectedVersionIds.value.length) {
+    chartRows.value = []
     renderBarChart([])
     renderAreaChart([])
     return
   }
 
+  const seq = ++requestSeq
   loading.value = true
   try {
     const res = await post(GET_NUMBER_TREND_API.GET_NUMBER_TREND, {
-      partNumber,
+      partNumber: props.partNumber,
       versionIds: selectedVersionIds.value.map(String)
     })
+    if (seq !== requestSeq) return
 
     partInfo.value = res.data?.partInfo || null
-    const rows = Array.isArray(res.data?.versions) ? res.data.versions : []
-    renderBarChart(rows)
-    renderAreaChart(rows)
+    chartRows.value = Array.isArray(res.data?.versions) ? res.data.versions : []
+    renderBarChart(chartRows.value)
+    renderAreaChart(chartRows.value)
     await nextTick()
     handleResize()
   } catch (error) {
+    if (seq !== requestSeq) return
     reportError(error, t('custmat.numbertrendchart.getFailed'))
   } finally {
-    loading.value = false
+    if (seq === requestSeq) loading.value = false
   }
 }
 
 const fetchVersionOptions = async () => {
+  const seq = requestSeq
   try {
     const res = await post(GET_FORECAST_VERSION_DROP_API.GET_FORECAST_VERSION_DROP, {})
+    if (seq !== requestSeq) return
 
     versionOptions.value = Array.isArray(res.data) ? res.data : []
     selectedVersionIds.value = versionOptions.value.slice(0, 7).map((item) => item.versionId)
     await fetchChartData()
   } catch (error) {
+    if (seq !== requestSeq) return
     reportError(error, t('custmat.numbertrendchart.getVersionFailed'))
   }
 }
@@ -201,28 +221,41 @@ const handleResize = () => {
   areaChartInstance?.resize()
 }
 
-const isPopupWindow = () => {
-  try {
-    return !!(window.opener && !window.opener.closed)
-  } catch {
-    return !!window.opener
-  }
+const handleOpen = () => {
+  requestSeq += 1
+  partInfo.value = null
+  chartRows.value = []
+  versionOptions.value = []
+  selectedVersionIds.value = []
+  fetchVersionOptions()
 }
 
-const closeCurrentPage = () => {
-  if (isPopupWindow()) {
-    window.close()
-    return
-  }
-  router.push('/custmat/rolling-forecast/numbertrend')
-}
-
-onMounted(async () => {
+const handleOpened = async () => {
   await nextTick()
+  if (!barChartRef.value || !areaChartRef.value) return
+
   barChartInstance = echarts.init(barChartRef.value)
   areaChartInstance = echarts.init(areaChartRef.value)
+  renderBarChart(chartRows.value)
+  renderAreaChart(chartRows.value)
+  handleResize()
+}
+
+const handleClosed = () => {
+  requestSeq += 1
+  loading.value = false
+  barChartInstance?.dispose()
+  areaChartInstance?.dispose()
+  barChartInstance = null
+  areaChartInstance = null
+  partInfo.value = null
+  chartRows.value = []
+  versionOptions.value = []
+  selectedVersionIds.value = []
+}
+
+onMounted(() => {
   window.addEventListener('resize', handleResize)
-  fetchVersionOptions()
 })
 
 onBeforeUnmount(() => {
@@ -235,34 +268,13 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.trend-chart-page {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-  padding: 16px;
-  overflow: hidden;
-}
-
-.trend-chart-header {
+.trend-chart-toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-shrink: 0;
-  margin-bottom: 12px;
-}
-
-.trend-chart-header-info {
-  display: flex;
-  align-items: baseline;
-  gap: 16px;
+  gap: 12px;
   flex-wrap: wrap;
-}
-
-.trend-chart-title {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 600;
+  margin-bottom: 12px;
 }
 
 .trend-chart-meta {
@@ -270,17 +282,9 @@ onBeforeUnmount(() => {
   font-size: 14px;
 }
 
-.trend-chart-header-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
 .trend-chart-content {
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
+  max-height: 72vh;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -299,8 +303,8 @@ onBeforeUnmount(() => {
 }
 
 .trend-chart-section {
-  flex: 1;
-  min-height: 0;
+  flex-shrink: 0;
+  height: 320px;
   border: 1px solid #ebeef5;
   border-radius: 4px;
   padding: 12px;

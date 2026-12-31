@@ -107,19 +107,19 @@
           border
           stripe
           :empty-text="$t('common.noData')"
-          :header-cell-style="{ background: '#f5f7fa' }"
+          :header-cell-style="{ background: '#f5f7fa', whiteSpace: 'nowrap' }"
           v-loading="loading"
           class="conventional-table"
         >
           <el-table-column type="index" :label="$t('formbusiness.attachmentquery.index')" width="70" align="center" fixed />
-          <el-table-column prop="attachmentName" :label="$t('formbusiness.attachmentquery.attachmentName')" align="center" min-width="240" show-overflow-tooltip />
-          <el-table-column :label="$t('formbusiness.attachmentquery.attachmentSize')" align="center" min-width="120">
+          <el-table-column prop="attachmentName" :label="$t('formbusiness.attachmentquery.attachmentName')" align="center" min-width="300" show-overflow-tooltip />
+          <el-table-column :label="$t('formbusiness.attachmentquery.attachmentSize')" align="center" min-width="150">
             <template #default="{ row }">
               {{ formatAttachmentSize(row.attachmentSize) }}
             </template>
           </el-table-column>
-          <el-table-column prop="formTypeName" :label="$t('formbusiness.attachmentquery.formTypeName')" align="center" min-width="180" show-overflow-tooltip />
-          <el-table-column :label="$t('formbusiness.attachmentquery.formNo')" align="center" min-width="170">
+          <el-table-column prop="formTypeName" :label="$t('formbusiness.attachmentquery.formTypeName')" align="center" min-width="220" show-overflow-tooltip />
+          <el-table-column :label="$t('formbusiness.attachmentquery.formNo')" align="center" min-width="190">
             <template #default="{ row }">
               <el-link
                 v-if="row.viewPath"
@@ -132,15 +132,15 @@
               <span v-else>{{ row.formNo || '-' }}</span>
             </template>
           </el-table-column>
-          <el-table-column prop="applyUserName" :label="$t('formbusiness.attachmentquery.applyUserName')" align="center" min-width="130" show-overflow-tooltip />
-          <el-table-column prop="applyUserDeptName" :label="$t('formbusiness.attachmentquery.applyUserDeptName')" align="center" min-width="180" show-overflow-tooltip />
-          <el-table-column prop="uploadUserName" :label="$t('formbusiness.attachmentquery.uploadUserName')" align="center" min-width="130" show-overflow-tooltip />
-          <el-table-column :label="$t('formbusiness.attachmentquery.uploadTime')" align="center" min-width="170">
+          <el-table-column prop="applyUserName" :label="$t('formbusiness.attachmentquery.applyUserName')" align="center" min-width="150" show-overflow-tooltip />
+          <el-table-column prop="applyUserDeptName" :label="$t('formbusiness.attachmentquery.applyUserDeptName')" align="center" min-width="240" show-overflow-tooltip />
+          <el-table-column prop="uploadUserName" :label="$t('formbusiness.attachmentquery.uploadUserName')" align="center" min-width="150" show-overflow-tooltip />
+          <el-table-column :label="$t('formbusiness.attachmentquery.uploadTime')" align="center" min-width="190">
             <template #default="{ row }">
               {{ formatDateTime(row.createdDate) }}
             </template>
           </el-table-column>
-          <el-table-column :label="$t('common.operation')" align="center" min-width="110" fixed="right">
+          <el-table-column :label="$t('common.operation')" align="center" min-width="120" fixed="right">
             <template #default="{ row }">
               <el-button
                 type="primary"
@@ -452,7 +452,7 @@ onUnmounted(() => {
 }
 
 .conventional-table :deep(.el-table) {
-  min-width: 1500px;
+  min-width: 1900px;
 }
 
 .filter-dialog .form-row .el-form-item {

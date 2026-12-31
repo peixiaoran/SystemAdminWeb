@@ -675,11 +675,18 @@ function onTextColorInput (event) {
 /** openOnClick:false 避免编辑时误触跳转；只读态直接点击打开，可编辑态需 Ctrl/Cmd 点击避免和光标定位冲突 */
 function onContentSummaryClick (event) {
   const anchor = event.target?.closest?.('a')
-  if (!anchor?.href) return
+  const href = anchor?.getAttribute('href')
+  if (!href) return
   const isEditable = isStepFieldEditable('ContentSummary')
   if (!isEditable || event.ctrlKey || event.metaKey) {
     event.preventDefault()
-    window.open(anchor.href, '_blank', 'noopener,noreferrer')
+    try {
+      const url = new URL(href, window.location.href)
+      if (url.protocol !== 'http:' && url.protocol !== 'https:') return
+      window.open(url.href, '_blank', 'noopener,noreferrer')
+    } catch {
+      // 非法链接不跳转
+    }
   }
 }
 

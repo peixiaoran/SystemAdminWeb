@@ -583,6 +583,50 @@ const pmenuRoutes = [
                 [ROUTE_CONFIG.META.AUTH]: true,
                 noTag: false
               }
+            },
+            {
+              path: 'workflowmonitor',
+              name: 'WorkflowMonitor',
+              component: () => import('../views/formbusiness/compre-query/workflowmonitor.vue'),
+              meta: {
+                title: 'route.workflowMonitor',
+                icon: 'Monitor',
+                [ROUTE_CONFIG.META.AUTH]: true,
+                noTag: false
+              }
+            },
+            {
+              path: 'statisticsreport',
+              name: 'StatisticsReport',
+              component: () => import('../views/formbusiness/compre-query/statisticsreport.vue'),
+              meta: {
+                title: 'route.statisticsReport',
+                icon: 'DataAnalysis',
+                [ROUTE_CONFIG.META.AUTH]: true,
+                noTag: false
+              }
+            },
+            {
+              path: 'advancedquery',
+              name: 'AdvancedQuery',
+              component: () => import('../views/formbusiness/compre-query/advancedquery.vue'),
+              meta: {
+                title: 'route.advancedQuery',
+                icon: 'Operation',
+                [ROUTE_CONFIG.META.AUTH]: true,
+                noTag: false
+              }
+            },
+            {
+              path: 'handoverrecordquery',
+              name: 'HandoverRecordQuery',
+              component: () => import('../views/formbusiness/compre-query/handoverrecordquery.vue'),
+              meta: {
+                title: 'route.handoverRecordQuery',
+                icon: 'Switch',
+                [ROUTE_CONFIG.META.AUTH]: true,
+                noTag: false
+              }
             }
           ]
         }
@@ -791,28 +835,6 @@ const pmenuRoutes = [
     component: () => import('../views/custmat/forecast-detail/foweeklydetailview.vue'),
     meta: {
       title: 'route.custmatForecastDetailFoWeeklyDetailView',
-      [ROUTE_CONFIG.META.AUTH]: true,
-      noTag: true
-    }
-  },
-  // 独立料号版本趋势图页面（不使用Layout，无标签，全屏展示）
-  {
-    path: '/custmat/rolling-forecast/numbertrendchart',
-    name: 'NumberTrendChart',
-    component: () => import('../views/custmat/rolling-forecast/numbertrendchart.vue'),
-    meta: {
-      title: 'route.custmatNumberTrendChart',
-      [ROUTE_CONFIG.META.AUTH]: true,
-      noTag: true
-    }
-  },
-  // 独立预测明细-料号版本趋势图页面（不使用Layout，无标签，全屏展示）
-  {
-    path: '/custmat/forecast-detail/numbertrendchart',
-    name: 'ForecastDetailNumberTrendChart',
-    component: () => import('../views/custmat/forecast-detail/numbertrendchart.vue'),
-    meta: {
-      title: 'route.custmatForecastDetailNumberTrendChart',
       [ROUTE_CONFIG.META.AUTH]: true,
       noTag: true
     }

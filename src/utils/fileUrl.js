@@ -10,6 +10,15 @@ const decodeOnce = (value) => {
 
 const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
+const hasSafeHttpProtocol = (value) => {
+  try {
+    const { protocol } = new URL(value, window.location.origin)
+    return protocol === 'http:' || protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
 /**
  * 逐段编码对象键，保留 / 作为目录分隔符
  * 例：20260730/文件 名.jpg -> 20260730/%E6%96%87%E4%BB%B6%20%E5%90%8D.jpg
@@ -31,7 +40,8 @@ export const resolveFileUrl = (value) => {
   if (!value || typeof value !== 'string') return ''
   const raw = value.trim()
   if (!raw) return ''
-  if (/^https?:\/\//i.test(raw)) return raw
+  if (/^https?:\/\//i.test(raw)) return hasSafeHttpProtocol(raw) ? raw : ''
+  if (/^[\\/]{2}/.test(raw) || raw.startsWith('\\') || !hasSafeHttpProtocol(raw)) return ''
 
   const base = FILE_BROWSER_BASE_URL
   if (!base) return raw
@@ -57,7 +67,7 @@ export const resolveFileUrl = (value) => {
  * 因此这里改为拉取 blob 后用同源的 blob: URL 触发下载；拉取失败（如 CORS 限制）时回退为新标签页打开
  */
 export const downloadFileFromUrl = async (url, filename) => {
-  if (!url) return
+  if (!url || !hasSafeHttpProtocol(url)) return
   try {
     const res = await fetch(url)
     if (!res.ok) throw new Error(String(res.status))

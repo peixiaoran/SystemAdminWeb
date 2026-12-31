@@ -61,6 +61,8 @@
                        @current-change="handlePageChange" />
       </div>
     </el-card>
+
+    <number-trend-chart-dialog v-model="trendDialogVisible" :part-number="trendPartNumber" />
   </div>
 </template>
 
@@ -68,21 +70,22 @@
 import { ref, reactive, onMounted, onUnmounted } from 'vue'
 import { reportError } from '@/utils/message'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
 import { post } from '@/utils/request'
+import NumberTrendChartDialog from './components/numbertrendchartdialog.vue'
 import {
   GET_SALES_NUMBER_PAGE_API,
   GET_SALES_USER_DROP_API
 } from '@/config/api/custmat/forecast-detail/numbertrend'
 
 const { t } = useI18n()
-const router = useRouter()
 
 const DEBOUNCE_MS = 300
 let searchTimer = null
 
 const numberTrendList = ref([])
 const loading = ref(false)
+const trendDialogVisible = ref(false)
+const trendPartNumber = ref('')
 
 const pagination = reactive({
   pageIndex: 1,
@@ -163,14 +166,11 @@ const handlePageChange = () => {
   fetchNumberTrendList()
 }
 
-/** 以新标签页方式全屏打开料号版本趋势图页面 */
+/** 弹框查看料号版本趋势图 */
 const handleViewTrend = (row) => {
   if (!row?.partNumber) return
-  const resolved = router.resolve({
-    path: '/custmat/forecast-detail/numbertrendchart',
-    query: { partNumber: row.partNumber }
-  })
-  window.open(resolved.href, '_blank')
+  trendPartNumber.value = row.partNumber
+  trendDialogVisible.value = true
 }
 
 onMounted(async () => {

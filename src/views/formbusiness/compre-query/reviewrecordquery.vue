@@ -142,13 +142,13 @@
           border
           stripe
           :empty-text="$t('common.noData')"
-          :header-cell-style="{ background: '#f5f7fa' }"
+          :header-cell-style="{ background: '#f5f7fa', whiteSpace: 'nowrap' }"
           v-loading="loading"
           class="conventional-table"
         >
           <el-table-column type="index" :label="$t('formbusiness.reviewrecordquery.index')" width="70" align="center" fixed />
-          <el-table-column prop="formTypeName" :label="$t('formbusiness.reviewrecordquery.formTypeName')" align="center" min-width="180" show-overflow-tooltip />
-          <el-table-column :label="$t('formbusiness.reviewrecordquery.formNo')" align="center" min-width="180">
+          <el-table-column prop="formTypeName" :label="$t('formbusiness.reviewrecordquery.formTypeName')" align="center" min-width="210" show-overflow-tooltip />
+          <el-table-column :label="$t('formbusiness.reviewrecordquery.formNo')" align="center" min-width="190">
             <template #default="{ row }">
               <el-link
                 v-if="row.viewPath"
@@ -161,24 +161,24 @@
               <span v-else>{{ row.formNo || '-' }}</span>
             </template>
           </el-table-column>
-          <el-table-column prop="stepName" :label="$t('formbusiness.reviewrecordquery.stepName')" align="center" min-width="150" show-overflow-tooltip />
-          <el-table-column prop="reviewTypeName" :label="$t('formbusiness.reviewrecordquery.reviewType')" align="center" min-width="120" show-overflow-tooltip />
-          <el-table-column prop="appointmentTypeName" :label="$t('formbusiness.reviewrecordquery.appointmentType')" align="center" min-width="120" show-overflow-tooltip />
-          <el-table-column :label="$t('formbusiness.reviewrecordquery.reviewResult')" align="center" min-width="120">
+          <el-table-column prop="stepName" :label="$t('formbusiness.reviewrecordquery.stepName')" align="left" min-width="200" show-overflow-tooltip />
+          <el-table-column prop="reviewTypeName" :label="$t('formbusiness.reviewrecordquery.reviewType')" align="center" min-width="140" show-overflow-tooltip />
+          <el-table-column prop="appointmentTypeName" :label="$t('formbusiness.reviewrecordquery.appointmentType')" align="center" min-width="160" show-overflow-tooltip />
+          <el-table-column :label="$t('formbusiness.reviewrecordquery.reviewResult')" align="center" min-width="140">
             <template #default="{ row }">
               <el-tag :type="getReviewResultTagType(row.reviewResult)" effect="dark" round>
                 {{ row.reviewResultName || '-' }}
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="originalUserName" :label="$t('formbusiness.reviewrecordquery.originalUserName')" align="center" min-width="130" show-overflow-tooltip />
-          <el-table-column prop="operationUserName" :label="$t('formbusiness.reviewrecordquery.operationUserName')" align="center" min-width="130" show-overflow-tooltip />
-          <el-table-column :label="$t('formbusiness.reviewrecordquery.reviewDateTime')" align="center" min-width="170">
+          <el-table-column prop="originalUserName" :label="$t('formbusiness.reviewrecordquery.originalUserName')" align="center" min-width="170" show-overflow-tooltip />
+          <el-table-column prop="operationUserName" :label="$t('formbusiness.reviewrecordquery.operationUserName')" align="center" min-width="170" show-overflow-tooltip />
+          <el-table-column :label="$t('formbusiness.reviewrecordquery.reviewDateTime')" align="center" min-width="190">
             <template #default="{ row }">
               {{ formatDateTime(row.reviewDateTime) }}
             </template>
           </el-table-column>
-          <el-table-column :label="$t('formbusiness.reviewrecordquery.comment')" align="center" min-width="220" show-overflow-tooltip>
+          <el-table-column :label="$t('formbusiness.reviewrecordquery.comment')" align="center" min-width="240" show-overflow-tooltip>
             <template #default="{ row }">
               {{ row.comment || '-' }}
             </template>
@@ -498,7 +498,7 @@ onUnmounted(() => {
 }
 
 .conventional-table :deep(.el-table) {
-  min-width: 1600px;
+  min-width: 1950px;
 }
 
 .filter-dialog .form-row .el-form-item {
