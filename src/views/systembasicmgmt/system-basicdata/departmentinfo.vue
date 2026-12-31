@@ -41,18 +41,15 @@
                   >
           <el-table-column type="index" :label="$t('systembasicmgmt.departmentInfo.index')" width="70" align="center" fixed />
           <el-table-column prop="departmentCode" :label="$t('systembasicmgmt.departmentInfo.departmentCode')" align="left" min-width="170" />
-          <el-table-column prop="departmentNameCn" :label="$t('systembasicmgmt.departmentInfo.departmentNameCn')" align="left" min-width="260" />
-          <el-table-column prop="departmentNameEn" :label="$t('systembasicmgmt.departmentInfo.departmentNameEn')" align="left" min-width="420" />
+          <el-table-column prop="departmentNameCn" :label="$t('systembasicmgmt.departmentInfo.departmentNameCn')" align="left" min-width="210" />
+          <el-table-column prop="departmentNameEn" :label="$t('systembasicmgmt.departmentInfo.departmentNameEn')" align="left" min-width="335" />
           <el-table-column prop="departmentLevelName" :label="$t('systembasicmgmt.departmentInfo.departmentLevelName')" align="center" min-width="200" />
-          <el-table-column prop="departmentFunctionsName" :label="$t('systembasicmgmt.departmentInfo.departmentFunctions')" align="left" min-width="220" show-overflow-tooltip />
-          <el-table-column :label="$t('systembasicmgmt.departmentInfo.site')" align="center" min-width="170">
+          <el-table-column prop="departmentFunctionsName" :label="$t('systembasicmgmt.departmentInfo.departmentFunctions')" align="left" min-width="340" show-overflow-tooltip />
+          <el-table-column :label="$t('systembasicmgmt.departmentInfo.site')" align="left" min-width="170">
             <template #default="{ row }">
               {{ resolveSiteName(row.site) }}
             </template>
           </el-table-column>
-          <el-table-column prop="landline" :label="$t('systembasicmgmt.departmentInfo.landline')" align="center" min-width="170" />
-          <el-table-column prop="email" :label="$t('systembasicmgmt.departmentInfo.email')" align="left" min-width="260" />
-          <el-table-column prop="address" :label="$t('systembasicmgmt.departmentInfo.address')" align="left" min-width="260" show-overflow-tooltip />
           <el-table-column :label="$t('systembasicmgmt.departmentInfo.operation')" min-width="270" fixed="right" align="center">
             <template #default="scope">
               <el-button size="small" @click="handleEdit(scope.row)">{{ $t('common.edit') }}</el-button>

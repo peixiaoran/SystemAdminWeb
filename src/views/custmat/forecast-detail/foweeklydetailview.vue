@@ -113,7 +113,7 @@ const showMessage = (message, type = 'error') => {
 }
 
 const showApiError = (res, fallbackKey) => {
-  showMessage(res?.message || t(fallbackKey), Number(res?.code) === 400 ? 'warning' : 'error')
+  showMessage(res?.message || t(fallbackKey), 'error')
 }
 
 const pad2 = (n) => String(n).padStart(2, '0')

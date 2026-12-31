@@ -116,7 +116,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, reportError } from '@/utils/message'
 import { UploadFilled, Download } from '@element-plus/icons-vue'
-import { post, postBlob } from '@/utils/request'
+import { BUSINESS_STATUS, post, postBlob } from '@/utils/request'
 import {
   GET_FO_WEEKLY_DETAIL_API,
   EXPORT_FO_WEEKLY_DETAIL_TEMPLATE_API,
@@ -153,7 +153,7 @@ const showMessage = (message, type = 'error') => {
 }
 
 const showApiError = (res, fallbackKey) => {
-  showMessage(res?.message || t(fallbackKey), Number(res?.code) === 400 ? 'warning' : 'error')
+  showMessage(res?.message || t(fallbackKey), 'error')
 }
 
 const pad2 = (n) => String(n).padStart(2, '0')
@@ -356,7 +356,7 @@ const handleImportSubmit = async () => {
     importDialogVisible.value = false
     fetchFoWeeklyDetail()
   } catch (error) {
-    if (error.code === 400) importErrorMessage.value = error.message
+    if (error.status === BUSINESS_STATUS.FAILURE) importErrorMessage.value = error.message
     reportError(error, t('custmat.foweeklydetaildata.importFailed'))
   } finally {
     importLoading.value = false

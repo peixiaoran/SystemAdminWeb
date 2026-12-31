@@ -11,24 +11,9 @@
     <el-card
       v-else-if="resultState.visible"
       class="leave-form-card result-card"
-      :class="{ 'result-card--forbidden': resultState.variant === 'forbidden' }"
       shadow="never"
     >
-      <div v-if="resultState.variant === 'forbidden'" class="forbidden-result">
-        <div class="forbidden-result__visual" aria-hidden="true">
-          <span class="forbidden-result__orbit forbidden-result__orbit--one"></span>
-          <span class="forbidden-result__orbit forbidden-result__orbit--two"></span>
-          <span class="forbidden-result__icon-wrap">
-            <el-icon class="forbidden-result__icon"><Lock /></el-icon>
-          </span>
-        </div>
-        <p class="forbidden-result__eyebrow">{{ t('formbusiness.publicform.forbiddenReviewEyebrow') }}</p>
-        <h2 class="forbidden-result__title">{{ t('formbusiness.publicform.forbiddenReviewTitle') }}</h2>
-        <p class="forbidden-result__desc">{{ t('formbusiness.publicform.forbiddenReviewSubTitle') }}</p>
-        <span class="result-back-link" @click="closeCurrentPage">[ {{ t('formbusiness.leavecancell.backToFormPending') }} ]</span>
-      </div>
       <el-result
-        v-else
         class="result-content"
         :class="{ 'result-content--bad-request': resultState.variant === 'badRequest' }"
         :icon="resultState.status"
@@ -287,6 +272,7 @@
     </template>
 
     <el-dialog
+      v-if="!resultState.visible"
       v-model="leaveRequestDialogVisible"
       :title="t('formbusiness.leavecancell.selectLeaveRequestTitle')"
       width="1050px"
@@ -382,6 +368,7 @@
     </el-dialog>
 
     <RejectDialog
+      v-if="!resultState.visible"
       v-model:visible="rejectDialogVisible"
       :options="rejectStepDropOptions"
       i18n-prefix="formbusiness.leavecancell"
@@ -389,6 +376,7 @@
     />
 
     <WorkflowDrawer
+      v-if="!resultState.visible"
       :visible="workflowDrawerVisible"
       @update:visible="workflowDrawerVisible = $event"
       :loading="workflowDrawerLoading"
@@ -407,12 +395,12 @@ import { ElMessageBox } from 'element-plus'
 import { ElMessage, ElNotification, reportError } from '@/utils/message'
 import zhCn from 'element-plus/dist/locale/zh-cn.mjs'
 import en from 'element-plus/dist/locale/en.mjs'
-import { Lock, Search } from '@element-plus/icons-vue'
+import { Search } from '@element-plus/icons-vue'
 import ReviewLogCard from '../components/reviewlogcard.vue'
 import FormSkeleton from '../components/formskeleton.vue'
 import WorkflowDrawer from '../components/workflowdrawer.vue'
 import RejectDialog from '../components/rejectdialog.vue'
-import { useFormReviewActions, useFormMailEntry, scrollToInvalidField } from '@/composables/useFormReviewActions'
+import { useFormReviewActions, useFormPage, scrollToInvalidField } from '@/composables/useFormReviewActions'
 import { post } from '@/utils/request'
 import { getLocationQueryParam } from '@/utils/hashRouteBootstrap'
 import {
@@ -483,8 +471,6 @@ const {
   resultState,
   i18nPrefix: 'formbusiness.leavecancell',
   showResult,
-  showForbiddenResult,
-  showBadRequestResult,
   showFormActionNotice
 })
 const formActionLoading = computed(() => saving.value || approving.value || rejecting.value)
@@ -560,9 +546,7 @@ async function fetchFullReviewFlow () {
     formData.append('formId', formId)
     formData.append('ReviewUserId', String(userStore.userId || ''))
     const res = await post(GET_FULL_REVIEW_FLOW_API, formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-      silentForbiddenError: false,
-      silentErrorCodes: [400, 403]
+      headers: { 'Content-Type': 'multipart/form-data' }
     })
 
     const data = res.data || {}
@@ -572,9 +556,6 @@ async function fetchFullReviewFlow () {
       ? data.stepReviewList
       : (Array.isArray(data.stepReviewFlowList) ? data.stepReviewFlowList : [])
   } catch (error) {
-    if (error.code === 403) showForbiddenResult()
-    if (error.code === 400) showBadRequestResult(error.message)
-
     workflowDrawerVisible.value = false
 
     reportError(error, t('formbusiness.leavecancell.workflowLoadFailed'))
@@ -728,9 +709,7 @@ async function getLeaveCancellDetail (formId) {
       GET_LEAVECANCELL_API,
       new URLSearchParams({ formId: String(formId || ''), type: 'Review' }),
       {
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        silentForbiddenError: false,
-        silentErrorCodes: [400, 403]
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
       }
     )
 
@@ -739,8 +718,7 @@ async function getLeaveCancellDetail (formId) {
       await fetchRejectStepDrop()
     }
   } catch (error) {
-    if (error.code === 403) showForbiddenResult()
-    if (error.code === 400) showBadRequestResult(error.message)
+    if (!error.silent) showBadRequestResult(error.message)
     reportError(error)
   }
 }
@@ -752,9 +730,7 @@ async function initLeaveCancell () {
       INIT_LEAVECANCELL_API,
       new URLSearchParams({ formTypeId: String(route.query.formTypeId || '') }),
       {
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        silentForbiddenError: false,
-        silentErrorCodes: [400, 403]
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
       }
     )
 
@@ -768,8 +744,7 @@ async function initLeaveCancell () {
     form.formId = newFormId
     await getLeaveCancellDetail(newFormId)
   } catch (error) {
-    if (error.code === 403) showForbiddenResult()
-    if (error.code === 400) showBadRequestResult(error.message)
+    if (!error.silent) showBadRequestResult(error.message)
     reportError(error)
   }
 }
@@ -970,16 +945,13 @@ async function fetchLeaveRequestList () {
       pageIndex: String(leaveRequestPagination.pageIndex),
       pageSize: String(leaveRequestPagination.pageSize),
       totalCount: String(leaveRequestPagination.totalCount || 0)
-    }, { silentForbiddenError: false, silentErrorCodes: [400, 403] })
+    })
 
     if (requestId !== leaveRequestListRequestId) return
 
     leaveRequestList.value = Array.isArray(res.data) ? res.data : []
     leaveRequestPagination.totalCount = Number(res.totalCount) || 0
   } catch (error) {
-    if (error.code === 403) showForbiddenResult()
-    if (error.code === 400) showBadRequestResult(error.message)
-
     if (requestId !== leaveRequestListRequestId) return
     leaveRequestList.value = []
     leaveRequestPagination.totalCount = 0
@@ -1124,21 +1096,12 @@ function showFormActionNotice (message, type = 'success') {
   })
 }
 
-function showForbiddenResult () {
-  resultState.variant = 'forbidden'
-  resultState.detailMessage = ''
-  resultState.visible = true
-  resultState.status = 'warning'
-  resultState.titleKey = 'formbusiness.publicform.forbiddenReviewTitle'
-  resultState.subTitleKey = 'formbusiness.publicform.forbiddenReviewSubTitle'
-}
-
 function showBadRequestResult (message) {
   const msg = typeof message === 'string' ? message.trim() : ''
   resultState.variant = 'badRequest'
   resultState.detailMessage = msg || t('formbusiness.leavecancell.badRequestFallbackMessage')
   resultState.visible = true
-  resultState.status = 'warning'
+  resultState.status = 'error'
   resultState.titleKey = ''
   resultState.subTitleKey = ''
 }
@@ -1236,15 +1199,11 @@ function buildSaveLeaveCancellPayload () {
 }
 
 async function saveLeaveCancellRequest () {
-  return post(SAVE_LEAVECANCELL_API, buildSaveLeaveCancellPayload(), {
-    silentForbiddenError: false
-  })
+  return post(SAVE_LEAVECANCELL_API, buildSaveLeaveCancellPayload())
 }
 
 async function validateLeaveCancellRequest () {
-  return post(VALIDATE_LEAVECANCELL_API, buildSaveLeaveCancellPayload(), {
-    silentForbiddenError: false
-  })
+  return post(VALIDATE_LEAVECANCELL_API, buildSaveLeaveCancellPayload())
 }
 
 /** 保存/送审前调用 ValidateLeaveCancell，校验通过（code=200 且 data=true）才返回 true */
@@ -1330,10 +1289,10 @@ async function onApproveAgain () {
   }
 }
 
-const { syncRouteLanguage, resolveTokenFormId } = useFormMailEntry({
+const { syncRouteLanguage, resolveTokenFormId } = useFormPage({
   route,
   router,
-  showForbiddenResult,
+  resultState,
   showBadRequestResult
 })
 
@@ -1409,88 +1368,6 @@ onUnmounted(() => {
   flex: 1;
   width: 100%;
   box-sizing: border-box;
-}
-
-.result-card--forbidden {
-  border: none;
-  background:
-    radial-gradient(circle at 18% 22%, rgba(245, 158, 11, 0.1), transparent 36%),
-    radial-gradient(circle at 82% 18%, rgba(59, 130, 246, 0.08), transparent 32%),
-    linear-gradient(180deg, #fffdf8 0%, #ffffff 52%, #f8fbff 100%);
-}
-
-.forbidden-result {
-  width: 100%;
-  max-width: 480px;
-  margin: 0 auto;
-  padding: 48px 24px 40px;
-  text-align: center;
-}
-
-.forbidden-result__visual {
-  position: relative;
-  width: 120px;
-  height: 120px;
-  margin: 0 auto 28px;
-}
-
-.forbidden-result__orbit {
-  position: absolute;
-  border-radius: 50%;
-  pointer-events: none;
-}
-
-.forbidden-result__orbit--one {
-  inset: 0;
-  border: 1px solid rgba(245, 158, 11, 0.22);
-}
-
-.forbidden-result__orbit--two {
-  inset: 14px;
-  border: 1px solid rgba(37, 99, 235, 0.12);
-}
-
-.forbidden-result__icon-wrap {
-  position: absolute;
-  inset: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: linear-gradient(145deg, #fff7ed, #eff6ff);
-  box-shadow:
-    0 10px 28px rgba(146, 64, 14, 0.12),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
-}
-
-.forbidden-result__icon {
-  font-size: 34px;
-  color: #b45309;
-}
-
-.forbidden-result__eyebrow {
-  margin: 0 0 10px;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: #d97706;
-}
-
-.forbidden-result__title {
-  margin: 0 0 12px;
-  font-size: 22px;
-  font-weight: 700;
-  line-height: 1.35;
-  color: #1e293b;
-}
-
-.forbidden-result__desc {
-  max-width: 400px;
-  margin: 0 auto 28px;
-  font-size: 14px;
-  line-height: 1.75;
-  color: #64748b;
 }
 
 .result-back-link {

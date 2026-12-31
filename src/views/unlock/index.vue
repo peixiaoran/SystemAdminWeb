@@ -79,6 +79,7 @@
                 class="auth-send-code-button"
                 @click="handleSendCode"
               >
+                <template #loading><span class="unlock-spinner" /></template>
                 {{ countdown > 0 ? `${countdown}${$t('common.retryAfterSeconds')}` : $t('unlock.sendCode') }}
               </el-button>
             </div>
@@ -103,6 +104,7 @@
               class="auth-button"
               @click="handleUnlock"
             >
+              <template #loading><span class="unlock-spinner" /></template>
               {{ $t('unlock.unlockButton') }}
             </el-button>
           </el-form-item>
@@ -264,7 +266,7 @@ const handleSendCode = () => {
     new URLSearchParams({ userNo: String(unlockForm.userNo ?? '').trim() }),
     {
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      allowLoginBusinessCodes: true
+      skipTokenRefresh: true
     }
   )
     .then(res => {
@@ -312,7 +314,7 @@ const handleUnlock = () => {
         userNo: unlockForm.userNo,
         passWord: unlockForm.password,
         verificationCode: unlockForm.verificationCode
-      }, { allowLoginBusinessCodes: true })
+      }, { skipTokenRefresh: true })
         .then(res => {
           ElMessage({
             message: res.message,
@@ -333,3 +335,39 @@ const handleUnlock = () => {
   })
 }
 </script>
+
+<style scoped>
+.auth-form :deep(.el-input__wrapper),
+.auth-form :deep(.el-select__wrapper),
+.auth-form :deep(.auth-button.el-button),
+.auth-form :deep(.auth-send-code-button.el-button) {
+  border-radius: 10px;
+}
+
+.auth-form :deep(.auth-send-code-button.el-button:not(.is-disabled)) {
+  background: #e5efff !important;
+  color: #2563a6 !important;
+}
+
+.auth-form :deep(.auth-send-code-button.el-button:not(.is-disabled):hover) {
+  background: #d5e6ff !important;
+}
+
+.unlock-spinner {
+  display: inline-block;
+  vertical-align: middle;
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+  margin-right: 6px;
+  border: 2px solid transparent;
+  border-top-color: currentColor;
+  border-right-color: currentColor;
+  border-radius: 50%;
+  animation: unlock-spin 0.8s linear infinite;
+}
+
+@keyframes unlock-spin {
+  to { transform: rotate(360deg); }
+}
+</style>

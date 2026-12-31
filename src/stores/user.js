@@ -73,7 +73,7 @@ export const useUserStore = defineStore('user', {
 
       meInFlightPromise = (async () => {
         try {
-          const res = await post(ME_API.ME, {}, { disableAutoLogout: true })
+          const res = await post(ME_API.ME, {})
 
           const user = parseMeUser(res?.data)
 
@@ -90,8 +90,8 @@ export const useUserStore = defineStore('user', {
           this.resetState()
           return false
         } catch (error) {
+          if (error.status === 401) this.resetState()
           reportError(error)
-
           return this.isLoggedIn
         } finally {
           meInFlightPromise = null

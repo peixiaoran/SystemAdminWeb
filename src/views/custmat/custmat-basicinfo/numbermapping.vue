@@ -299,7 +299,6 @@ const showMessage = (message, type = 'error') => {
   ElMessage({ message, type, plain: true, showClose: true })
 }
 
-/** 业务码失败提示：400 视为告警，其余视为错误 */
 
 /**
  * 后端出错时会返回 JSON 而非 Excel，需要读出里面的错误信息

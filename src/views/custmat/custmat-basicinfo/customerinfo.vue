@@ -190,7 +190,6 @@ const showMessage = (message, type = 'error') => {
   ElMessage({ message, type, plain: true, showClose: true })
 }
 
-/** 业务码失败提示：400 视为告警，其余视为错误 */
 
 const fetchCustomerList = async () => {
   loading.value = true

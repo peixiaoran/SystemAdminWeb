@@ -101,7 +101,6 @@ const filters = reactive({
   versionCode: ''
 })
 
-/** 业务码失败提示：400 视为告警，其余视为错误 */
 
 /** isLatest 为 1（或字符串 "1"）时展示最新标识 */
 const isLatestVersion = (val) => Number(val) === 1

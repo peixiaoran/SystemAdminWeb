@@ -225,7 +225,7 @@ async function fetchUsers () {
       pageIndex: String(pageIndex),
       pageSize: String(pageSize),
       totalCount: String(totalCount)
-    }, { silentForbiddenError: false })
+    })
     if (id !== requestId) return
     addReviewUserList.value = Array.isArray(res.data) ? res.data : []
     addReviewPagination.totalCount = Number(res.totalCount) || 0

@@ -316,7 +316,6 @@ const showMessage = (message, type = 'error') => {
   ElMessage({ message, type, plain: true, showClose: true })
 }
 
-/** 业务码失败提示：400 视为告警，其余视为错误 */
 
 /** 分页列表与导出共用的查询参数 */
 const buildQueryParams = () => ({

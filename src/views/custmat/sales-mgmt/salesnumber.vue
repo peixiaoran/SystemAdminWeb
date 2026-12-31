@@ -124,9 +124,8 @@ const showMessage = (message, type = 'error') => {
   ElMessage({ message, type, plain: true, showClose: true })
 }
 
-/** 业务码失败提示：400 视为告警，其余视为错误 */
 const showApiError = (res, fallbackKey) => {
-  showMessage(res?.message || t(fallbackKey), Number(res?.code) === 400 ? 'warning' : 'error')
+  showMessage(res?.message || t(fallbackKey), 'error')
 }
 
 const fetchSalesNumberList = async () => {

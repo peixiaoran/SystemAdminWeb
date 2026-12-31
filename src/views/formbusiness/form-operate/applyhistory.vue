@@ -185,43 +185,39 @@
                     v-if="reviewersFormId === String(row.formId) && !formPendingReviewersLoading && formPendingReviewersList.length"
                     :data="formPendingReviewersList"
                     size="small"
-                    border
-                    stripe
                     max-height="300"
-                    :header-cell-style="{ textAlign: 'center', background: '#f5f7fa' }"
-                    :cell-style="{ textAlign: 'center' }"
                   >
                     <el-table-column
+                      align="center"
+                      header-align="center"
                       prop="stepName"
                       :label="$t('formbusiness.formpending.stepName')"
                       min-width="170"
-                      align="center"
-                      header-align="center"
                       show-overflow-tooltip
                     />
                     <el-table-column
+                      align="center"
+                      header-align="center"
                       prop="appointmentTypeName"
                       :label="$t('formbusiness.formpending.appointmentType')"
                       min-width="120"
-                      align="center"
-                      header-align="center"
                       show-overflow-tooltip
                     >
                       <template #default="{ row: r }">{{ r.appointmentTypeName || '-' }}</template>
                     </el-table-column>
                     <el-table-column
+                      align="center"
+                      header-align="center"
                       prop="reviewUserName"
                       :label="$t('formbusiness.formpending.reviewerUserName')"
                       min-width="140"
-                      align="center"
-                      header-align="center"
                       show-overflow-tooltip
                     />
                     <el-table-column
-                      :label="$t('formbusiness.formpending.agentUserName')"
-                      min-width="130"
                       align="center"
                       header-align="center"
+                      :label="$t('formbusiness.formpending.agentUserName')"
+                      min-width="130"
                       show-overflow-tooltip
                     >
                       <template #default="{ row: r }">{{ r.agentUserName || '-' }}</template>
@@ -607,6 +603,7 @@ const handlePrintForm = async (row) => {
         const json = JSON.parse(text)
         message = json?.message || message
       } catch {
+        // 解析失败时使用默认错误提示。
       }
       throw new Error(message)
     }
@@ -663,6 +660,7 @@ const handleExportExcel = async () => {
         const json = JSON.parse(text)
         message = json?.message || message
       } catch {
+        // 解析失败时使用默认错误提示。
       }
       throw new Error(message)
     }
@@ -709,6 +707,7 @@ const handleBatchPrintForm = async () => {
         const json = JSON.parse(text)
         message = json?.message || message
       } catch {
+        // 解析失败时使用默认错误提示。
       }
       throw new Error(message)
     }
@@ -816,6 +815,7 @@ onUnmounted(() => {
 }
 
 .form-pending-reviewers-popover {
+  --el-loading-spinner-size: 24px;
   min-width: 200px;
   min-height: 84px;
 }

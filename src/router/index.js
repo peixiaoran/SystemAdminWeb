@@ -561,6 +561,28 @@ const pmenuRoutes = [
                 [ROUTE_CONFIG.META.AUTH]: true,
                 noTag: false
               }
+            },
+            {
+              path: 'reviewrecordquery',
+              name: 'ReviewRecordQuery',
+              component: () => import('../views/formbusiness/compre-query/reviewrecordquery.vue'),
+              meta: {
+                title: 'route.reviewRecordQuery',
+                icon: 'DocumentChecked',
+                [ROUTE_CONFIG.META.AUTH]: true,
+                noTag: false
+              }
+            },
+            {
+              path: 'attachmentquery',
+              name: 'AttachmentQuery',
+              component: () => import('../views/formbusiness/compre-query/attachmentquery.vue'),
+              meta: {
+                title: 'route.attachmentQuery',
+                icon: 'Paperclip',
+                [ROUTE_CONFIG.META.AUTH]: true,
+                noTag: false
+              }
             }
           ]
         }

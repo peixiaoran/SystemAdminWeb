@@ -1,7 +1,7 @@
-import { ref, nextTick } from 'vue'
+import { ref, nextTick, onScopeDispose } from 'vue'
 import { ElMessage, reportError } from '@/utils/message'
 import i18n from '@/i18n'
-import { post, resetAuthErrorState } from '@/utils/request'
+import service, { BUSINESS_STATUS, post, resetAuthErrorState } from '@/utils/request'
 import { isAutomatic } from '@/utils/automatic'
 import { useUserStore } from '@/stores/user'
 import { getLocationQueryParam } from '@/utils/hashRouteBootstrap'
@@ -22,7 +22,7 @@ export async function scrollToInvalidField (form, prop) {
   if (!field) return
   let scroller = field.parentElement
   while (scroller && scroller !== document.documentElement) {
-    if (/(auto|scroll)/.test(getComputedStyle(scroller).overflowY) && scroller.scrollHeight > scroller.clientHeight) break
+    if (/(auto|scroll)/.test(window.getComputedStyle(scroller).overflowY) && scroller.scrollHeight > scroller.clientHeight) break
     scroller = scroller.parentElement
   }
   scroller = scroller || document.scrollingElement
@@ -63,8 +63,6 @@ export async function scrollToInvalidField (form, prop) {
  * @param {object} options.resultState             结果页状态（reactive），用于写入 automatic
  * @param {string} options.i18nPrefix              表单 i18n 前缀，如 'formbusiness.leavecancell'
  * @param {Function} options.showResult            (status, titleKey, subTitleKey) => void
- * @param {Function} options.showForbiddenResult   () => void
- * @param {Function} options.showBadRequestResult  (message) => void
  * @param {Function} options.showFormActionNotice  (message, type) => void
  */
 export function useFormReviewActions (options) {
@@ -75,8 +73,6 @@ export function useFormReviewActions (options) {
     resultState,
     i18nPrefix,
     showResult,
-    showForbiddenResult,
-    showBadRequestResult,
     showFormActionNotice
   } = options
   const { t } = i18n.global
@@ -123,17 +119,12 @@ export function useFormReviewActions (options) {
         formId,
         stepId: getPageStepId(),
         comment: approvalComment.value || null
-      }, {
-        silentForbiddenError: false,
-        silentErrorCodes: [403],
-        disableAutoLogout: true
       })
 
       showResult('success', `${i18nPrefix}.approvalResultTitle`, `${i18nPrefix}.approvalResultSubTitle`)
       applyAutomaticFlag(res)
       return
     } catch (error) {
-      if (error.code === 403) showForbiddenResult()
       reportError(error)
     } finally {
       approving.value = false
@@ -148,17 +139,12 @@ export function useFormReviewActions (options) {
       const formData = new window.FormData()
       formData.append('formId', formId)
       const res = await post(GET_REJECT_STEP_DROP_API, formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-        silentForbiddenError: false,
-        silentErrorCodes: [400, 403]
+        headers: { 'Content-Type': 'multipart/form-data' }
       })
 
       rejectStepDropOptions.value = Array.isArray(res.data) ? res.data : []
       return true
     } catch (error) {
-      if (error.code === 403) showForbiddenResult()
-      if (error.code === 400) showBadRequestResult(error.message)
-
       rejectStepDropOptions.value = []
 
       reportError(error, t('formbusiness.messages.loadError'))
@@ -192,15 +178,12 @@ export function useFormReviewActions (options) {
         rejectStepId,
         stepId: getPageStepId(),
         comment: rejectReason || null
-      }, { silentForbiddenError: false, silentErrorCodes: [400, 403] })
+      })
 
       showResult('success', `${i18nPrefix}.rejectResultTitle`, `${i18nPrefix}.rejectResultSubTitle`)
       applyAutomaticFlag(res)
       return
     } catch (error) {
-      if (error.code === 403) showForbiddenResult()
-      if (error.code === 400) showBadRequestResult(error.message)
-
       reportError(error, t(`${i18nPrefix}.rejectFailed`))
     } finally {
       rejecting.value = false
@@ -219,9 +202,29 @@ export function useFormReviewActions (options) {
   }
 }
 
-/** 表单邮件入口：同步语言、换取身份和单据编号 */
-export function useFormMailEntry ({ route, router, showForbiddenResult, showBadRequestResult }) {
+/** 表单页面共用的权限结果、语言和邮件登录处理。 */
+export function useFormPage ({ route, router, resultState, showBadRequestResult }) {
   const userStore = useUserStore()
+
+  function showFormDenied (status) {
+    const review = status === BUSINESS_STATUS.FORM_REVIEW_DENIED
+    Object.assign(resultState, {
+      visible: true,
+      variant: 'forbidden',
+      status: 'warning',
+      automatic: false,
+      message: '',
+      titleKey: review ? 'formbusiness.publicform.forbiddenReviewTitle' : 'formbusiness.publicform.forbiddenViewTitle',
+      subTitleKey: review ? 'formbusiness.publicform.forbiddenReviewSubTitle' : 'formbusiness.publicform.forbiddenViewSubTitle'
+    })
+  }
+
+  // 只让当前表单发起的请求更新本页，重试时保留原页面的处理函数。
+  const interceptor = service.interceptors.request.use(config => {
+    config.onFormDenied ??= showFormDenied
+    return config
+  })
+  onScopeDispose(() => service.interceptors.request.eject(interceptor))
 
   async function syncRouteLanguage () {
     const lang = persistRouteLanguage(
@@ -248,8 +251,6 @@ export function useFormMailEntry ({ route, router, showForbiddenResult, showBadR
       const res = await post(GET_FORM_NOTIFY_TOKEN_API, formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
         skipTokenRefresh: true,
-        silentForbiddenError: false,
-        silentErrorCodes: [400, 403],
         useServerAuthMessage: true
       })
       const data = res.data || {}
@@ -272,8 +273,7 @@ export function useFormMailEntry ({ route, router, showForbiddenResult, showBadR
       await router.replace({ path: entryPath, query, hash: '' })
       return String(formId)
     } catch (error) {
-      if (error.code === 403) showForbiddenResult()
-      if (error.code === 400) showBadRequestResult(error.message)
+      if (!error.silent) showBadRequestResult(error.message)
       reportError(error)
       return ''
     }

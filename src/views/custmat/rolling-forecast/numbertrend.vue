@@ -80,7 +80,6 @@ const filters = reactive({
   partNumber: ''
 })
 
-/** 业务码失败提示：400 视为告警，其余视为错误 */
 
 const buildQueryParams = () => ({
   partNumber: filters.partNumber,

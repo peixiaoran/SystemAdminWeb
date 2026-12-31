@@ -63,6 +63,7 @@
               class="auth-button"
               @click="handleLogin"
             >
+              <template #loading><span class="login-spinner" /></template>
               {{ $t('login.loginButton') }}
             </el-button>
           </el-form-item>
@@ -78,7 +79,7 @@
 import { ref, reactive, onMounted, nextTick } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage, reportError } from '@/utils/message'
-import { post, resetAuthErrorState } from '@/utils/request'
+import { BUSINESS_STATUS, post, resetAuthErrorState } from '@/utils/request'
 import { LOGIN_API } from '@/config/api/login/api'
 import { useUserStore } from '@/stores/user'
 import { useI18n } from 'vue-i18n'
@@ -99,6 +100,7 @@ const loginNoFieldName = `login_no_${Date.now()}`
 const passwordFieldName = `login_pwd_${Date.now()}`
 
 const AUTH_EXPIRED_MESSAGE_KEY = '__auth_expired_message__'
+const LOGOUT_ERROR_KEY = '__logout_error__'
 
 const loginForm = reactive({
   loginNo: '',
@@ -107,13 +109,15 @@ const loginForm = reactive({
 
 // 在组件挂载后进行初始化
 onMounted(() => {
-  // 如果是 401 导致的登出跳转，这里补弹一次提示，保证用户看得到
+  // 跳转后显示登录失效或退出失败提示。
   try {
-    const msg = sessionStorage.getItem(AUTH_EXPIRED_MESSAGE_KEY)
+    const logoutError = sessionStorage.getItem(LOGOUT_ERROR_KEY)
+    const msg = logoutError || sessionStorage.getItem(AUTH_EXPIRED_MESSAGE_KEY)
     if (msg) {
       sessionStorage.removeItem(AUTH_EXPIRED_MESSAGE_KEY)
+      sessionStorage.removeItem(LOGOUT_ERROR_KEY)
       ElMessage({
-        type: 'warning',
+        type: logoutError ? 'error' : 'warning',
         message: msg,
         duration: 3000,
         plain: true,
@@ -121,6 +125,7 @@ onMounted(() => {
       })
     }
   } catch {
+    // 浏览器可能禁用会话存储。
   }
 
   // 重置表单验证状态
@@ -171,14 +176,14 @@ const handleLogin = async () => {
     const res = await post(LOGIN_API.USER_LOGIN, {
       loginNo: loginForm.loginNo,
       password: loginForm.password
-    }, { allowLoginBusinessCodes: true })
+    }, { skipTokenRefresh: true })
     const submittedLoginNo = loginForm.loginNo
     loginForm.loginNo = ''
     loginForm.password = ''
     applyLoginSuccess(res.data, submittedLoginNo)
   } catch (error) {
     reportError(error)
-    if (error.code === 401 || error.code === 402) {
+    if (error.status === BUSINESS_STATUS.ACCOUNT_LOCKED) {
       setTimeout(() => router.push('/unlock'), 1500)
     }
   } finally {
@@ -195,5 +200,22 @@ const handleLogin = async () => {
 
 .auth-form :deep(.auth-button.el-button) {
   border-radius: 10px;
+}
+
+.login-spinner {
+  display: inline-block;
+  vertical-align: middle;
+  width: 14px;
+  height: 14px;
+  margin-right: 6px;
+  box-sizing: border-box;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: login-spin 0.8s linear infinite;
+}
+
+@keyframes login-spin {
+  to { transform: rotate(360deg); }
 }
 </style>

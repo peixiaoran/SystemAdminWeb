@@ -112,7 +112,6 @@ const filters = reactive({
 
 const salesUserOptions = ref([])
 
-/** 业务码失败提示：400 视为告警，其余视为错误 */
 
 /** 状态为编制中（Preparation）时不展示查看操作 */
 const isPreparation = (row) => row.status === FORECAST_VERSION_STATUS.PREPARATION

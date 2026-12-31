@@ -129,9 +129,9 @@
         </el-card>
         <ReviewLogCard :records="form.reviewRecord" :i18n-prefix="prefix" :show-user-sub-row="false" />
       </template>
-      <RejectDialog v-if="!readonly" v-model:visible="rejectDialogVisible" :options="rejectStepDropOptions"
+      <RejectDialog v-if="!readonly && !resultState.visible" v-model:visible="rejectDialogVisible" :options="rejectStepDropOptions"
         :reason-required="!form.isAddReviewStep" :i18n-prefix="prefix" @confirm="reject" />
-      <WorkflowDrawer v-model:visible="drawer" :loading="flowLoading" :overview="overview" :i18n-prefix="prefix" />
+      <WorkflowDrawer v-if="!resultState.visible" v-model:visible="drawer" :loading="flowLoading" :overview="overview" :i18n-prefix="prefix" />
     </div>
   </el-config-provider>
 </template>
@@ -149,7 +149,7 @@ import { ElMessage, reportError } from '@/utils/message'
 import { resolveFileUrl, downloadFileFromUrl } from '@/utils/fileUrl'
 import { resolveRouteKeyword, highlightKeywordHtml } from '@/utils/keywordHighlight'
 import { getLocationQueryParam } from '@/utils/hashRouteBootstrap'
-import { useFormReviewActions, useFormMailEntry, scrollToInvalidField } from '@/composables/useFormReviewActions'
+import { useFormReviewActions, useFormPage, scrollToInvalidField } from '@/composables/useFormReviewActions'
 import { usePMenuStore } from '@/stores/pmenu'
 import { MODULE_API } from '@/config/api/modulemenu/menu'
 import { UPLOAD_API_TIMEOUT } from '@/config/api/base'
@@ -243,13 +243,13 @@ function updateReviewers (rows) {
   reviewersSaving.value = true
   reviewersSaveQueue = reviewersSaveQueue.then(async () => {
     if (data.length) {
-      await post(UPDATE_FORM_ADD_REVIEW_API, data, { silentForbiddenError: false })
+      await post(UPDATE_FORM_ADD_REVIEW_API, data)
     } else if (removed) {
       const params = new FormData()
       params.append('formId', formId)
       params.append('userId', String(removed.userId))
       params.append('sortOrder', String(removed.sortOrder))
-      await post(DELETE_FORM_ADD_REVIEW_API, params, { silentForbiddenError: false })
+      await post(DELETE_FORM_ADD_REVIEW_API, params)
     }
     if (version === reviewersVersion) reviewersChanged.value = false
   }).catch(error => {
@@ -264,13 +264,8 @@ function showResult (status, titleKey, subTitleKey, message = '') {
   if (status === 'success') notifyOpenerRefreshFormPending()
 }
 
-function showForbiddenResult () {
-  const key = props.readonly ? 'forbiddenView' : 'forbiddenReview'
-  showResult('warning', 'formbusiness.publicform.' + key + 'Title', 'formbusiness.publicform.' + key + 'SubTitle')
-}
-
 function showBadRequestResult (message) {
-  showResult('warning', '', prefix + '.badRequestHint', message || label('badRequestFallbackMessage'))
+  showResult('error', '', prefix + '.badRequestHint', message || label('badRequestFallbackMessage'))
 }
 
 const {
@@ -279,10 +274,10 @@ const {
 } = useFormReviewActions({
   getFormId: () => form.formId,
   getStepId: () => form.currentStepId,
-  approvalComment, resultState, i18nPrefix: prefix, showResult, showForbiddenResult, showBadRequestResult,
+  approvalComment, resultState, i18nPrefix: prefix, showResult,
   showFormActionNotice: (message, type) => ElMessage({ message, type })
 })
-const { syncRouteLanguage, resolveTokenFormId } = useFormMailEntry({ route, router, showForbiddenResult, showBadRequestResult })
+const { syncRouteLanguage, resolveTokenFormId } = useFormPage({ route, router, resultState, showBadRequestResult })
 const uploading = ref(false)
 const pendingFiles = reactive(new Set())
 const formBusy = computed(() => saving.value || approving.value || rejecting.value || reviewersSaving.value)
@@ -306,7 +301,7 @@ async function load (id) {
       params.append('formTypeId', String(route.query.formTypeId))
     }
     const res = await post(id ? GET_CONTRACTREVIEW_API : INIT_CONTRACTREVIEW_API, params, {
-      headers: { 'Content-Type': 'multipart/form-data' }, silentForbiddenError: false, silentErrorCodes: [400, 403]
+      headers: { 'Content-Type': 'multipart/form-data' }
     })
     if (!res.data?.formId) return showBadRequestResult(t('common.operationFailed'))
     Object.assign(form, res.data)
@@ -314,9 +309,7 @@ async function load (id) {
     if (!id) await router.replace({ path: route.path, query: { ...route.query, formId: form.formId } })
     if (workflowReady.value && !props.readonly && visible('Reject')) await fetchRejectStepDrop()
   } catch (error) {
-    if (error.code === 403) showForbiddenResult()
-    else if (error.code === 400) showBadRequestResult(error.message)
-    else loadFailed.value = true
+    if (!error.silent) showBadRequestResult(error.message)
     reportError(error)
   } finally {
     loading.value = false
@@ -344,7 +337,7 @@ async function save () {
   if (editable('AddReview') && reviewersChanged.value) {
     data.addReview = form.addReview.map(({ userId, sortOrder }) => ({ userId, sortOrder }))
   }
-  const res = await post(SAVE_CONTRACTREVIEW_API, data, { silentForbiddenError: false })
+  const res = await post(SAVE_CONTRACTREVIEW_API, data)
   reviewersChanged.value = false
   return res
 }

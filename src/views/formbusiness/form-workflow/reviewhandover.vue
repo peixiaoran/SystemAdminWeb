@@ -219,7 +219,7 @@ import { useI18n } from 'vue-i18n'
 import { ElMessageBox } from 'element-plus'
 import { ArrowRight, Right, User, UserFilled } from '@element-plus/icons-vue'
 import { ElMessage, reportError } from '@/utils/message'
-import { post } from '@/utils/request'
+import { BUSINESS_STATUS, post } from '@/utils/request'
 import { REVIEW_HANDOVER_API } from '@/config/api/formbusiness/form-workflow/reviewhandover'
 
 const { t, locale } = useI18n()
@@ -379,7 +379,7 @@ const execute = async () => {
     recordPage.pageIndex = 1
     await fetchRecords()
   } catch (error) {
-    if (error.code === 409) {
+    if (error.status === BUSINESS_STATUS.CONFLICT) {
       saving.value = false
       refreshPreview()
     }

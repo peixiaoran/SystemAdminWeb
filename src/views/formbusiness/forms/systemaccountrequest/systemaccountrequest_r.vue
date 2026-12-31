@@ -11,24 +11,9 @@
     <el-card
       v-else-if="resultState.visible"
       class="leave-form-card result-card"
-      :class="{ 'result-card--forbidden': resultState.variant === 'forbidden' }"
       shadow="never"
     >
-      <div v-if="resultState.variant === 'forbidden'" class="forbidden-result">
-        <div class="forbidden-result__visual" aria-hidden="true">
-          <span class="forbidden-result__orbit forbidden-result__orbit--one"></span>
-          <span class="forbidden-result__orbit forbidden-result__orbit--two"></span>
-          <span class="forbidden-result__icon-wrap">
-            <el-icon class="forbidden-result__icon"><Lock /></el-icon>
-          </span>
-        </div>
-        <p class="forbidden-result__eyebrow">{{ t('formbusiness.publicform.forbiddenReviewEyebrow') }}</p>
-        <h2 class="forbidden-result__title">{{ t('formbusiness.publicform.forbiddenReviewTitle') }}</h2>
-        <p class="forbidden-result__desc">{{ t('formbusiness.publicform.forbiddenReviewSubTitle') }}</p>
-        <span class="result-back-link" @click="closeCurrentPage">[ {{ t('formbusiness.systemaccountrequest.backToFormPending') }} ]</span>
-      </div>
       <el-result
-        v-else
         class="result-content"
         :class="{ 'result-content--bad-request': resultState.variant === 'badRequest' }"
         :icon="resultState.status"
@@ -508,6 +493,7 @@
     </template>
 
     <RejectDialog
+      v-if="!resultState.visible"
       v-model:visible="rejectDialogVisible"
       :options="rejectStepDropOptions"
       i18n-prefix="formbusiness.systemaccountrequest"
@@ -515,6 +501,7 @@
     />
 
     <el-dialog
+      v-if="!resultState.visible"
       v-model="addReviewDialogVisible"
       :title="t('formbusiness.systemaccountrequest.addReviewDialogTitle')"
       width="min(1100px, calc(100% - 32px))"
@@ -613,6 +600,7 @@
     </el-dialog>
 
     <WorkflowDrawer
+      v-if="!resultState.visible"
       :visible="workflowDrawerVisible"
       @update:visible="workflowDrawerVisible = $event"
       :loading="workflowDrawerLoading"
@@ -631,13 +619,13 @@ import { ElMessageBox } from 'element-plus'
 import { ElMessage, ElNotification, reportError } from '@/utils/message'
 import zhCn from 'element-plus/dist/locale/zh-cn.mjs'
 import en from 'element-plus/dist/locale/en.mjs'
-import { Upload, Lock, Rank, Plus } from '@element-plus/icons-vue'
+import { Upload, Rank, Plus } from '@element-plus/icons-vue'
 import Sortable from 'sortablejs'
 import ReviewLogCard from '../components/reviewlogcard.vue'
 import FormSkeleton from '../components/formskeleton.vue'
 import WorkflowDrawer from '../components/workflowdrawer.vue'
 import RejectDialog from '../components/rejectdialog.vue'
-import { useFormReviewActions, useFormMailEntry, scrollToInvalidField } from '@/composables/useFormReviewActions'
+import { useFormReviewActions, useFormPage, scrollToInvalidField } from '@/composables/useFormReviewActions'
 import { post } from '@/utils/request'
 import {
   GET_SYSTEM_DROP_API,
@@ -717,8 +705,6 @@ const {
   resultState,
   i18nPrefix: 'formbusiness.systemaccountrequest',
   showResult,
-  showForbiddenResult,
-  showBadRequestResult,
   showFormActionNotice
 })
 const formActionLoading = computed(() => saving.value || approving.value || rejecting.value)
@@ -902,8 +888,7 @@ async function fetchPermissionsBySite (system, site) {
   formData.append('system', system)
   formData.append('site', site)
   const res = await post(GET_PERMISSIONS_DROP_API, formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-    silentForbiddenError: false
+    headers: { 'Content-Type': 'multipart/form-data' }
   })
 
   const raw = Array.isArray(res.data) ? res.data : []
@@ -1169,7 +1154,7 @@ async function fetchAddReviewUserList () {
       pageIndex: String(addReviewPagination.pageIndex),
       pageSize: String(addReviewPagination.pageSize),
       totalCount: String(addReviewPagination.totalCount || 0)
-    }, { silentForbiddenError: false })
+    })
 
     if (requestId !== addReviewListRequestId) return
 
@@ -1315,8 +1300,7 @@ async function saveAddReviewRow (row, isUpdate) {
     }
     await post(
       INSERT_FORM_ADD_REVIEW_API,
-      payload,
-      { silentForbiddenError: false }
+      payload
     )
 
     row.persisted = true
@@ -1361,8 +1345,7 @@ async function deleteAddReviewRecord (sortOrder, userId) {
     formData.append('sortOrder', String(sortOrder))
     await post(DELETE_FORM_ADD_REVIEW_API, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
-      skipDedupe: true,
-      silentForbiddenError: false
+      skipDedupe: true
     })
   } catch (error) {
     reportError(error)
@@ -1476,7 +1459,7 @@ async function saveAddReviewRowsBatch (rows) {
     }))
   if (!list.length) return
   try {
-    await post(UPDATE_FORM_ADD_REVIEW_API, list, { silentForbiddenError: false })
+    await post(UPDATE_FORM_ADD_REVIEW_API, list)
 
     rows.forEach((row) => {
       if (row.userId) {
@@ -1510,9 +1493,7 @@ async function fetchFullReviewFlow () {
     formData.append('formId', formId)
     formData.append('ReviewUserId', String(userStore.userId || ''))
     const res = await post(GET_FULL_REVIEW_FLOW_API, formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-      silentForbiddenError: false,
-      silentErrorCodes: [400, 403]
+      headers: { 'Content-Type': 'multipart/form-data' }
     })
 
     const data = res.data || {}
@@ -1522,9 +1503,6 @@ async function fetchFullReviewFlow () {
       ? data.stepReviewList
       : (Array.isArray(data.stepReviewFlowList) ? data.stepReviewFlowList : [])
   } catch (error) {
-    if (error.code === 403) showForbiddenResult()
-    if (error.code === 400) showBadRequestResult(error.message)
-
     workflowDrawerVisible.value = false
 
     reportError(error, t('formbusiness.systemaccountrequest.workflowLoadFailed'))
@@ -1622,21 +1600,12 @@ function showFormActionNotice (message, type = 'success') {
   })
 }
 
-function showForbiddenResult () {
-  resultState.variant = 'forbidden'
-  resultState.detailMessage = ''
-  resultState.visible = true
-  resultState.status = 'warning'
-  resultState.titleKey = 'formbusiness.publicform.forbiddenReviewTitle'
-  resultState.subTitleKey = 'formbusiness.publicform.forbiddenReviewSubTitle'
-}
-
 function showBadRequestResult (message) {
   const msg = typeof message === 'string' ? message.trim() : ''
   resultState.variant = 'badRequest'
   resultState.detailMessage = msg || t('formbusiness.systemaccountrequest.badRequestFallbackMessage')
   resultState.visible = true
-  resultState.status = 'warning'
+  resultState.status = 'error'
   resultState.titleKey = ''
   resultState.subTitleKey = ''
 }
@@ -1794,9 +1763,7 @@ async function getSystemAccountRequestDetail (formId) {
       GET_SYSTEMACCOUNTREQUEST_API,
       new URLSearchParams({ formId: String(formId || ''), type: 'Review' }),
       {
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        silentForbiddenError: false,
-        silentErrorCodes: [400, 403]
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
       }
     )
 
@@ -1805,8 +1772,7 @@ async function getSystemAccountRequestDetail (formId) {
       await fetchRejectStepDrop()
     }
   } catch (error) {
-    if (error.code === 403) showForbiddenResult()
-    if (error.code === 400) showBadRequestResult(error.message)
+    if (!error.silent) showBadRequestResult(error.message)
     reportError(error)
   }
 }
@@ -1817,9 +1783,7 @@ async function initSystemAccountRequest () {
     const formData = new window.FormData()
     formData.append('formTypeId', currentFormTypeId.value || String(route.query.formTypeId || ''))
     const res = await post(INIT_SYSTEMACCOUNTREQUEST_API, formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-      silentForbiddenError: false,
-      silentErrorCodes: [400, 403]
+      headers: { 'Content-Type': 'multipart/form-data' }
     })
 
     const raw = res.data
@@ -1832,8 +1796,7 @@ async function initSystemAccountRequest () {
     form.formId = newFormId
     await getSystemAccountRequestDetail(newFormId)
   } catch (error) {
-    if (error.code === 403) showForbiddenResult()
-    if (error.code === 400) showBadRequestResult(error.message)
+    if (!error.silent) showBadRequestResult(error.message)
     reportError(error)
   }
 }
@@ -1865,9 +1828,7 @@ function buildSaveSystemAccountRequestPayload () {
 async function saveSystemAccountRequestRequest () {
   // 先同步加审人员，再保存表单；保存与送审两条路径都经过这里
   await syncAddReviewRows()
-  return post(SAVE_SYSTEMACCOUNTREQUEST_API, buildSaveSystemAccountRequestPayload(), {
-    silentForbiddenError: false
-  })
+  return post(SAVE_SYSTEMACCOUNTREQUEST_API, buildSaveSystemAccountRequestPayload())
 }
 
 /** 校验表头与明细 */
@@ -2036,8 +1997,6 @@ async function removeAttachment (file, idx) {
 
     uploadedAttachments.value.splice(idx, 1)
   } catch (error) {
-    if (error.code === 400) showBadRequestResult(error.message)
-
     reportError(error, t('formbusiness.systemaccountrequest.deleteFailed'))
   } finally {
     attachmentActionKeys.delete(key)
@@ -2064,10 +2023,10 @@ async function onApproveAgain () {
   }
 }
 
-const { syncRouteLanguage, resolveTokenFormId } = useFormMailEntry({
+const { syncRouteLanguage, resolveTokenFormId } = useFormPage({
   route,
   router,
-  showForbiddenResult,
+  resultState,
   showBadRequestResult
 })
 
@@ -2148,88 +2107,6 @@ onMounted(async () => {
   flex: 1;
   width: 100%;
   box-sizing: border-box;
-}
-
-.result-card--forbidden {
-  border: none;
-  background:
-    radial-gradient(circle at 18% 22%, rgba(245, 158, 11, 0.1), transparent 36%),
-    radial-gradient(circle at 82% 18%, rgba(59, 130, 246, 0.08), transparent 32%),
-    linear-gradient(180deg, #fffdf8 0%, #ffffff 52%, #f8fbff 100%);
-}
-
-.forbidden-result {
-  width: 100%;
-  max-width: 480px;
-  margin: 0 auto;
-  padding: 48px 24px 40px;
-  text-align: center;
-}
-
-.forbidden-result__visual {
-  position: relative;
-  width: 120px;
-  height: 120px;
-  margin: 0 auto 28px;
-}
-
-.forbidden-result__orbit {
-  position: absolute;
-  border-radius: 50%;
-  pointer-events: none;
-}
-
-.forbidden-result__orbit--one {
-  inset: 0;
-  border: 1px solid rgba(245, 158, 11, 0.22);
-}
-
-.forbidden-result__orbit--two {
-  inset: 14px;
-  border: 1px solid rgba(37, 99, 235, 0.12);
-}
-
-.forbidden-result__icon-wrap {
-  position: absolute;
-  inset: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: linear-gradient(145deg, #fff7ed, #eff6ff);
-  box-shadow:
-    0 10px 28px rgba(146, 64, 14, 0.12),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
-}
-
-.forbidden-result__icon {
-  font-size: 34px;
-  color: #b45309;
-}
-
-.forbidden-result__eyebrow {
-  margin: 0 0 10px;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: #d97706;
-}
-
-.forbidden-result__title {
-  margin: 0 0 12px;
-  font-size: 22px;
-  font-weight: 700;
-  line-height: 1.35;
-  color: #1e293b;
-}
-
-.forbidden-result__desc {
-  max-width: 400px;
-  margin: 0 auto 28px;
-  font-size: 14px;
-  line-height: 1.75;
-  color: #64748b;
 }
 
 .result-content {

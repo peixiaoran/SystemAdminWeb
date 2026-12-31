@@ -98,8 +98,7 @@ async function uploadFiles (filesToUpload) {
     const res = await post(UPLOAD_CUSTODIAN_ATTACHMENT_API, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
       skipDedupe: true,
-      timeout: UPLOAD_API_TIMEOUT,
-      silentForbiddenError: false
+      timeout: UPLOAD_API_TIMEOUT
     })
 
     const files = Array.isArray(res.data) ? res.data : []
@@ -146,8 +145,7 @@ async function removeAttachment (file, idx) {
     formData.append('attachmentId', String(file?.attachmentId ?? ''))
     await post(DELETE_CUSTODIAN_ATTACHMENT_API, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
-      skipDedupe: true,
-      silentForbiddenError: false
+      skipDedupe: true
     })
     emit('update:modelValue', props.modelValue.filter((_, index) => index !== idx))
   } catch (error) {

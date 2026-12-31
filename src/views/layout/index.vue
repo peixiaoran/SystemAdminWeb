@@ -1348,8 +1348,8 @@ const openMenuForPath = (path) => {
 }
 
 .el-menu-vertical:deep(.el-menu-item) {
-  height: 40px;
-  line-height: 40px;
+  height: 38px;
+  line-height: 38px;
   padding: 0 14px;
   margin: 0;
   border-radius: 6px;
@@ -1360,8 +1360,8 @@ const openMenuForPath = (path) => {
 }
 
 .el-menu-vertical:deep(.el-sub-menu__title) {
-  height: 40px;
-  line-height: 40px;
+  height: 38px;
+  line-height: 38px;
   padding: 0 14px;
   margin: 0;
   border-radius: 6px;
@@ -1382,8 +1382,8 @@ const openMenuForPath = (path) => {
 
 /* 无子菜单的一级菜单项与一级标题保持同高 */
 .el-menu-vertical:deep(.top-level-menu-item) {
-  height: 40px;
-  line-height: 40px;
+  height: 38px;
+  line-height: 38px;
 }
 
 .el-menu-vertical:deep(.el-menu-item.is-active) {
