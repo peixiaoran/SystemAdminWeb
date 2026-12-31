@@ -25,6 +25,8 @@ export default {
     tip: '提示',
     warning: '警告',
     backToHome: '返回首页',
+    collapseSidebar: '折叠菜单',
+    expandSidebar: '展开菜单',
     home: '首页',
     refreshPage: '刷新页面',
     closeCurrentTab: '关闭当前标签',

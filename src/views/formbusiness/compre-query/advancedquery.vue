@@ -285,7 +285,7 @@ const getFormStatusTagType = (row) => {
   if (s === 'approved') return 'success'
   if (s === 'underreview') return 'warning'
   if (s === 'rejected') return 'danger'
-  if (s === 'voided') return 'danger'
+  if (s === 'voided') return 'info'
   return 'primary'
 }
 

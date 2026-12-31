@@ -25,6 +25,8 @@
     tip: 'Tip',
     warning: 'Warning',
     backToHome: 'Back to Home',
+    collapseSidebar: 'Collapse menu',
+    expandSidebar: 'Expand menu',
     home: 'Home',
     refreshPage: 'Refresh Page',
     closeCurrentTab: 'Close Current Tab',

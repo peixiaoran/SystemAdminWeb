@@ -1,13 +1,12 @@
 <template>
   <div class="app-container">
     <!-- 侧边菜单 -->
-    <el-aside :width="isCollapse ? '64px' : '230px'" class="aside-container">
+    <el-aside :width="isCollapse ? '64px' : '232px'" class="aside-container">
       <div class="logo-container">
-        <div class="logo-content" v-if="!isCollapse">
+        <div class="logo-content">
           <el-icon class="logo-icon"><Operation /></el-icon>
-          <h1 class="logo-text">{{ $t('common.systemTitle') }}</h1>
+          <h1 v-if="!isCollapse" class="logo-text">{{ $t('common.systemTitle') }}</h1>
         </div>
-        <el-icon v-else class="logo-mini"><Operation /></el-icon>
       </div>
 
       <!-- 菜单组件 -->
@@ -17,6 +16,7 @@
         :default-active="activeMenu"
         :default-openeds="openedMenus"
         :collapse="isCollapse"
+        :collapse-transition="false"
         :unique-opened="false"
         router
         class="el-menu-vertical"
@@ -26,7 +26,11 @@
       >
         <template v-for="menu in menuList" :key="menu.menuId">
           <!-- 一级菜单（有子菜单） -->
-          <el-sub-menu v-if="menu.menuChildList && menu.menuChildList.length > 0" :index="menu.path || menu.menuId">
+          <el-sub-menu
+            v-if="menu.menuChildList && menu.menuChildList.length > 0"
+            :index="menu.path || menu.menuId"
+            popper-class="layout-submenu-popper"
+          >
             <template #title>
               <el-icon><component :is="menu.menuIcon || 'Menu'" :key="menu.menuIcon || 'Menu'" /></el-icon>
               <span>{{ menu.menuName }}</span>
@@ -59,10 +63,14 @@
       <!-- 顶部导航栏 -->
       <el-header class="header">
         <div class="breadcrumb">
-          <div class="collapse-btn-header" @click="toggleCollapse">
-            <el-icon v-if="isCollapse"><Expand /></el-icon>
-            <el-icon v-else><Fold /></el-icon>
-          </div>
+          <el-tooltip ref="sidebarToggleTooltip" :content="sidebarToggleLabel" effect="light"
+            placement="bottom-start" :offset="8" :show-after="300" :enterable="false">
+            <button type="button" class="collapse-btn-header" :aria-label="sidebarToggleLabel"
+              :aria-expanded="!isCollapse" @click="toggleCollapse">
+              <el-icon v-if="isCollapse"><Expand /></el-icon>
+              <el-icon v-else><Fold /></el-icon>
+            </button>
+          </el-tooltip>
 
           <el-breadcrumb separator="/">
             <el-breadcrumb-item>{{ $t('common.home') }}</el-breadcrumb-item>
@@ -222,6 +230,8 @@ const userStore = useUserStore()
 const pmenuStore = usePMenuStore()
 const { t, locale } = useI18n()
 const isCollapse = ref(false)
+const sidebarToggleTooltip = ref(null)
+const sidebarToggleLabel = computed(() => t(isCollapse.value ? 'common.expandSidebar' : 'common.collapseSidebar'))
 const menuList = ref([])
 const menuRef = ref(null)
 const OPENED_MENUS_KEY = 'menu-openeds'
@@ -758,6 +768,7 @@ const processMenuData = (menuData) => {
 
 // 切换菜单折叠状态
 const toggleCollapse = () => {
+  sidebarToggleTooltip.value?.onClose()
   isCollapse.value = !isCollapse.value
 }
 
@@ -1276,6 +1287,7 @@ const openMenuForPath = (path) => {
 
 /* 侧边栏样式 */
 .aside-container {
+  --sidebar-icon-center: 26px;
   display: flex;
   flex-direction: column;
   min-height: 100%;
@@ -1289,28 +1301,29 @@ const openMenuForPath = (path) => {
 }
 
 .logo-container {
-  position: relative;
-  padding: 8px 13px;
+  box-sizing: border-box;
+  flex: 0 0 45px;
+  padding: 0 10px 0 calc(var(--sidebar-icon-center) - 14px);
   overflow: hidden;
   background-color: #fff;
-  height: 35px;
   display: flex;
   align-items: center;
-  border-bottom: none;
-  margin-top: -3px;
+  margin-top: -6px;
 }
 
 .logo-content {
   display: flex;
   align-items: center;
+  gap: 10px;
+  min-width: 0;
 }
 
 .logo-icon {
-  width: 30px;
-  height: 30px;
-  font-size: 30px;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  font-size: 28px;
   color: #303133;
-  margin-right: 10px;
 }
 
 .logo-text {
@@ -1318,14 +1331,10 @@ const openMenuForPath = (path) => {
   font-weight: bold;
   color: #303133;
   margin: 0;
-  margin-top: -2px;
-}
-
-.logo-mini {
-  width: 30px;
-  height: 30px;
-  font-size: 30px;
-  color: #303133;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .el-menu-vertical {
@@ -1333,6 +1342,11 @@ const openMenuForPath = (path) => {
   flex: 1;
   overflow-y: auto;
   padding: 5px 0;
+}
+
+.el-menu-vertical:not(.el-menu--collapse) {
+  --menu-inline-inset: 4px;
+  padding-inline: var(--menu-inline-inset);
 }
 
 .el-menu-vertical:deep(.el-menu) {
@@ -1440,6 +1454,10 @@ const openMenuForPath = (path) => {
   position: relative;
   height: 32px;
   width: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1977,47 +1995,8 @@ body > .el-dialog__wrapper .el-dialog {
   margin: 0 !important;
 }
 
-/* 调整折叠状态下弹出菜单的整体样式 */
-:deep(.el-menu--collapse .el-menu.el-menu--popup) {
-  min-width: 160px !important; /* 缩小宽度 */
-  padding: 8px 0 !important; /* 增加上下内边距 */
-  border-radius: 12px !important; /* 增加圆角 */
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12) !important; /* 优化阴影 */
-  margin-left: 6px !important; /* 与左侧菜单保持间距 */
-  border: 1px solid #e4e7ed !important; /* 添加边框 */
-}
-
-/* 调整二级菜单项样式 */
-:deep(.el-menu--collapse .el-menu.el-menu--popup .el-menu-item) {
-  height: 38px !important;
-  line-height: 38px !important;
-  padding: 0 16px !important; /* 简化内边距 */
-  margin: 3px 10px !important; /* 增加上下间距 */
-  border-radius: 8px !important; /* 增加圆角 */
-  transition: all 0.2s ease;
-  font-size: 14px !important; /* 调整字体大小 */
-}
-
-/* 调整二级菜单激活状态 */
-:deep(.el-menu--collapse .el-menu.el-menu--popup .el-menu-item.is-active) {
-  background-color: var(--el-color-primary-light-9) !important;
-  color: var(--el-color-primary) !important;
-}
-
-/* 调整二级菜单悬停效果 */
-:deep(.el-menu--collapse .el-menu.el-menu--popup .el-menu-item:hover) {
-  background-color: var(--el-color-primary-light-8) !important;
-}
-
-/* 调整二级菜单图标样式 */
-:deep(.el-menu--collapse .el-menu.el-menu--popup .el-menu-item .el-icon) {
-  margin-right: 8px !important;
-  font-size: 14px !important; /* 与字体大小保持一致 */
-}
-
-/* 确保一级菜单折叠后的宽度 */
-.el-menu-vertical:deep(.el-menu--collapse) {
-  width: 64px !important;
+.el-menu-vertical.el-menu--collapse {
+  width: 100%;
 }
 
 /* 调整折叠按钮样式 */
@@ -2026,61 +2005,61 @@ body > .el-dialog__wrapper .el-dialog {
   margin-right: 12px;
 }
 
-/* 确保折叠状态下菜单图标居中 */
-.el-menu-vertical:deep(.el-menu--collapse .el-sub-menu > .el-sub-menu__title .el-icon) {
-  margin-right: 0 !important;
+.el-menu-vertical:deep(> .top-level-menu-item),
+.el-menu-vertical:deep(> .el-sub-menu > .el-sub-menu__title) {
+  padding-left: calc(var(--sidebar-icon-center) - 12px - var(--menu-inline-inset, 0px)) !important;
 }
 
-/* 修复折叠状态下弹出菜单位置 */
-:deep(.el-menu--popup-container) {
-  margin-left: -4px !important;
+.el-menu-vertical:deep(> .top-level-menu-item > .el-icon),
+.el-menu-vertical:deep(> .el-sub-menu > .el-sub-menu__title > .el-icon:not(.el-sub-menu__icon-arrow)) {
+  flex: none;
+  width: 24px;
 }
 
-/* 全局弹出菜单样式覆盖 - 最高优先级 */
-:deep(.el-menu.el-menu--popup),
-:deep(.el-popper[data-popper-placement] .el-menu.el-menu--popup) {
-  min-width: 160px !important;
-  border-radius: 12px !important;
-  padding: 8px 0 !important;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12) !important;
-  border: 1px solid #e4e7ed !important;
-  background: #fff !important;
-}
-
-:deep(.el-menu.el-menu--popup .el-menu-item),
-:deep(.el-popper[data-popper-placement] .el-menu.el-menu--popup .el-menu-item) {
-  height: 38px !important;
-  line-height: 38px !important;
-  padding: 0 16px !important;
-  margin: 3px 10px !important;
-  border-radius: 8px !important;
-  font-size: 14px !important;
-  transition: all 0.2s ease !important;
-  color: #606266 !important;
-}
-
-:deep(.el-menu.el-menu--popup .el-menu-item:hover),
-:deep(.el-popper[data-popper-placement] .el-menu.el-menu--popup .el-menu-item:hover) {
-  background-color: #eceef2 !important;
-  color: #409eff !important;
-  transform: translateX(2px) !important;
-}
-
-:deep(.el-menu.el-menu--popup .el-menu-item.is-active),
-:deep(.el-popper[data-popper-placement] .el-menu.el-menu--popup .el-menu-item.is-active) {
-  background-color: #ecf5ff !important;
-  color: #409eff !important;
-}
-
-:deep(.el-menu.el-menu--popup .el-menu-item .el-icon),
-:deep(.el-popper[data-popper-placement] .el-menu.el-menu--popup .el-menu-item .el-icon) {
-  margin-right: 8px !important;
-  font-size: 14px !important;
-}
 </style>
 
-<!-- 顶部下拉菜单弹层（挂载到 body，需用 popper-class 限定） -->
+<!-- 菜单弹层挂载到 body，通过 popper-class 限定样式 -->
 <style>
+.layout-submenu-popper.el-menu--popup-container > .el-menu--popup {
+  box-sizing: border-box;
+  min-width: 184px;
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  margin: 0;
+  padding: 6px;
+  border: 1px solid #eceef2;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+}
+
+.layout-submenu-popper .el-menu--popup > .el-menu-item {
+  height: 38px;
+  line-height: 38px;
+  padding: 0 12px;
+  border-radius: 6px;
+}
+
+.layout-submenu-popper .el-menu--popup > .el-menu-item + .el-menu-item {
+  margin-top: 2px;
+}
+
+.layout-submenu-popper .el-menu--popup > .el-menu-item .el-icon {
+  margin-right: 8px;
+  font-size: 16px;
+}
+
+.layout-submenu-popper .el-menu--popup > .el-menu-item:hover,
+.layout-submenu-popper .el-menu--popup > .el-menu-item:focus-visible {
+  background-color: #eceef2;
+}
+
+.layout-submenu-popper .el-menu--popup > .el-menu-item.is-active,
+.layout-submenu-popper .el-menu--popup > .el-menu-item.custom-active {
+  color: #409eff;
+  background-color: #ecf5ff;
+}
+
 .layout-dropdown-popper.el-popper.el-dropdown__popper {
   
   padding: 4px;
