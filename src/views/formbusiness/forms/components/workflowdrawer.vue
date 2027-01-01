@@ -119,7 +119,7 @@ const displayedSteps = computed(() => {
   for (let i = 0; i < steps.length;) {
     let end = i
     while (end < steps.length && isWorkflowStepSkipped(steps[end])) end++
-    if (end - i > 5) {
+    if (end - i >= 5) {
       const key = `group-${i}`
       const expanded = expandedGroups.value.has(key)
       result.push({ group: true, key, count: end - i, expanded })

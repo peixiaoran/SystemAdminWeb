@@ -282,7 +282,7 @@ const formPendingReviewersError = ref('')
 const reviewersFormId = ref('')
 const reviewersCache = new Map()
 let reviewersRequestSeq = 0
-const listMode = ref('pendingSubmit')
+const listMode = ref('formPending')
 
 const formGroupOptions = ref([])
 const formTypeOptions = ref([])
@@ -581,6 +581,7 @@ onUnmounted(() => {
 }
 
 .form-pending-reviewers-link {
+  font-size: 12px;
   line-height: 1.2;
 }
 

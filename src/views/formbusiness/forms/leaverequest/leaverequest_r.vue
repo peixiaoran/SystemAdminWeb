@@ -319,7 +319,7 @@
                 <div class="form-actions-buttons">
                   <el-button type="primary" v-if="isStepFieldVisible('Save')" style="min-width:110px;" @click="onSubmit" :loading="saving" :disabled="formActionLoading || !isStepFieldEditable('Save')">{{ t('formbusiness.leaverequest.saveButton') }}</el-button>
                   <el-button type="success" v-if="isStepFieldVisible('Submit')" style="min-width:110px;" @click="onSubmitForApproval" :loading="approving" :disabled="formActionLoading || !isStepFieldEditable('Submit')">{{ t('formbusiness.leaverequest.submitButton') }}</el-button>
-                  <el-button v-if="isStepFieldVisible('Reject')" type="danger" style="min-width:110px;" @click="onReject" :disabled="formActionLoading || !isStepFieldEditable('Reject')">{{ t('formbusiness.leaverequest.rejectButton') }}</el-button>
+                  <el-button v-if="isStepFieldVisible('Reject')" type="danger" style="width:100px;" @click="onReject" :disabled="formActionLoading || !isStepFieldEditable('Reject')">{{ t('formbusiness.leaverequest.rejectButton') }}</el-button>
                 </div>
                 <div v-if="String(currentFormStatus ?? '').trim().toLowerCase() !== 'approved'" class="workflow-view-entry">
                   <div class="workflow-view-hint">

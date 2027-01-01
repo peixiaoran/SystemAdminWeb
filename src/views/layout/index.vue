@@ -791,9 +791,12 @@ const goPersonalInfo = async () => {
     }
     try {
       localStorage.removeItem('tabs-store')
+      localStorage.removeItem(OPENED_MENUS_KEY)
     } catch {
       // localStorage 不可用时忽略
     }
+    // 切换模块时收起菜单
+    openedMenus.value = []
   }
   if (route.path !== targetPath) {
     router.push(targetPath)

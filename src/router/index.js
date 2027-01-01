@@ -840,6 +840,54 @@ const pmenuRoutes = [
     }
   },
   {
+    path: '/hr',
+    component: Layout,
+    redirect: '/hr/index',
+    meta: { [ROUTE_CONFIG.META.AUTH]: true },
+    children: [
+      {
+        path: 'index',
+        name: 'HR',
+        component: () => import('../views/hr/index.vue'),
+        meta: { title: 'route.hr', icon: 'UserFilled', noTag: true }
+      },
+      {
+        path: 'basic-info',
+        name: 'HRBasicInfo',
+        redirect: '/hr/basic-info/leavebalance',
+        meta: { title: 'route.hrBasicInfo', icon: 'Folder', noTag: true },
+        children: [
+          {
+            path: 'leavebalance',
+            name: 'LeaveBalance',
+            component: () => import('../views/hr/basic-info/leavebalance.vue'),
+            meta: { title: 'route.leaveBalance', icon: 'Calendar', noTag: false }
+          }
+        ]
+      },
+      {
+        path: 'reports',
+        name: 'HRReports',
+        redirect: '/hr/reports/structure',
+        meta: { title: 'route.hrReports', icon: 'DataAnalysis', noTag: true },
+        children: [
+          {
+            path: 'structure',
+            name: 'Structure',
+            component: () => import('../views/hr/reports/structure.vue'),
+            meta: { title: 'route.structure', icon: 'PieChart', noTag: false }
+          },
+          {
+            path: 'leave',
+            name: 'Leave',
+            component: () => import('../views/hr/reports/leave.vue'),
+            meta: { title: 'route.leave', icon: 'Ticket', noTag: false }
+          }
+        ]
+      }
+    ]
+  },
+  {
       path: '/custmat',
       component: Layout,
       redirect: '/custmat/index',

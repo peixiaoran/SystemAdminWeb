@@ -729,6 +729,7 @@ onUnmounted(() => {
 }
 
 .form-pending-reviewers-link {
+  font-size: 12px;
   line-height: 1.2;
 }
 

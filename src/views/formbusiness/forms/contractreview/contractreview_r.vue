@@ -665,7 +665,9 @@ async function closeCurrentPage () {
 }
 
 .form-actions-row { width: 100%; justify-content: space-between; }
-.form-actions-buttons .el-button { min-width: 110px; }
+.form-actions-buttons .el-button--primary { min-width: 110px; }
+.form-actions-buttons .el-button--success,
+.form-actions-buttons .el-button--danger { width: 100px; }
 .workflow-view-entry {
   display: inline-flex;
   align-items: center;

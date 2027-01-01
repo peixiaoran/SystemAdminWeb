@@ -202,9 +202,10 @@ const enterPMenu = (pmenu) => {
     moduleNameEn
   )
 
-  // 清空之前的标签记录
+  // 清空之前的标签记录和菜单展开状态
   try {
     localStorage.removeItem('tabs-store')
+    localStorage.removeItem('menu-openeds')
   } catch {
     // localStorage 不可用时忽略，不影响跳转
   }
@@ -234,6 +235,7 @@ const goPersonalInfo = () => {
   pmenuStore.setCurrentPMenu(String(pmenu.moduleId), getPMenuName(pmenu), 'systembasicmgmt', moduleNameCn, moduleNameEn)
   try {
     localStorage.removeItem('tabs-store')
+    localStorage.removeItem('menu-openeds')
   } catch {
     // localStorage 不可用时忽略，不影响跳转
   }
