@@ -59,8 +59,8 @@
       <div class="table-container">
         <el-table v-loading="loading" :data="rows" border stripe class="conventional-table"
                   :header-cell-style="{ background: '#f5f7fa' }" :empty-text="$t('common.noData')">
-          <el-table-column type="index" :label="label('index')" width="70" align="center" fixed />
-          <el-table-column :label="label('formNo')" align="center" min-width="190" fixed>
+          <el-table-column type="index" :label="label('index')" width="60" align="center" fixed />
+          <el-table-column :label="label('formNo')" align="center" min-width="150" fixed>
             <template #default="{ row }">
               <el-link v-if="row.viewPath" type="primary" underline="never" @click="openFormPage(row)">
                 {{ row.formNo || '-' }}
@@ -68,30 +68,30 @@
               <span v-else>{{ row.formNo || '-' }}</span>
             </template>
           </el-table-column>
-          <el-table-column prop="applicantUserNo" :label="label('userNo')" align="center" min-width="120" show-overflow-tooltip />
-          <el-table-column prop="applicantUserName" :label="label('userName')" align="center" min-width="120" show-overflow-tooltip />
-          <el-table-column prop="departmentName" :label="label('department')" align="center" min-width="190" show-overflow-tooltip />
-          <el-table-column :label="label('leaveType')" align="center" min-width="130" show-overflow-tooltip>
-            <template #default="{ row }">{{ row.leaveTypeName || row.leaveType || '-' }}</template>
-          </el-table-column>
-          <el-table-column :label="label('startTime')" align="center" min-width="150">
-            <template #default="{ row }">{{ formatDateTime(row.startDateTime) }}</template>
-          </el-table-column>
-          <el-table-column :label="label('endTime')" align="center" min-width="150">
-            <template #default="{ row }">{{ formatDateTime(row.endDateTime) }}</template>
-          </el-table-column>
-          <el-table-column :label="label('leaveHours')" align="center" width="110">
-            <template #default="{ row }">{{ formatNumber(row.leaveHours) }}</template>
-          </el-table-column>
-          <el-table-column prop="leaveReason" :label="label('leaveReason')" align="center" min-width="200" show-overflow-tooltip />
-          <el-table-column :label="label('applicantDate')" align="center" min-width="120">
-            <template #default="{ row }">{{ formatDate(row.applicantDate) }}</template>
-          </el-table-column>
-          <el-table-column :label="label('formStatus')" align="center" min-width="120">
+          <el-table-column prop="applicantUserNo" :label="label('userNo')" align="center" min-width="100" show-overflow-tooltip />
+          <el-table-column prop="applicantUserName" :label="label('userName')" align="center" min-width="110" show-overflow-tooltip />
+          <el-table-column prop="departmentName" :label="label('department')" align="left" min-width="170" show-overflow-tooltip />
+          <el-table-column :label="label('formStatus')" align="center" min-width="160">
             <template #default="{ row }">
               <el-tag :type="getFormStatusTagType(row)" effect="dark" round>{{ row.formStatusName || '-' }}</el-tag>
             </template>
           </el-table-column>
+          <el-table-column :label="label('leaveType')" align="center" min-width="140" show-overflow-tooltip>
+            <template #default="{ row }">{{ row.leaveTypeName || row.leaveType || '-' }}</template>
+          </el-table-column>
+          <el-table-column :label="label('applicantDate')" align="center" min-width="150">
+            <template #default="{ row }">{{ formatDate(row.applicantDate) }}</template>
+          </el-table-column>
+          <el-table-column :label="label('startTime')" align="center" min-width="145">
+            <template #default="{ row }">{{ formatDateTime(row.startDateTime) }}</template>
+          </el-table-column>
+          <el-table-column :label="label('endTime')" align="center" min-width="145">
+            <template #default="{ row }">{{ formatDateTime(row.endDateTime) }}</template>
+          </el-table-column>
+          <el-table-column :label="label('leaveHours')" align="center" width="130">
+            <template #default="{ row }">{{ formatNumber(row.leaveHours) }}</template>
+          </el-table-column>
+          <el-table-column prop="leaveReason" :label="label('leaveReason')" align="center" min-width="180" show-overflow-tooltip />
         </el-table>
       </div>
 
@@ -295,6 +295,10 @@ onMounted(async () => {
 
 .table-container {
   min-width: 0;
+}
+
+.conventional-table :deep(th.el-table__cell .cell) {
+  white-space: nowrap;
 }
 
 .filter-dialog .form-row .el-form-item {
