@@ -207,15 +207,23 @@ export function useFormPage ({ route, router, resultState, showBadRequestResult 
   const userStore = useUserStore()
 
   function showFormDenied (status) {
-    const review = status === BUSINESS_STATUS.FORM_REVIEW_DENIED
+    let titleKey = 'formbusiness.publicform.forbiddenViewTitle'
+    let subTitleKey = 'formbusiness.publicform.forbiddenViewSubTitle'
+    if (status === BUSINESS_STATUS.FORM_REVIEW_DENIED) {
+      titleKey = 'formbusiness.publicform.forbiddenReviewTitle'
+      subTitleKey = 'formbusiness.publicform.forbiddenReviewSubTitle'
+    } else if (status === BUSINESS_STATUS.FORM_VERIFY_DENIED) {
+      titleKey = 'formbusiness.publicform.forbiddenVerifyTitle'
+      subTitleKey = 'formbusiness.publicform.forbiddenVerifySubTitle'
+    }
     Object.assign(resultState, {
       visible: true,
       variant: 'forbidden',
       status: 'warning',
       automatic: false,
       message: '',
-      titleKey: review ? 'formbusiness.publicform.forbiddenReviewTitle' : 'formbusiness.publicform.forbiddenViewTitle',
-      subTitleKey: review ? 'formbusiness.publicform.forbiddenReviewSubTitle' : 'formbusiness.publicform.forbiddenViewSubTitle'
+      titleKey,
+      subTitleKey
     })
   }
 

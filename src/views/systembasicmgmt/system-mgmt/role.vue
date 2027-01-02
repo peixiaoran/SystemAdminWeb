@@ -40,10 +40,11 @@
           <el-table-column prop="roleCode" :label="$t('systembasicmgmt.role.roleCode')" align="left" min-width="140" />
           <el-table-column prop="roleNameCn" :label="$t('systembasicmgmt.role.roleNameCn')" align="left" min-width="200" />
           <el-table-column prop="roleNameEn" :label="$t('systembasicmgmt.role.roleNameEn')" align="left" min-width="200" />
-          <el-table-column :label="$t('systembasicmgmt.operation')" min-width="220" fixed="right" align="center">
+          <el-table-column :label="$t('systembasicmgmt.operation')" min-width="340" fixed="right" align="center">
             <template #default="scope">
               <el-button size="small" @click="handleEdit(scope.row)">{{ $t('common.edit') }}</el-button>
               <el-button size="small" @click="handleConfigPermission(scope.row)">{{ $t('systembasicmgmt.role.configModuleMenu') }}</el-button>
+              <el-button size="small" @click="handleConfigFormVerify(scope.row)">{{ $t('systembasicmgmt.role.configFormVerify') }}</el-button>
               <el-button size="small" type="danger" @click="handleDelete(scope.row)">{{ $t('common.delete') }}</el-button>
             </template>
           </el-table-column>
@@ -178,6 +179,51 @@
         <el-button type="primary" @click="savePermissionConfig" :loading="configSubmitting">{{ $t('common.confirm') }}</el-button>
       </template>
     </el-dialog>
+
+    <el-dialog v-model="verifyDialogVisible"
+               :title="$t('systembasicmgmt.role.configFormVerify')"
+               width="480px"
+               :close-on-click-modal="false"
+               :append-to-body="true"
+               :lock-scroll="true"
+               @close="handleVerifyDialogClose">
+      <div v-loading="verifyLoading">
+        <div class="role-name-display">
+          <strong>{{ $t('systembasicmgmt.role.currentRole') }}: {{ currentRoleName }}</strong>
+        </div>
+        <div class="verify-container">
+          <div class="menu-section-header">
+            <div class="section-title">{{ $t('systembasicmgmt.role.formVerifyTitle') }}</div>
+            <el-checkbox :model-value="allFormTypesChecked"
+                         :indeterminate="allFormTypesIndeterminate"
+                         :disabled="verifyLeafFormTypeIds.length === 0"
+                         @change="handleToggleAllFormTypes">
+              {{ $t('systembasicmgmt.role.selectAll') }}
+            </el-checkbox>
+          </div>
+          <div v-if="verifyFormGroupList.length > 0" class="verify-tree-wrapper">
+            <el-tree :key="verifyTreeKey"
+                     ref="verifyTreeRef"
+                     :data="verifyFormGroupList"
+                     show-checkbox
+                     node-key="nodeKey"
+                     :props="VERIFY_TREE_PROPS"
+                     :default-checked-keys="verifyDefaultCheckedKeys"
+                     :check-strictly="false"
+                     check-on-click-node
+                     @check="syncVerifySelection" />
+          </div>
+          <div v-else class="menu-empty-tip">
+            {{ $t('common.noData') }}
+          </div>
+          <div class="verify-hint">{{ $t('systembasicmgmt.role.formVerifyHint') }}</div>
+        </div>
+      </div>
+      <template #footer>
+        <el-button @click="verifyDialogVisible = false">{{ $t('common.cancel') }}</el-button>
+        <el-button type="primary" @click="saveFormVerifyConfig" :loading="verifySubmitting">{{ $t('common.confirm') }}</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -195,7 +241,9 @@ import {
   UPDATE_ROLE_API,
   DELETE_ROLE_API,
   GET_ROLE_PERMISSION_CONFIG_API,
-  UPDATE_ROLE_PERMISSION_CONFIG_API
+  UPDATE_ROLE_PERMISSION_CONFIG_API,
+  GET_ROLE_FORM_VERIFY_CONFIG_API,
+  UPDATE_ROLE_FORM_VERIFY_CONFIG_API
 } from '@/config/api/systembasicmgmt/system-mgmt/role'
 
 const { t } = useI18n()
@@ -204,6 +252,7 @@ const DEBOUNCE_MS = 300
 let searchTimer = null
 
 const MENU_TREE_PROPS = { label: 'menuName', children: 'menuChildren' }
+const VERIFY_TREE_PROPS = { label: 'label', children: 'children' }
 
 const roleList = ref([])
 const loading = ref(false)
@@ -270,6 +319,28 @@ const activeCheckedLeafIds = computed(() => {
 })
 const allMenusChecked = computed(() => activeLeafMenuIds.value.length > 0 && activeCheckedLeafIds.value.length === activeLeafMenuIds.value.length)
 const allMenusIndeterminate = computed(() => activeCheckedLeafIds.value.length > 0 && activeCheckedLeafIds.value.length < activeLeafMenuIds.value.length)
+
+const verifyDialogVisible = ref(false)
+const verifyLoading = ref(false)
+const verifySubmitting = ref(false)
+const verifyTreeRef = ref(null)
+const verifyFormGroupList = ref([])
+const verifyDefaultCheckedKeys = ref([])
+const verifyCheckedFormTypeIds = ref([])
+const verifyTreeKey = ref(0)
+
+const verifyLeafFormTypeIds = computed(() =>
+  verifyFormGroupList.value.flatMap(group => (group.children || []).map(child => child.formTypeId))
+)
+const verifyLeafFormTypeKeys = computed(() =>
+  verifyFormGroupList.value.flatMap(group => (group.children || []).map(child => child.nodeKey))
+)
+const allFormTypesChecked = computed(() =>
+  verifyLeafFormTypeIds.value.length > 0 && verifyCheckedFormTypeIds.value.length === verifyLeafFormTypeIds.value.length
+)
+const allFormTypesIndeterminate = computed(() =>
+  verifyCheckedFormTypeIds.value.length > 0 && verifyCheckedFormTypeIds.value.length < verifyLeafFormTypeIds.value.length
+)
 
 const showMessage = (message, type = 'error') => {
   ElMessage({ message, type, plain: true, showClose: true })
@@ -593,6 +664,87 @@ const handleConfigDialogClose = () => {
   configSubmitting.value = false
 }
 
+const resetVerifyState = () => {
+  verifyFormGroupList.value = []
+  verifyDefaultCheckedKeys.value = []
+  verifyCheckedFormTypeIds.value = []
+}
+
+const syncVerifySelection = () => {
+  const checkedNodes = verifyTreeRef.value?.getCheckedNodes(true) || []
+  verifyCheckedFormTypeIds.value = checkedNodes
+    .filter(node => node.nodeType === 'type')
+    .map(node => node.formTypeId)
+}
+
+const handleToggleAllFormTypes = (checked) => {
+  verifyTreeRef.value?.setCheckedKeys(checked ? verifyLeafFormTypeKeys.value : [])
+  verifyCheckedFormTypeIds.value = checked ? [...verifyLeafFormTypeIds.value] : []
+}
+
+const fetchFormVerifyConfig = async (roleId) => {
+  verifyLoading.value = true
+  try {
+    const res = await post(GET_ROLE_FORM_VERIFY_CONFIG_API.GET_ROLE_FORM_VERIFY_CONFIG, { roleId })
+    const groups = Array.isArray(res.data) ? res.data : []
+    verifyFormGroupList.value = groups
+      .map(group => ({
+        nodeKey: `group-${group.formGroupId}`,
+        nodeType: 'group',
+        label: group.formGroupName,
+        formGroupId: group.formGroupId,
+        children: (group.formTypeChildren || []).map(type => ({
+          nodeKey: `type-${type.formTypeId}`,
+          nodeType: 'type',
+          label: type.formTypeName,
+          formTypeId: type.formTypeId,
+          isChecked: !!type.isChecked
+        }))
+      }))
+      .filter(group => group.children.length > 0)
+
+    const checkedChildren = verifyFormGroupList.value
+      .flatMap(group => group.children)
+      .filter(child => child.isChecked)
+    verifyCheckedFormTypeIds.value = checkedChildren.map(child => child.formTypeId)
+    verifyDefaultCheckedKeys.value = checkedChildren.map(child => child.nodeKey)
+    verifyTreeKey.value += 1
+  } finally {
+    verifyLoading.value = false
+  }
+}
+
+const handleConfigFormVerify = async (row) => {
+  resetVerifyState()
+  currentRoleId.value = row.roleId
+  currentRoleName.value = row.roleNameCn || row.roleName || ''
+  verifyDialogVisible.value = true
+  await fetchFormVerifyConfig(row.roleId)
+}
+
+const saveFormVerifyConfig = async () => {
+  syncVerifySelection()
+  verifySubmitting.value = true
+  try {
+    const res = await post(UPDATE_ROLE_FORM_VERIFY_CONFIG_API.UPDATE_ROLE_FORM_VERIFY_CONFIG, {
+      roleId: currentRoleId.value,
+      selectedFormTypeIds: verifyCheckedFormTypeIds.value
+    })
+    verifyDialogVisible.value = false
+    showMessage(res?.message || t('systembasicmgmt.role.configSaveSuccess'), 'success')
+  } finally {
+    verifySubmitting.value = false
+  }
+}
+
+const handleVerifyDialogClose = () => {
+  resetVerifyState()
+  currentRoleId.value = ''
+  currentRoleName.value = ''
+  verifyLoading.value = false
+  verifySubmitting.value = false
+}
+
 onMounted(() => {
   fetchRolePages()
 })
@@ -742,5 +894,38 @@ onUnmounted(() => {
   margin-bottom: 12px;
   padding-bottom: 8px;
   border-bottom: 2px solid #409eff;
+}
+
+.verify-container {
+  padding: 15px;
+  background-color: #fafafa;
+  border-radius: 6px;
+  border: 1px solid #e4e7ed;
+  display: flex;
+  flex-direction: column;
+  height: 400px;
+  box-sizing: border-box;
+}
+
+.verify-tree-wrapper {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.verify-tree-wrapper :deep(.el-tree) {
+  background-color: transparent;
+}
+
+.verify-tree-wrapper :deep(.el-tree-node__content) {
+  height: 32px;
+  line-height: 32px;
+}
+
+.verify-hint {
+  margin-top: 10px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #909399;
 }
 </style>

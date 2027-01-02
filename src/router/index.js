@@ -881,6 +881,32 @@ const pmenuRoutes = [
             meta: { title: 'route.leave', icon: 'Ticket', noTag: false }
           }
         ]
+      },
+      {
+        path: 'form-query',
+        name: 'HRFormQuery',
+        redirect: '/hr/form-query/leavequery',
+        meta: { title: 'route.hrFormQuery', icon: 'Document', noTag: true },
+        children: [
+          {
+            path: 'leavequery',
+            name: 'LeaveQuery',
+            component: () => import('../views/hr/form-query/leavequery.vue'),
+            meta: { title: 'route.leaveQuery', icon: 'Tickets', noTag: false }
+          },
+          {
+            path: 'leavecancelquery',
+            name: 'LeaveCancelQuery',
+            component: () => import('../views/hr/form-query/leavecancelquery.vue'),
+            meta: { title: 'route.leaveCancelQuery', icon: 'DocumentDelete', noTag: false }
+          },
+          {
+            path: 'tripquery',
+            name: 'TripQuery',
+            component: () => import('../views/hr/form-query/tripquery.vue'),
+            meta: { title: 'route.tripQuery', icon: 'Promotion', noTag: false }
+          }
+        ]
       }
     ]
   },

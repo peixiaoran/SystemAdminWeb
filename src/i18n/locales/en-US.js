@@ -57,7 +57,9 @@
       forbiddenViewTitle: 'You do not have permission to view this form',
       forbiddenViewSubTitle: 'Check the form link or contact your administrator to confirm your access.',
       forbiddenReviewTitle: 'You do not have permission to approve this form',
-      forbiddenReviewSubTitle: 'You cannot approve the current step. Return to your pending list to check the latest status.'
+      forbiddenReviewSubTitle: 'You cannot approve the current step. Return to your pending list to check the latest status.',
+      forbiddenVerifyTitle: 'You do not have permission to verify this form',
+      forbiddenVerifySubTitle: 'Contact your administrator to grant your role verification permission for this form category.'
     },
 
     // Form Group Page Specific
@@ -1874,6 +1876,10 @@
     hrReports: 'HR Reports',
     structure: 'Structure',
     leave: 'Leave',
+    hrFormQuery: 'HR Form Query',
+    leaveQuery: 'Leave Details',
+    leaveCancelQuery: 'Leave Cancellation Details',
+    tripQuery: 'Travel Details',
     login: 'Login',
     leaverequest_r: 'Leave Application',
     leaverequest_v: 'View Leave Application',
@@ -2289,6 +2295,9 @@
       selectAll: 'Select All',
       checkModuleFirst: 'Check this module before configuring its menus',
       configSaveSuccess: 'Permissions saved successfully',
+      configFormVerify: 'Verification Permissions',
+      formVerifyTitle: 'Form Verification Permissions',
+      formVerifyHint: 'Select the form categories this role is allowed to verify. Access to form verification pages is checked against this configuration.',
     },
     // Module
     module: {
@@ -2693,6 +2702,39 @@
       renderHours: 'Entitlement',
       usedHours: 'Used',
       usageRate: 'Utilization'
+    },
+    formQuery: {
+      filterQuery: 'Filter Query',
+      clearAll: 'Clear All',
+      exportExcel: 'Export Excel',
+      exportLeaveName: 'Leave Details',
+      exportLeaveCancelName: 'Leave Cancellation Details',
+      exportTripName: 'Travel Details',
+      index: 'No.',
+      formNo: 'Form No.',
+      applicant: 'Applicant',
+      applicantPlaceholder: 'Enter employee no. or name',
+      userNo: 'Employee No.',
+      userName: 'Name',
+      department: 'Department',
+      formStatus: 'Form Status',
+      applicantDate: 'Applicant Date',
+      dateRangeStart: 'Start Date',
+      dateRangeEnd: 'End Date',
+      leaveType: 'Leave Type',
+      leaveRequestNo: 'Leave Request No.',
+      leaveReason: 'Leave Reason',
+      startTime: 'Start Time',
+      endTime: 'End Time',
+      leaveHours: 'Leave Hours',
+      cancellHours: 'Cancellation Hours',
+      departureSite: 'Departure Site',
+      destinationSite: 'Destination Site',
+      tripReason: 'Trip Reason',
+      startDate: 'Start Date',
+      endDate: 'End Date',
+      tripDays: 'Days',
+      openFormFailed: 'Failed to open the form'
     }
   },
 

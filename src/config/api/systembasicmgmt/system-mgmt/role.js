@@ -40,3 +40,13 @@ export const GET_ROLE_PERMISSION_CONFIG_API = {
 export const UPDATE_ROLE_PERMISSION_CONFIG_API = {
   UPDATE_ROLE_PERMISSION_CONFIG: 'SystemBasicMgmt/SystemMgmt/RoleInfo/UpdateRolePermissionConfig'
 }
+
+// 角色表单核查权限配置API
+export const GET_ROLE_FORM_VERIFY_CONFIG_API = {
+  GET_ROLE_FORM_VERIFY_CONFIG: 'SystemBasicMgmt/SystemMgmt/RoleInfo/GetRoleFormVerifyConfig'
+}
+
+// 更新角色表单核查权限配置API
+export const UPDATE_ROLE_FORM_VERIFY_CONFIG_API = {
+  UPDATE_ROLE_FORM_VERIFY_CONFIG: 'SystemBasicMgmt/SystemMgmt/RoleInfo/UpdateRoleFormVerifyConfig'
+}

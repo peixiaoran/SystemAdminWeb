@@ -37,7 +37,8 @@ export const BUSINESS_STATUS = Object.freeze({
   ACCOUNT_LOCKED: 552,
   TOO_FREQUENT: 553,
   FORM_VIEW_DENIED: 554,
-  FORM_REVIEW_DENIED: 555
+  FORM_REVIEW_DENIED: 555,
+  FORM_VERIFY_DENIED: 556
 })
 
 const AUTH_EXPIRED_MESSAGE_KEY = '__auth_expired_message__'
@@ -216,7 +217,9 @@ const rejectRequest = async (cause, options = {}) => {
   } else if (status === 500) {
     reportError(error, message)
   } else if (options.onFormDenied &&
-    (status === BUSINESS_STATUS.FORM_VIEW_DENIED || status === BUSINESS_STATUS.FORM_REVIEW_DENIED)) {
+    (status === BUSINESS_STATUS.FORM_VIEW_DENIED ||
+      status === BUSINESS_STATUS.FORM_REVIEW_DENIED ||
+      status === BUSINESS_STATUS.FORM_VERIFY_DENIED)) {
     error.silent = true
     options.onFormDenied(status)
   } else {

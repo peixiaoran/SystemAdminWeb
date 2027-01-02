@@ -57,7 +57,9 @@ export default {
       forbiddenViewTitle: '无权查看此表单',
       forbiddenViewSubTitle: '请确认表单链接是否正确，或联系管理员确认查看权限。',
       forbiddenReviewTitle: '无权审批此表单',
-      forbiddenReviewSubTitle: '您没有当前步骤的审批权限，请返回待审批列表查看最新状态。'
+      forbiddenReviewSubTitle: '您没有当前步骤的审批权限，请返回待审批列表查看最新状态。',
+      forbiddenVerifyTitle: '无权核查此表单',
+      forbiddenVerifySubTitle: '请联系管理员为当前角色配置该表单类别的核查权限。'
     },
 
     // 表单组别页面专用
@@ -1875,6 +1877,10 @@ export default {
     hrReports: '人事统计报表',
     structure: '人员结构统计',
     leave: '请假统计',
+    hrFormQuery: '人事表单查询',
+    leaveQuery: '请假明细查询',
+    leaveCancelQuery: '销假明细查询',
+    tripQuery: '出差明细查询',
     login: '登录',
     moduleSelect: '模块选择',
     leaverequest_r: '请假单申请',
@@ -2360,6 +2366,9 @@ export default {
       checkModuleFirst: '请先勾选该模块后再配置菜单',
       configSaveSuccess: '权限配置保存成功',
       currentRole: '当前角色',
+      configFormVerify: '核查表单权限',
+      formVerifyTitle: '表单核查权限',
+      formVerifyHint: '勾选该角色允许核查的表单类别，访问表单核查页面时将按此配置校验权限。',
     },
     
     // 字典信息管理
@@ -2706,6 +2715,39 @@ export default {
       renderHours: '给予时数',
       usedHours: '已用时数',
       usageRate: '使用率'
+    },
+    formQuery: {
+      filterQuery: '筛选查询',
+      clearAll: '清除全部条件',
+      exportExcel: 'Excel 导出',
+      exportLeaveName: '请假明细',
+      exportLeaveCancelName: '销假明细',
+      exportTripName: '出差明细',
+      index: '序号',
+      formNo: '单号',
+      applicant: '申请人',
+      applicantPlaceholder: '请输入工号或姓名',
+      userNo: '工号',
+      userName: '姓名',
+      department: '部门',
+      formStatus: '表单状态',
+      applicantDate: '申请日期',
+      dateRangeStart: '开始日期',
+      dateRangeEnd: '结束日期',
+      leaveType: '假别',
+      leaveRequestNo: '原请假单号',
+      leaveReason: '请假事由',
+      startTime: '开始时间',
+      endTime: '结束时间',
+      leaveHours: '请假时数',
+      cancellHours: '销假时数',
+      departureSite: '出发厂区',
+      destinationSite: '目的厂区',
+      tripReason: '出差事由',
+      startDate: '开始日期',
+      endDate: '结束日期',
+      tripDays: '出差天数',
+      openFormFailed: '打开表单失败'
     }
   },
 
