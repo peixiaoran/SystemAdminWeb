@@ -15,3 +15,8 @@ export const MODULE_API = {
 export const MENU_API = {
     GET_MENU: 'SystemBasicMgmt/SystemAuth/SysModuleMenu/GetMenuTreeList'
 }
+
+// 查询当前用户可访问的路由路径（模块 + 菜单）
+export const USER_ROUTE_PATH_API = {
+    GET_ROUTE_PATHS: 'SystemBasicMgmt/SystemAuth/SysModuleMenu/GetUserRoutePathList'
+}

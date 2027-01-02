@@ -1,8 +1,10 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import Layout from '../views/layout/index.vue'
 import i18n from '../i18n'
+import { post } from '@/utils/request'
 import { useUserStore } from '@/stores/user'
 import { getLocationQueryParam } from '@/utils/hashRouteBootstrap'
+import { USER_ROUTE_PATH_API } from '@/config/api/modulemenu/menu'
 
 // 获取翻译函数
 const { t } = i18n.global
@@ -24,7 +26,7 @@ const ROUTE_CONFIG = {
 }
 
 // 定义基础路由 - 这些路由在登录前就可以访问
-const constantRoutes = [
+const baseRoutes = [
   {
     path: ROUTE_CONFIG.BASE.LOGIN,
     name: 'Login',
@@ -65,11 +67,6 @@ const constantRoutes = [
     component: () => import('../views/error/404.vue'),
     // 错误页不加入标签（例如请求 404/路由未命中跳转）
     meta: { title: 'route.notFound', noTag: true }
-  },
-  // 通配符路由
-  {
-    path: '/:pathMatch(.*)*',
-    redirect: ROUTE_CONFIG.BASE.ERROR_404
   }
 ]
 
@@ -1095,12 +1092,116 @@ const pmenuRoutes = [
   }
 ]
 
-// 创建路由实例，合并所有路由
+// 拆分布局路由（受登录菜单权限控制）与独立页面路由（token 链接页、全屏页，无需菜单权限）
+const menuRouteDefinitions = pmenuRoutes.filter(route => route.component === Layout)
+const standaloneRoutes = pmenuRoutes.filter(route => route.component !== Layout)
+
+// 通配符路由必须放在静态路由之后
+const catchAllRoute = {
+  path: '/:pathMatch(.*)*',
+  redirect: ROUTE_CONFIG.BASE.ERROR_404
+}
+
+// 静态路由：基础路由 + 独立页面路由 + 通配符路由
+const constantRoutes = [...baseRoutes, ...standaloneRoutes, catchAllRoute]
+
+const normalizeRoutePath = (path) => {
+  if (!path) return ''
+  let normalized = String(path).trim()
+  if (normalized.endsWith('.vue')) normalized = normalized.slice(0, -4)
+  return normalized.replace(/^\/+/, '').replace(/\/+$/, '').toLowerCase()
+}
+
+const resolveFullRoutePath = (parentPath, routePath) => {
+  if (!routePath) return parentPath || '/'
+  if (routePath.startsWith('/')) return routePath
+  const base = (parentPath || '').replace(/\/+$/, '')
+  return `${base}/${routePath}`
+}
+
+const collectMenuRoutePaths = (record, parentPath, target) => {
+  const fullPath = resolveFullRoutePath(parentPath, record.path)
+  target.add(normalizeRoutePath(fullPath))
+  if (Array.isArray(record.children)) {
+    record.children.forEach(child => collectMenuRoutePaths(child, fullPath, target))
+  }
+  return target
+}
+
+// 前端声明的全部受控菜单路径（用于区分「无权限 403」与「路由不存在 404」）
+const ALL_MENU_ROUTE_PATHS = menuRouteDefinitions.reduce(
+  (target, record) => collectMenuRoutePaths(record, '', target),
+  new Set()
+)
+
+const filterPermittedRoute = (record, parentPath, permittedPaths) => {
+  const fullPath = resolveFullRoutePath(parentPath, record.path)
+  if (Array.isArray(record.children) && record.children.length > 0) {
+    const children = record.children
+      .map(child => filterPermittedRoute(child, fullPath, permittedPaths))
+      .filter(Boolean)
+    if (children.length === 0) return null
+    return { ...record, children }
+  }
+  return permittedPaths.has(normalizeRoutePath(fullPath)) ? { ...record } : null
+}
+
+const isMenuRoutePath = (path) => ALL_MENU_ROUTE_PATHS.has(normalizeRoutePath(path))
+
+// 创建路由实例，初始仅挂载静态路由；菜单路由在登录后按当前用户权限动态注册
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
-  routes: [...constantRoutes, ...pmenuRoutes],
+  routes: constantRoutes,
   scrollBehavior: () => ({ left: 0, top: 0 })
 })
+
+let loadedPermissionKey = ''
+let permittedRoutePaths = new Set()
+let routePermissionPromise = null
+let removeDynamicRouteList = []
+
+const clearDynamicRoutes = () => {
+  removeDynamicRouteList.forEach(remove => remove())
+  removeDynamicRouteList = []
+  permittedRoutePaths = new Set()
+  loadedPermissionKey = ''
+}
+
+const registerDynamicRoutes = (pathList) => {
+  removeDynamicRouteList.forEach(remove => remove())
+  removeDynamicRouteList = []
+  permittedRoutePaths = new Set(pathList.map(normalizeRoutePath).filter(Boolean))
+  menuRouteDefinitions.forEach(record => {
+    const permittedRoute = filterPermittedRoute(record, '', permittedRoutePaths)
+    if (permittedRoute) {
+      removeDynamicRouteList.push(router.addRoute(permittedRoute))
+    }
+  })
+}
+
+// 返回 'ok'（已加载）、'auth'（登录失效）或 'error'（加载失败）
+const loadUserRoutePermissions = (userKey) => {
+  if (loadedPermissionKey === userKey) return Promise.resolve('ok')
+  if (routePermissionPromise) return routePermissionPromise
+  routePermissionPromise = (async () => {
+    try {
+      const res = await post(USER_ROUTE_PATH_API.GET_ROUTE_PATHS, {})
+      const pathList = Array.isArray(res?.data) ? res.data : []
+      registerDynamicRoutes(pathList)
+      loadedPermissionKey = userKey
+      return 'ok'
+    } catch (error) {
+      if (error?.status === 401) {
+        clearDynamicRoutes()
+        return 'auth'
+      }
+      return 'error'
+    } finally {
+      routePermissionPromise = null
+    }
+  })()
+  return routePermissionPromise
+}
 
 // 设置路由守卫
 router.beforeEach(async (to) => {
@@ -1108,9 +1209,10 @@ router.beforeEach(async (to) => {
   const translatedTitle = to.meta.title ? t(to.meta.title) : '';
   document.title = translatedTitle ? `${translatedTitle} - ${t('common.systemTitle')}` : t('common.systemTitle');
 
+  const userStore = useUserStore()
+
   // 登录页：若 Cookie 会话仍有效，自动跳到首页
   if (to.path === ROUTE_CONFIG.BASE.LOGIN) {
-    const userStore = useUserStore()
     const ok = await userStore.probeSession()
     if (ok) {
       const redirect = typeof to.query.redirect === 'string' ? to.query.redirect : ''
@@ -1119,8 +1221,10 @@ router.beforeEach(async (to) => {
       }
       return { path: ROUTE_CONFIG.BASE.HOME }
     }
+    clearDynamicRoutes()
+    return
   }
-  
+
   // 检查是否需要登录权限
   if (to.meta.requiresAuth) {
     // tokenBypass：路由声明支持 token 免登录访问，由页面自行处理 token 换取身份
@@ -1130,16 +1234,62 @@ router.beforeEach(async (to) => {
     ) {
       return
     }
-    const userStore = useUserStore()
     const ok = await userStore.probeSession()
     if (!ok) {
+      clearDynamicRoutes()
       return { path: ROUTE_CONFIG.BASE.LOGIN, query: { redirect: to.fullPath } }
     }
+  }
+
+  // 未注册的菜单路由会先被通配符重定向到 404，这里还原用户实际访问的目标
+  const unmatchedFrom = to.path === ROUTE_CONFIG.BASE.ERROR_404 && to.redirectedFrom
+    ? to.redirectedFrom
+    : null
+  const originalLocation = unmatchedFrom && isMenuRoutePath(unmatchedFrom.path) ? unmatchedFrom : to
+
+  // 未登录访问受控菜单路径：引导到登录页，登录成功后回跳原地址
+  if (!userStore.isLoggedIn) {
+    clearDynamicRoutes()
+    if (originalLocation !== to) {
+      return { path: ROUTE_CONFIG.BASE.LOGIN, query: { redirect: originalLocation.fullPath } }
+    }
+    return
+  }
+
+  // 已登录：按当前用户权限动态注册菜单路由（切换用户时重新加载）
+  const userKey = String(userStore.userId || userStore.loginNo || '')
+  if (userKey && loadedPermissionKey !== userKey) {
+    const permissionState = await loadUserRoutePermissions(userKey)
+    if (permissionState === 'ok') {
+      // 路由表已更新，按原始目标重新解析本次导航
+      return {
+        path: originalLocation.path,
+        query: originalLocation.query,
+        hash: originalLocation.hash,
+        replace: true
+      }
+    }
+    if (permissionState === 'auth') {
+      return false
+    }
+    // 权限加载失败时避免用户停留在 404，回到模块选择页（下次导航会重试加载）
+    if (isMenuRoutePath(originalLocation.path)) {
+      return { path: ROUTE_CONFIG.BASE.HOME }
+    }
+    return
+  }
+
+  // 已登录但没有对应菜单权限：跳转 403（不存在的路径仍走 404）
+  if (
+    isMenuRoutePath(originalLocation.path) &&
+    !permittedRoutePaths.has(normalizeRoutePath(originalLocation.path))
+  ) {
+    return { path: ROUTE_CONFIG.BASE.ERROR_403, replace: true }
   }
 })
 
 // 导出路由配置常量
-export { ROUTE_CONFIG, constantRoutes, pmenuRoutes }
+export { ROUTE_CONFIG, constantRoutes, pmenuRoutes, menuRouteDefinitions, standaloneRoutes }
 
 // 导出路由实例
 export default router
